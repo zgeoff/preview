@@ -2,8 +2,10 @@
 
 - **Decision records:** [0001](../../decisions/0001-the-service-only-deploys-previews.md)
 
-A repo gets previews by committing `preview/compose.yaml`. The service runs that file as it stands
-at the commit it deploys, so a change to the stack is previewed with the change that needs it.
+A repo gets previews by committing `preview/compose.yaml`, once the server's config allows the repo
+and the service's GitHub App is installed on it. An operator can do both for every repo of an owner
+at once. The service runs that file as it stands at the commit it deploys, so a change to the stack
+is previewed with the change that needs it.
 
 ## Shape
 
@@ -40,9 +42,9 @@ PREVIEW_URL     the origin a browser opens, with no trailing slash. It stays the
 PREVIEW_COMMIT  the full SHA of the commit that runs
 MAIL_API_KEY    an example of a secret's variable. The operator names it. Its value is the secret
                 on Docker, and a placeholder on impz
-HTTPS_PROXY, NO_PROXY, SSL_CERT_FILE
+HTTPS_PROXY, NO_PROXY, SSL_CERT_FILE, NODE_EXTRA_CA_CERTS, NODE_USE_ENV_PROXY
                 set only where the machine host adds a secret to requests on their way out, as impz
-                does. SSL_CERT_FILE is a path in the machine
+                does. Both certificate variables hold a path in the machine
 ```
 
 A container that uses a secret must work both ways, so it takes the proxy and its certificate too:
@@ -55,6 +57,8 @@ services:
       HTTPS_PROXY: ${HTTPS_PROXY:-}
       NO_PROXY: ${NO_PROXY:-}
       SSL_CERT_FILE: ${SSL_CERT_FILE:+/etc/preview/ca.pem}
+      NODE_EXTRA_CA_CERTS: ${SSL_CERT_FILE:+/etc/preview/ca.pem} # these 2 are for Node
+      NODE_USE_ENV_PROXY: ${NODE_USE_ENV_PROXY:-}
     volumes:
       - ${SSL_CERT_FILE:-/dev/null}:/etc/preview/ca.pem:ro
 ```

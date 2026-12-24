@@ -119,12 +119,14 @@ Every adapter:
   default.
 - When the caller of `run` aborts or its connection drops, the adapter stops the command, so a
   repeated deploy never meets the build of the last one.
-- `ensure` keeps `url` and the disk when the port or the secrets change.
+- `ensure` keeps `url` and the disk when the port or the secrets change. The source folder sits on
+  that disk, so the next deploy can take down the stack that the last one started.
 - The server refuses to start when a repo's config names a secret that the `machines` section
   doesn't define, and the message names both.
 - One contract test suite runs against the fake and both adapters. CI runs it for impz against
-  impz's test server. The builder runs it once against a real impz host, with the 2 timings under
-  impz, and puts the results in the PR.
+  impz's test server. The builder also runs the released server image once against a real impz host,
+  checks the 2 timings under impz and a request that uses a secret from inside a Compose service,
+  and puts the results in the PR.
 - A machine's name is the repo's name, cleaned up and cut short, and the end of the preview's ID.
 
 A deploy, in order:
@@ -163,7 +165,7 @@ impz:
 - The adapter refuses to start when impz has no HTTPS domain.
 - On an impz host with 10 GiB free, 5 previews of a stack that takes 50 seconds to build alone all
   become ready within 2 minutes when they are asked for at once.
-- A sleeping preview answers its link within 10 seconds.
+- A sleeping preview's app answers within 10 seconds of a request to its link.
 
 Docker:
 
@@ -175,8 +177,8 @@ Docker:
   seconds for its Docker daemon.
 - When the port changes, the adapter replaces the container and keeps its name, host port and
   volume.
-- The server refuses to start with this adapter when `apiListen` isn't a loopback address, because a
-  preview's URL opens only on the computer that runs it.
+- The server refuses to start with this adapter when `apiListen` or `publicURL` isn't loopback,
+  because a preview's URL opens only on the computer that runs it.
 - `ensure` returns `no-room` of memory when `maxAwake` machines are awake.
 - A secret's value is in the environment of each `run`, so the preview's code can read it.
 - `lastRequestAt` is null.
@@ -184,7 +186,8 @@ Docker:
 ## Decisions
 
 - **The core reaches machines only through `MachineHost`.** impz's names, errors and client stay in
-  its adapter. [0002](../../decisions/0002-machines-sit-behind-a-port.md)
+  its adapter. Only the server, which reads the config and builds the adapter, knows which one runs.
+  [0002](../../decisions/0002-machines-sit-behind-a-port.md)
 
 ## Designer's calls and assumptions
 

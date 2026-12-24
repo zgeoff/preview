@@ -44,7 +44,7 @@ interface PreviewsAPI {
   list(input: { repo?: string; pullRequest?: number; includeEnded?: boolean }): Promise<Preview[]>;
 
   // Makes the preview run its commit: deploys it, wakes it, or retries the deploy or wake that
-  // failed. Changes nothing when the app already answers.
+  // failed. Changes nothing when the app answers and runs `commit`.
   open(input: { previewID: string }): Promise<Preview>;
 
   // Returns when the status is neither queued nor building, or after 60 seconds with the status it
@@ -205,16 +205,18 @@ Sleep and wake:
 
 End:
 
-- A preview ends when its pull request closes, when `expiresAt` passes, or on `end`.
+- A preview ends when its pull request closes, when a push removes its Compose file, when
+  `expiresAt` passes, when the config no longer allows its repo, or on `end`.
 - The service records the end before it deletes the machine, so no late result revives the preview.
   An ended preview never reopens. A reopened pull request gets a new one.
 - Every 5 minutes, and when it starts, the service deletes each of its machines that no live preview
   owns. This finishes an end that failed halfway.
-- After `end`, a pull request's preview stays ended until the next push or until the pull request
-  reopens.
-- The service deletes an ended preview's record after 30 days.
-- When the service starts, it ends each preview whose repo the config no longer allows. It puts each
-  preview whose repo's secrets changed to sleep, so the next wake applies the change.
+- After `end` on an open pull request's preview, the pull request gets a new preview at its next
+  push, or when it closes and reopens.
+- The service deletes an ended preview's record after 30 days, once its pull request is closed.
+- When the service starts, it ends each preview whose repo the config no longer allows. For each
+  preview whose repo's secrets changed, it calls `ensure` with the new list, which revokes what the
+  config dropped, and then puts the machine to sleep. The next open applies the change to the stack.
 
 Release:
 
@@ -245,7 +247,7 @@ Access:
 
 - **The first open deploys a pull request's preview.** In a sample of 31 pull requests, people
   opened 2 (2026-12), so a deploy on each push would mostly build previews that nobody sees.
-- **There is no setting for how many previews run.** The machine host knows how much room it has,
+- **The service doesn't count how many previews run.** The machine host knows how much room it has,
   and a second count here would drift from it.
 - **`run` and `logs` are the only tools into a stack.** With them a caller can query any database
   that ships its own client, so the service needs no database feature.
@@ -256,9 +258,9 @@ Access:
 - **The defaults are 24 hours, 7 days and 30 minutes.** Each is a config value.
 - **State is in one SQLite file.** One process writes it, and every machine it names is disposable.
 
-- **One token can do everything.** A token per preview would let an operator hand an agent one
-  preview, and nobody has asked for that. The agents that use this service can already push code to
-  the repos it deploys.
+- **One token can do everything, on every preview.** A token per preview would let an operator hand
+  an agent one preview, and nobody has asked for that. The agents that use this service can already
+  push code to the repos it deploys.
 
 ## Accepted risks
 
@@ -266,6 +268,11 @@ Access:
   throwaway app. The operator sees the deploy in the log and can end it.
 - **A preview falls asleep during a long pause.** The person notices, and opening the link wakes it
   with its data.
+- **An operator's repo is renamed, and someone else in the organization takes the old name.** If the
+  App covers that new repo, it gets the secrets that the config gives the name. The operator updates
+  the config when renaming a repo that has secrets.
+- **A program that follows links deploys a preview.** It must be on the private network and hold the
+  link. The code is already trusted, and the preview goes back to sleep.
 - **A push that breaks the build takes the working preview with it.** The next open removes the old
   stack before it builds the new commit. The person sees the failure, and a fix or a preview of the
   older commit brings it back.

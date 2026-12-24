@@ -7,7 +7,8 @@
 ## Decision
 
 The service reaches the computers that previews run on through a port of its own. impz is one
-adapter of that port, and nothing outside the adapter names impz.
+adapter of that port. The code that deploys and manages previews never names impz, and the server's
+config picks the adapter.
 
 ## Why
 

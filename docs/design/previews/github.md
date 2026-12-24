@@ -68,8 +68,8 @@ interface GitHubConfig {
 open it.
 ```
 
-The comment names the preview's `commit`. Its text changes on a push and when the preview ends, and
-at no other time.
+The comment names the preview's `commit`. Its text changes on a push, when the preview ends, and
+when a new preview takes its place.
 
 ## Constraints
 
@@ -78,17 +78,19 @@ at no other time.
 - A webhook delivery only names a repo to read again. The service takes no commit, state or number
   from it, so an old or repeated delivery does no harm.
 - The service checks a delivery's signature before it parses the body, and answers `401` when it
-  doesn't match. It refuses a body over 1 MiB before reading the rest.
+  doesn't match. It refuses a body over 1 MiB, or one that takes over 10 seconds to arrive, before
+  reading the rest.
 - The webhook has a listener of its own that serves `POST /webhook` and nothing else, so an operator
   can make it public while the API stays private.
 - An open pull request gets a preview when its head commit has `preview/compose.yaml` and it has no
-  live preview, unless a caller ended one for the same head commit.
+  live preview, unless a caller ended one for the same head commit since the pull request last
+  opened.
 - A push that removes the file ends the preview.
-- The service ends a preview only after `isPullRequestOpen` answers false. A pull request missing
-  from the list is a reason to ask, because the list can change while the service reads it.
+- When a preview's pull request is missing from the list, the service asks `isPullRequestOpen`, and
+  ends the preview only when the answer is false. The list can change while the service reads it.
 - One read of a repo runs at a time. A delivery that arrives during one asks for one more.
 - A failed read of a repo changes nothing for that repo, so an outage at GitHub ends no preview.
-- A pull request from a fork gets no preview.
+- A pull request from a fork gets no preview, because its code would run with the repo's secrets.
 - The service edits only a comment that its own App wrote and that holds the marker.
 - The service writes the comment again only when its text changes. A failed write leaves the preview
   as it is, and the next pass tries again.

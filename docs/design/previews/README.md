@@ -7,7 +7,8 @@
 A person or an agent gives the service a pushed commit of a repo, and gets back a URL where that
 commit runs. The service starts the repo's Compose stack in a machine of its own, puts the machine
 to sleep when nobody uses it, and removes it when its pull request closes or its time runs out. A
-repo joins by adding one Compose file, and `preview create acme/greenhouse --ref main` deploys it.
+repo that the operator allows joins by adding one Compose file, and `preview create acme/greenhouse
+--ref main` deploys it.
 
 ## Shape
 
@@ -33,8 +34,9 @@ A machine is an isolated Linux computer with its own Docker daemon. A deployment
 
 ## Decisions
 
-- **The service deploys previews and does nothing else.** It holds no model budget, no price and no
-  feature of any one app. [0001](../../decisions/0001-the-service-only-deploys-previews.md)
+- **The service only deploys previews.** A caller can also read a preview's logs and run commands in
+  it. It holds no model budget, no price and no feature of any one app.
+  [0001](../../decisions/0001-the-service-only-deploys-previews.md)
 - **impz sits behind an adapter.** Someone without impz can run the service.
   [0002](../../decisions/0002-machines-sit-behind-a-port.md)
 - **A preview runs any commit that a branch or a tag holds.** A pull request is one way to ask for
