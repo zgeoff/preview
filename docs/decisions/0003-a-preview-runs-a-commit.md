@@ -6,7 +6,7 @@
 
 ## Decision
 
-A preview runs any commit pushed to an allowed repo. A pull request is one source of previews, and a
+A preview runs any commit that a branch or a tag of an allowed repo holds. A pull request is one source of previews, and a
 caller can ask for one with no pull request. Such a preview has an expiry: a default, which the caller
 can override up to a cap.
 

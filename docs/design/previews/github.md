@@ -27,6 +27,8 @@ interface CodeHost {
   // Open pull requests whose branch is in the repo itself.
   listPullRequests(repo: string): Promise<PullRequest[]>;
 
+  isPullRequestOpen(input: { repo: string; number: number }): Promise<boolean>;
+
   // The commit to deploy. With `commit`, checks that it is in the ref's history.
   resolveCommit(input: { repo: string; ref: string; commit?: string }): Promise<
     | { kind: 'found'; commit: string }
@@ -73,20 +75,22 @@ open it.
 - A webhook delivery only names a repo to read again. The service takes no commit, state or number
   from it, so an old or repeated delivery does no harm.
 - The service checks a delivery's signature before it parses the body, and answers `401` when it
-  doesn't match.
+  doesn't match. It refuses a body over 1 MiB before reading the rest.
 - The webhook has a listener of its own that serves `POST /webhook` and nothing else, so an operator
   can make it public while the API stays private.
 - An open pull request gets a preview when its head commit has `preview/compose.yaml` and it has no
-  live preview.
-- A pull request that is no longer open ends its preview.
+  live preview, unless a caller ended one for the same head commit.
+- The service ends a preview only after `isPullRequestOpen` answers false. A pull request missing from
+  the list is a reason to ask, because the list can change while the service reads it.
+- One read of a repo runs at a time. A delivery that arrives during one asks for one more.
 - A failed read of a repo changes nothing for that repo, so an outage at GitHub ends no preview.
 - A pull request from a fork gets no preview.
 - The service edits only a comment that its own App wrote and that holds the marker.
 - The service writes the comment again only when its text changes. A failed write leaves the preview
   as it is, and the next pass tries again.
 - When a pull request's preview ends, its comment says so and drops the link.
-- Each request uses an installation token for the one repo it touches. No token reaches a machine or
-  outlives the request.
+- Each installation token reaches one repo. The service keeps tokens in memory until they expire, and
+  sends none to a machine.
 - The App needs read access to contents, and write access to pull requests.
 
 ## Designer's calls and assumptions
@@ -94,14 +98,13 @@ open it.
 - **Polling is the source of truth, and the webhook is a hint.** The other design acts on each
   delivery. It loses a close that arrives while the service is down, and the machine then stays
   forever. Polling also lets someone run the service on a computer that GitHub can't reach.
-- **Assumes GitHub's compare endpoint can tell whether a commit is in a ref's history.** Comparing
-  `<commit>...<ref>` answers `ahead` or `identical` when it is. The builder tests it with a fork's
-  commit before building `resolveCommit`. When a fork's commit passes, `create` drops `commit` and
-  takes a ref alone.
+- **`resolveCommit` uses GitHub's compare endpoint.** Comparing `<commit>...<ref>` answers `ahead` or
+  `identical` for a commit in the ref's history. For a fork's commit that the parent repo also
+  served, it answered `behind` (checked 2026-12).
 - **Assumes the poll fits GitHub's rate limit.** An installation gets at least 5,000 requests an
-  hour, and 20 repos polled each minute use 1,200 for the lists. The builder counts the requests of
-  one pass. When a pass needs more than 3 per repo, the builder reads the file only for a new head
-  commit.
+  hour, and 20 repos polled each minute use 1,200 for the lists. The service reads the Compose file
+  only for a head commit it hasn't seen. The builder counts the requests of an hour with 20 repos.
+  When they pass 2,500, the builder raises the default of `pollEvery`.
 
 ## Accepted risks
 

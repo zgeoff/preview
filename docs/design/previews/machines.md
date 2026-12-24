@@ -42,10 +42,10 @@ interface MachineHost {
   // Every machine this deployment made, and no other.
   list(): Promise<Machine[]>;
 
-  // Frees the machine's memory and keeps its disk.
+  // Frees the machine's memory and keeps its disk. Idempotent.
   sleep(name: string): Promise<{ kind: 'asleep' } | { kind: 'refused'; reason: string }>;
 
-  // Deletes the machine and its disk. Idempotent.
+  // Deletes the machine and its disk. Idempotent, and throws when the machine may still exist.
   remove(name: string): Promise<void>;
 
   // Runs a command as root in an awake machine. The command's environment holds what the stack
@@ -76,7 +76,7 @@ interface MachineCommand {
 interface RunningCommand {
   kind: 'started';
   output: AsyncIterable<{ stream: 'stdout' | 'stderr'; bytes: Uint8Array }>;
-  exitCode: Promise<number | null>; // null when a signal ended it, or the connection dropped
+  exitCode: Promise<number | null>; // null when a signal ended it or the connection dropped
 }
 ```
 
@@ -111,7 +111,9 @@ Every adapter:
 - `url` works in a browser as a secure context, so an app's `Secure` cookies and passkeys work.
 - When a call may have gone out and no answer came, `ensure` returns `unknown`, and the service calls it
   again.
-- `run` never wakes a machine.
+- `run` never wakes a machine. When its caller aborts or its connection drops, the adapter stops the
+  command, so a repeated deploy never meets the last one's build.
+- `ensure` keeps `url` and the disk when the port or the secrets change.
 - An adapter refuses to start when a repo's config names a secret that the adapter's config doesn't
   define, and the message names both.
 - One contract test suite runs against the fake and both adapters.
@@ -123,7 +125,8 @@ A deploy, in order:
 3. When the machine ran an earlier deploy, run `docker compose down --volumes --remove-orphans` there.
 4. Replace the source folder with the commit's files, streamed through `stdin`.
 5. Run `docker compose up --detach --build --wait`.
-6. Request the health path at `url` until it answers 2xx or 3xx. Follow no redirect.
+6. Request the health path at `url` until it answers 2xx or 3xx. Follow no redirect. Set `health` as
+   the path of `url`, so a value such as `//example.com` can't change the host.
 
 Room:
 
@@ -136,13 +139,17 @@ Room:
 impz:
 
 - Every machine sits in the configured project, and the adapter's token reaches only that project.
-- Every machine gets the `public` egress policy before anything runs in it, so it reaches the
-  internet and no private address.
-- A secret is a grant of the named impz secret. The value never enters the machine: impz sets a
-  placeholder variable and adds the credential to the request on its way out.
-- `RAM_BUDGET_EXCEEDED` becomes `no-room`.
+- Every machine gets the `public` egress policy before anything runs in it, and joins no impz private
+  network, so it reaches the internet and no private address. A granted secret is the one exception:
+  impz sends its requests wherever the operator pointed that secret.
+- A secret is a grant of the named impz secret. The value never enters the machine. impz sets a
+  placeholder variable, and adds the credential to each request that goes through its proxy.
+- impz's `RAM_BUDGET_EXCEEDED` and its refusal of a new disk become `no-room`.
 - Machines stay out of impz's backups.
 - The adapter refuses to start when impz has no HTTPS domain.
+- On an impz host with 10 GiB free, 5 previews of a stack that takes 50 seconds to build alone all
+  become ready within 2 minutes when they are asked for at once.
+- A sleeping preview answers its link within 10 seconds.
 
 Docker:
 
@@ -152,6 +159,9 @@ Docker:
   machine, records it on the container, and publishes it on `127.0.0.1` alone.
 - To sleep, the adapter stops the container. To wake it, the adapter starts it and waits up to 60
   seconds for its Docker daemon.
+- When the port changes, the adapter replaces the container and keeps its name, host port and volume.
+- The server refuses to start with this adapter when `apiListen` isn't a loopback address, because a
+  preview's URL opens only on the computer that runs it.
 - `ensure` returns `no-room` when `maxAwake` machines are awake.
 - A secret's value is in the environment of each `run`, so the preview's code can read it.
 - `lastRequestAt` is null.
@@ -170,26 +180,22 @@ Docker:
   ports.
 - **This repo publishes the machine image for impz:** impz's base image plus Docker Compose. The base
   has no Compose, and a download on each boot adds a way for a deploy to fail.
-- **Assumes impz can hold several builds at once.** Three builds side by side, each in 1 GiB with 2
-  virtual CPUs, took 67 to 78 seconds, against 55 for one alone (one run, 2026-12). The builder
-  repeats this through the adapter with 5. When one runs out of memory, the builder raises
-  `memoryMiB` and records the result in the PR.
-- **Assumes a sleeping impz machine resumes its containers.** One answered over HTTPS 3.7 seconds
-  after the request that woke it (one run, 2026-12). The builder checks it in the contract suite. A
-  failure there still recovers, because a wake starts a stack that doesn't answer.
-- **Assumes a stopped Docker machine keeps its images and volumes.** After a stop and a start, the
-  inner daemon took 17 seconds to come back, and `docker compose up` restored the stack (one run,
-  2026-12). The builder checks a volume's data in the contract suite. When data is lost, the adapter
-  pauses the container instead, which keeps its memory in use.
+- **Nothing limits how many builds run at once.** One preview took 55 seconds from nothing to ready,
+  and 5 side by side took 93 to 99, each in 1 GiB with 2 virtual CPUs (one run each, 2026-12). A
+  queue would make the fifth wait for the other 4.
 
 ## Accepted risks
 
-- **On Docker, a preview's code can take over the operator's computer.** A privileged container is no
-  security boundary. It reaches the operator, who may not notice, so the adapter refuses to start
-  until the config sets `allowPrivileged`, and the setup guide says to list only repos whose every
-  contributor they trust.
+- **On Docker, a preview's code can take over the computer that runs it.** A privileged container is
+  no security boundary, and the operator may not notice. The adapter refuses to start until the
+  config sets `allowPrivileged`. The setup guide says to use a computer or a virtual machine that
+  holds nothing else, unless the operator would run the repo's code on their own computer anyway.
 - **On Docker, a preview in use can fall asleep.** The host sees no requests, so only opens, commands
   and log reads count as use. The person sees the page stop, and the link wakes it.
+- **Pull requests left open fill the disk.** Each keeps its machine's disk until it closes. The
+  operator sees new deploys fail for want of room, and ends old previews.
+- **Previews on impz share a parent domain.** An app that sets a cookie for that domain sends it to
+  its neighbours. Each preview runs code that the operator already trusts.
 
 ## Builder decides
 

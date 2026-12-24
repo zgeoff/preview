@@ -38,8 +38,25 @@ The service sets these variables on every Compose command, so the file can read 
 PREVIEW_URL     the origin a browser opens, with no trailing slash. It stays the same for the
                 preview's life
 PREVIEW_COMMIT  the full SHA of the commit that runs
-<secret's own>  for each secret the server's config gives this repo, the variables that the
-                machine host sets for it
+MAIL_API_KEY    an example of a secret's variable. The operator names it. Its value is the secret
+                on Docker, and a placeholder on impz
+HTTPS_PROXY, NO_PROXY, SSL_CERT_FILE
+                set only where the machine host adds a secret to requests on their way out, as impz
+                does. SSL_CERT_FILE is a path in the machine
+```
+
+A container that uses a secret must work both ways, so it takes the proxy and its certificate too:
+
+```yaml
+services:
+  web:
+    environment:
+      MAIL_API_KEY: ${MAIL_API_KEY:-}
+      HTTPS_PROXY: ${HTTPS_PROXY:-}
+      NO_PROXY: ${NO_PROXY:-}
+      SSL_CERT_FILE: ${SSL_CERT_FILE:+/etc/preview/ca.pem}
+    volumes:
+      - ${SSL_CERT_FILE:-/dev/null}:/etc/preview/ca.pem:ro
 ```
 
 ## Constraints
@@ -49,7 +66,8 @@ PREVIEW_COMMIT  the full SHA of the commit that runs
 - The source tree arrives with no `.git` folder and no GitHub credential.
 - A file that `.gitattributes` marks `export-ignore` is absent, and so are submodules and the
   contents of Git LFS files.
-- The stack starts from empty volumes on every deploy, and keeps its volumes through a sleep.
+- Every deploy starts with the stack's own volumes empty and a fresh source folder. A volume marked
+  `external` is the repo's to reset. A sleep keeps both.
 - A repo can't name a secret it wants. Only the server's config gives a secret to a repo, so no
   commit can widen what the repo's previews reach.
 - An app that listens only on the machine's loopback fails its health check, and the failure says to
