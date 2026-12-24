@@ -1,0 +1,11 @@
+{
+  "name": "@preview/server",
+  "version": "0.0.1",
+  "private": true,
+  "description": "The preview service",
+  "license": "MIT",
+  "type": "module",
+  "scripts": {
+    "typecheck": "tsrs --fast"
+  }
+}

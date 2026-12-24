@@ -1,0 +1,66 @@
+{
+  "name": "preview",
+  "private": true,
+  "workspaces": {
+    "packages": [
+      "services/*"
+    ],
+    "catalog": {
+      "@commitlint/cli": "21.3.0",
+      "@stylistic/eslint-plugin": "6.1.0",
+      "@tsconfig/strictest": "2.0.9",
+      "@types/bun": "1.4.5",
+      "@zgeoff/bun-test-extended": "0.2.5",
+      "@zgeoff/chex": "0.10.26",
+      "@zgeoff/commitlint-config": "0.1.2",
+      "@zgeoff/diet": "0.3.22",
+      "@zgeoff/format-codemod": "0.4.2",
+      "@zgeoff/oxfmt-config": "0.1.2",
+      "@zgeoff/oxlint-config": "0.16.25",
+      "@zgeoff/rig": "0.4.1",
+      "@zgeoff/testing": "0.5.16",
+      "knip": "6.56.0",
+      "lefthook": "2.3.3",
+      "oxfmt": "0.83.0",
+      "oxlint": "1.98.0",
+      "tsrs": "7.1.0-rc.5",
+      "typescript": "7.0.2"
+    }
+  },
+  "type": "module",
+  "scripts": {
+    "prepare": "lefthook install --force || true",
+    "audit": "bun audit",
+    "deadcode": "knip",
+    "format": "oxfmt . && format-codemod --quiet .",
+    "format:check": "oxfmt --check . && format-codemod --check --quiet .",
+    "lint": "oxlint",
+    "lint:full": "TSRS_FAST=1 oxlint --type-aware --type-check --report-unused-disable-directives-severity error",
+    "typecheck": "bun run --filter '*' typecheck && tsrs --fast -p .",
+    "test": "rig unit",
+    "check:docs": "chex prose length links readmes skill",
+    "test:related": "rig related"
+  },
+  "devDependencies": {
+    "@commitlint/cli": "catalog:",
+    "@stylistic/eslint-plugin": "catalog:",
+    "@tsconfig/strictest": "catalog:",
+    "@types/bun": "catalog:",
+    "@zgeoff/bun-test-extended": "catalog:",
+    "@zgeoff/chex": "catalog:",
+    "@zgeoff/commitlint-config": "catalog:",
+    "@zgeoff/diet": "catalog:",
+    "@zgeoff/format-codemod": "catalog:",
+    "@zgeoff/oxfmt-config": "catalog:",
+    "@zgeoff/oxlint-config": "catalog:",
+    "@zgeoff/rig": "catalog:",
+    "@zgeoff/testing": "catalog:",
+    "knip": "catalog:",
+    "lefthook": "catalog:",
+    "oxfmt": "catalog:",
+    "oxlint": "catalog:",
+    "tsrs": "catalog:",
+    "typescript": "catalog:"
+  },
+  "packageManager": "bun@1.5.0"
+}

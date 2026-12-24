@@ -1,0 +1,13 @@
+{
+  "$schema": "./node_modules/knip/schema.json",
+  "ignore": [".claude/**"],
+  "ignoreDependencies": ["@stylistic/eslint-plugin", "@zgeoff/diet"],
+  "workspaces": {
+    ".": {
+      "entry": ["rig.config.ts"]
+    },
+    "services/*": {
+      "entry": ["src/main.ts", "src/**/*.test.ts"]
+    }
+  }
+}
