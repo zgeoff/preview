@@ -178,11 +178,11 @@ Deploys:
   `waiting`, whether the deploy passed or failed.
 - When a preview ends during its deploy, the service stops the deploy and deletes the machine.
 - A deploy that has no machine after 15 minutes in the queue fails at `start-machine`. One that the
-  host refuses for want of disk fails at once, because a sleeping machine keeps its disk.
+  host refuses for want of disk fails at once, because putting a preview to sleep frees no disk.
 - A build that runs for 15 minutes fails at `build`. An app that hasn't passed its health check 2
   minutes after its build fails at `health`.
-- The service saves a deploy's commit and step before it starts the step. Each step can run twice
-  with the same result.
+- Before each step, the service saves the deploy's commit, the step, and whether the deploy was
+  already interrupted. Each step can run twice with the same result.
 - When the service stops during a deploy, or loses its connection to a command, it runs the deploy
   once more from its first step. A second interruption fails the deploy.
 - The service keeps the last 1 MiB of the newest deploy's build output, and serves it after a
@@ -257,7 +257,6 @@ Access:
   previewed until someone pushes a branch for it.
 - **The defaults are 24 hours, 7 days and 30 minutes.** Each is a config value.
 - **State is in one SQLite file.** One process writes it, and every machine it names is disposable.
-
 - **One token can do everything, on every preview.** A token per preview would let an operator hand
   an agent one preview, and nobody has asked for that. The agents that use this service can already
   push code to the repos it deploys.

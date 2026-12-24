@@ -47,7 +47,8 @@ HTTPS_PROXY, NO_PROXY, SSL_CERT_FILE, NODE_EXTRA_CA_CERTS, NODE_USE_ENV_PROXY
                 does. Both certificate variables hold a path in the machine
 ```
 
-A container that uses a secret must work both ways, so it takes the proxy and its certificate too:
+A container that uses a secret must work on both Docker and impz, so it takes the proxy and its
+certificate too:
 
 ```yaml
 services:
@@ -79,11 +80,11 @@ services:
 
 ## Designer's calls and assumptions
 
-- **Secrets are given in the server's config alone.** The other design read a list from the repo's
-  default branch. It would add a second file to trust and a rule about which branch counts.
-- **The service streams the source into the machine.** The other design cloned inside the machine,
-  which puts a GitHub credential where the pull request's code runs. An app that reads its commit
-  from `.git` reads `PREVIEW_COMMIT` instead.
+- **Secrets are given in the server's config alone.** Reading a list from the repo's default branch
+  would add a second file to trust and a rule about which branch counts.
+- **The service streams the source into the machine.** Cloning inside the machine would put a GitHub
+  credential where the pull request's code runs. An app that reads its commit from `.git` reads
+  `PREVIEW_COMMIT` instead.
 - **A stack that uses a secret passes the proxy settings on itself.** The service could rewrite each
   repo's Compose file to add them. The file that runs would then differ from the file in the repo.
 - **The contract stays inside the Compose file.** A separate file would need to repeat service names

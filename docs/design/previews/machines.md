@@ -191,13 +191,13 @@ Docker:
 
 ## Designer's calls and assumptions
 
-- **The port hands out a machine that can run commands.** The other cut hands the adapter a whole
-  Compose stack. Each adapter would then need its own build, log and command code.
+- **The port hands out a machine that can run commands.** If the port took a whole Compose stack,
+  each adapter would need its own build, log and command code.
 - **Docker runs inside a container of its own.** Running each stack on the operator's own Docker
   daemon needs no privileged container, and two previews would then clash over container names and
   ports.
-- **This repo publishes the machine image for impz:** impz's base image plus Docker Compose. The
-  base has no Compose, and a download on each boot adds a way for a deploy to fail.
+- **This repo publishes the machine image for impz.** It is impz's base image plus Docker Compose.
+  The base has no Compose, and a download on each boot adds a way for a deploy to fail.
 - **Nothing limits how many builds run at once.** One preview took 55 seconds from nothing to ready,
   and 5 side by side took 93 to 99, each in 1 GiB with 2 virtual CPUs (one run each, 2026-12). A
   queue would make the fifth wait for the other 4.

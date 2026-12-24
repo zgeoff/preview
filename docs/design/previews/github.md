@@ -93,7 +93,7 @@ when a new preview takes its place.
 - A pull request from a fork gets no preview, because its code would run with the repo's secrets.
 - The service edits only a comment that its own App wrote and that holds the marker.
 - The service writes the comment again only when its text changes. A failed write leaves the preview
-  as it is, and the next pass tries again.
+  as it is, and the next read of the repo tries again.
 - When a pull request's preview ends, its comment says so and drops the link.
 - Each installation token reaches one repo, except the one that lists an owner's repos for `acme/*`,
   which can read only metadata. The service keeps tokens in memory until they expire, and sends none
@@ -102,9 +102,9 @@ when a new preview takes its place.
 
 ## Designer's calls and assumptions
 
-- **Polling is the source of truth, and the webhook is a hint.** The other design acts on each
-  delivery. It loses a close that arrives while the service is down, and the machine then stays
-  forever. Polling also lets someone run the service on a computer that GitHub can't reach.
+- **Polling is the source of truth, and the webhook is a hint.** Acting on each delivery would lose
+  a close that arrives while the service is down, and the machine would then stay forever. Polling
+  also lets someone run the service on a computer that GitHub can't reach.
 - **`resolveCommit` uses GitHub's compare endpoint.** Comparing `<commit>...<ref>` answers `ahead`
   or `identical` for a commit in the ref's history. For a fork's commit that the parent repo also
   served, it answered `behind` (checked 2026-12).
@@ -121,7 +121,7 @@ when a new preview takes its place.
 ## Builder decides
 
 - How the service signs in as the App.
-- How a pass spreads its requests.
+- How a poll spreads its requests.
 
 ## Out of scope
 
