@@ -1,0 +1,119 @@
+# GitHub
+
+The service reads commits and pull requests from GitHub, and keeps one comment with the preview's
+link on each pull request. It learns about pull requests by asking GitHub on a timer. A webhook only
+makes it ask sooner, so a missed delivery delays an update and never loses one.
+
+## Shape
+
+```mermaid
+flowchart LR
+  timer -->|"every repo"| read[read pull requests]
+  webhook -->|"one repo"| read
+  read --> sync[update the preview records]
+  sync --> comment[write the comment]
+  deploy -->|"compose file, source"| github[GitHub]
+  read --> github
+```
+
+## Contracts
+
+```ts
+// The previews module. Adapters: GitHub, and an in-memory fake for tests.
+interface CodeHost {
+  // The repos the App is installed on that the config allows.
+  listRepos(): Promise<string[]>;
+
+  // Open pull requests whose branch is in the repo itself.
+  listPullRequests(repo: string): Promise<PullRequest[]>;
+
+  // The commit to deploy. With `commit`, checks that it is in the ref's history.
+  resolveCommit(input: { repo: string; ref: string; commit?: string }): Promise<
+    | { kind: 'found'; commit: string }
+    | { kind: 'ref-not-found' }
+    | { kind: 'commit-not-in-ref' }
+  >;
+
+  // null when the commit has no such file
+  readFile(input: { repo: string; commit: string; path: string }): Promise<string | null>;
+
+  // The commit's files as a gzipped tar with one top folder.
+  readSource(input: { repo: string; commit: string }): Promise<ReadableStream<Uint8Array>>;
+
+  // Edits the service's comment on the pull request, or posts it.
+  writeComment(input: { repo: string; pullRequest: number; body: string }): Promise<void>;
+}
+
+interface PullRequest {
+  number: number;
+  headCommit: string;
+}
+```
+
+```ts
+// services/server: the `github` section of the config file.
+interface GitHubConfig {
+  appClientID: string;
+  appKeyFile: string;
+  webhook?: { listen: string; secretFile: string }; // absent, the service only polls
+  pollEvery?: Duration; // default 5m with a webhook, 1m without
+}
+```
+
+```md
+<!-- preview -->
+**Preview:** [open](https://…/open/pv_k3f9x2) runs `f52ca45`. A push updates it the next time you
+open it.
+```
+
+## Constraints
+
+- Every update to a pull request's preview goes through one function, whether a poll or a webhook
+  asked for it.
+- A webhook delivery only names a repo to read again. The service takes no commit, state or number
+  from it, so an old or repeated delivery does no harm.
+- The service checks a delivery's signature before it parses the body, and answers `401` when it
+  doesn't match.
+- The webhook has a listener of its own that serves `POST /webhook` and nothing else, so an operator
+  can make it public while the API stays private.
+- An open pull request gets a preview when its head commit has `preview/compose.yaml` and it has no
+  live preview.
+- A pull request that is no longer open ends its preview.
+- A failed read of a repo changes nothing for that repo, so an outage at GitHub ends no preview.
+- A pull request from a fork gets no preview.
+- The service edits only a comment that its own App wrote and that holds the marker.
+- The service writes the comment again only when its text changes. A failed write leaves the preview
+  as it is, and the next pass tries again.
+- When a pull request's preview ends, its comment says so and drops the link.
+- Each request uses an installation token for the one repo it touches. No token reaches a machine or
+  outlives the request.
+- The App needs read access to contents, and write access to pull requests.
+
+## Designer's calls and assumptions
+
+- **Polling is the source of truth, and the webhook is a hint.** The other design acts on each
+  delivery. It loses a close that arrives while the service is down, and the machine then stays
+  forever. Polling also lets someone run the service on a computer that GitHub can't reach.
+- **Assumes GitHub's compare endpoint can tell whether a commit is in a ref's history.** Comparing
+  `<commit>...<ref>` answers `ahead` or `identical` when it is. The builder tests it with a fork's
+  commit before building `resolveCommit`. When a fork's commit passes, `create` drops `commit` and
+  takes a ref alone.
+- **Assumes the poll fits GitHub's rate limit.** An installation gets at least 5,000 requests an
+  hour, and 20 repos polled each minute use 1,200 for the lists. The builder counts the requests of
+  one pass. When a pass needs more than 3 per repo, the builder reads the file only for a new head
+  commit.
+
+## Accepted risks
+
+- **A closed pull request's preview lives a few minutes longer when a delivery is lost.** Nobody is
+  harmed, and the next poll ends it.
+
+## Builder decides
+
+- How the service signs in as the App.
+- How a pass spreads its requests.
+
+## Out of scope
+
+- Another code host. The port leaves room for one.
+- GitHub's own deployments and commit statuses. The comment holds the link.

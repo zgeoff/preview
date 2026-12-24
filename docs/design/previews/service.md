@@ -1,0 +1,236 @@
+# Service
+
+- **Decision records:** [0001](../../decisions/0001-the-service-only-deploys-previews.md),
+  [0003](../../decisions/0003-a-preview-runs-a-commit.md)
+
+The service keeps one record per preview and moves it from a commit to a running URL. A caller
+drives it through one API, and the CLI calls the same API. A person opens a link, which deploys or
+wakes the preview and then redirects to it.
+
+## Shape
+
+```mermaid
+flowchart LR
+  create["previews.create"] --> record[(preview record)]
+  pull[pull request] --> record
+  record --> queued
+  link[link or previews.open] --> queued
+  queued -->|"machine has room"| building
+  building --> ready
+  building --> failed
+  ready <-->|"idle, opened"| asleep
+  ready --> ended
+```
+
+## Contracts
+
+```sh
+preview create acme/greenhouse --ref main --expires-in 3d
+# → { "previewID": "pv_k3f9x2", "status": "queued", "linkURL": "https://…/open/pv_k3f9x2", … }
+preview wait pv_k3f9x2
+# → { "previewID": "pv_k3f9x2", "status": "ready", "url": "https://greenhouse-k3f9x2.…", … }
+preview logs pv_k3f9x2 --service web --tail 50
+preview run pv_k3f9x2 db -- psql -U app -c 'select count(*) from plants'
+# → { "exitCode": 0, "stdout": "…", "stderr": "", "isTruncated": false }
+```
+
+```ts
+// libs/contract, as oRPC procedures. The CLI's commands are generated from them.
+interface PreviewsAPI {
+  // Makes a preview and starts its first deploy.
+  create(input: CreatePreview): Promise<Preview>;
+  get(input: { previewID: string }): Promise<Preview>;
+
+  // Newest first. Leaves out ended previews unless asked.
+  list(input: { repo?: string; pullRequest?: number; hasEnded?: boolean }): Promise<Preview[]>;
+
+  // What the link does: deploys the preview's commit when it isn't running, or wakes its machine.
+  open(input: { previewID: string }): Promise<Preview>;
+
+  // Returns when the status is ready, failed, waiting or ended, or after 60 seconds with the
+  // status it has then. The CLI calls it again until it settles.
+  wait(input: { previewID: string }): Promise<Preview>;
+
+  // Deploys again with empty volumes. With `ref`, moves a preview that has no pull request.
+  redeploy(input: { previewID: string; ref?: string; commit?: string }): Promise<Preview>;
+
+  // Counted from now.
+  extend(input: { previewID: string; expiresIn: Duration }): Promise<Preview>;
+
+  // Ends the preview and deletes its machine. Ending an ended preview changes nothing.
+  end(input: { previewID: string }): Promise<Preview>;
+
+  // The newest deploy's build output, or one Compose service's log.
+  logs(input: ReadLogs): AsyncIterable<LogLine>;
+
+  // Runs a command in a running container of one Compose service.
+  run(input: { previewID: string; service: string; argv: string[] }): Promise<RunResult>;
+}
+
+type Duration = string; // a whole number and a unit: '90m', '24h' or '3d'
+
+type CreatePreview = {
+  repo: string; // 'acme/greenhouse'
+  ref: string; // a branch or a tag; the service deploys the commit it points at now
+  commit?: string; // a full SHA in that ref's history, in place of its newest
+  expiresIn?: Duration;
+};
+
+interface Preview {
+  previewID: string;
+  repo: string;
+  source: { kind: 'pull-request'; number: number } | { kind: 'ref'; ref: string };
+  status: 'waiting' | 'queued' | 'building' | 'ready' | 'asleep' | 'failed' | 'ended';
+  commit: string; // what the next deploy runs
+  deployedCommit: string | null; // what the newest successful deploy ran
+  linkURL: string;
+  url: string | null; // the app's own origin; null until a machine exists
+  failure: { step: DeployStep; message: string } | null; // null unless status is 'failed'
+  createdAt: string;
+  expiresAt: string | null; // null for a pull request's preview
+}
+
+type DeployStep = 'read-compose' | 'start-machine' | 'send-source' | 'build' | 'health' | 'wake';
+
+type ReadLogs = {
+  previewID: string;
+  source: { kind: 'build' } | { kind: 'service'; service: string };
+  tail?: number; // default 200, at most 5000
+  follow?: boolean;
+};
+type LogLine = { at: string; text: string };
+
+// stdout and stderr keep the first 1 MiB of each
+type RunResult = { exitCode: number; stdout: string; stderr: string; isTruncated: boolean };
+
+// The typed errors, each declared on the procedures that return it.
+type PreviewError =
+  | { kind: 'preview-not-found' }
+  | { kind: 'preview-ended' }
+  | { kind: 'repo-not-allowed'; repo: string }
+  | { kind: 'ref-not-found'; ref: string }
+  | { kind: 'commit-not-in-ref'; commit: string; ref: string }
+  | { kind: 'compose-file-missing'; commit: string }
+  | { kind: 'expiry-over-cap'; cap: Duration }
+  | { kind: 'follows-pull-request' } // redeploy with a ref, or extend, on a pull request's preview
+  | { kind: 'busy'; status: 'queued' | 'building' } // redeploy, run or service logs, mid-deploy
+  | { kind: 'not-running' } // run or service logs, with no deploy to wake
+  | { kind: 'service-not-found'; services: string[] }
+  | { kind: 'machine-no-room' }; // a wake that found no room
+```
+
+The link is for a browser, and a script can follow it too:
+
+```http
+GET /open/pv_k3f9x2
+
+302 Location: <url>     the preview runs `commit` and answers
+202                     a page with the status and the end of the build log, which reloads itself
+502                     the deploy failed: a page with the reason and a button that retries it
+410                     the preview ended
+404                     no such preview
+```
+
+```ts
+// services/server: the config file, parsed once by a strict schema.
+interface ServerConfig {
+  apiListen: string; // the API and the links. Default: '127.0.0.1:8417'
+  publicURL: string; // the origin that starts every link
+  databasePath: string;
+  tokens: { name: string; sha256: string }[]; // who may call the API
+  repos: { name: string; secrets?: string[] }[]; // 'acme/greenhouse', or 'acme/*'
+  expiry?: { default: Duration; cap: Duration }; // default 24h and 7d
+  idleAfter?: Duration; // default 30m
+  github: GitHubConfig; // in github.md
+  machines: MachinesConfig; // in machines.md
+}
+```
+
+## Constraints
+
+Status:
+
+- The service derives a preview's status from its record, its newest deploy and its machine. The
+  first of these that holds wins: `ended`, `building`, `queued`, `failed` for the current `commit`,
+  `waiting` when `commit` isn't what runs, `asleep`, `ready`.
+- A pull request's preview starts as `waiting`, and its first open deploys it. A push moves it back to
+  `waiting` and leaves the old commit running until the next open.
+- `create` starts a deploy at once.
+
+Deploys:
+
+- Each preview runs one deploy, wake or sleep at a time. Work on one preview never waits for work on
+  another, except for room on the machine host.
+- `open` during a deploy joins it and starts nothing.
+- A deploy finishes on the commit it started with. When `commit` moved meanwhile, the preview is
+  `waiting`, whether the deploy passed or failed.
+- When a preview ends during its deploy, the service stops the deploy and deletes the machine.
+- A deploy that has no machine after 15 minutes in the queue fails at `start-machine`.
+- A build that runs for 15 minutes fails at `build`. An app that hasn't passed its health check 2
+  minutes after its build fails at `health`.
+- When the service starts, it runs each deploy that a stop interrupted once more from its first
+  step. A second interruption fails it.
+- The service keeps the last 1 MiB of the newest deploy's build output, and serves it after a
+  failure, a sleep or an end.
+
+Sleep and wake:
+
+- A preview that nobody used for `idleAfter` goes to sleep. An open, a `run`, a log read and a
+  request that the machine host reports each count as use, and a preview in the middle of one never
+  sleeps.
+- `open`, `run` and a service log read wake a sleeping preview.
+- When a woken app fails its health check for 30 seconds, the service starts the stack again with
+  its volumes kept. When that fails too, the preview is `failed` at `wake`.
+
+End:
+
+- A preview ends when its pull request closes, when `expiresAt` passes, or on `end`.
+- The service records the end before it deletes the machine, so no late result revives the preview.
+  An ended preview never reopens. A reopened pull request gets a new one.
+- Every 5 minutes, and when it starts, the service deletes each of its machines that no live preview
+  owns. This finishes an end that failed halfway.
+- The service deletes an ended preview's record after 30 days.
+
+Access:
+
+- Every API call needs a bearer token whose SHA-256 is in `tokens`. A call without one gets `401` and
+  learns nothing about which previews exist.
+- A link needs no token. Whoever can reach `apiListen` can deploy, wake and view a preview, and read
+  its build log.
+- The retry button sends a `POST`, which the service refuses unless the browser marks it
+  `Sec-Fetch-Site: same-origin`.
+- The service never logs a token, a secret or a command's output.
+
+## Designer's calls and assumptions
+
+- **The first open deploys a pull request's preview.** In a sample of 31 pull requests, people opened
+  2 (2026-12), so a deploy on each push would mostly build previews that nobody sees.
+- **There is no setting for how many previews run.** The machine host knows how much room it has, and
+  a second count here would drift from it.
+- **`run` and `logs` are the only tools into a stack.** With them a caller can query any database that
+  ships its own client, so the service needs no database feature.
+- **`create` takes a ref, and a SHA only beside one.** GitHub serves a fork's commits through the
+  parent repo by their SHA. The service checks the SHA against the ref's history, so a fork's code
+  never runs with the repo's secrets.
+- **The defaults are 24 hours, 7 days and 30 minutes.** Each is a config value.
+- **State is in one SQLite file.** One process writes it, and every machine it names is disposable.
+
+## Accepted risks
+
+- **Someone on the private network opens a preview they weren't sent.** They see invented data in a
+  throwaway app. The operator sees the deploy in the log and can end it.
+- **A preview falls asleep during a long pause.** The person notices, and opening the link wakes it
+  with its data.
+- **A lost database orphans every preview.** The service deletes their machines on its next pass, and
+  the next open of a pull request's new link deploys again. A caller creates the others again.
+
+## Builder decides
+
+- The database tables, and how work waits in the queue.
+- The look and the wording of the pages.
+- Which log lines the service writes.
+
+## Out of scope
+
+- Accounts and roles. A token can do everything.
+- A preview that follows a branch. A caller moves it with `redeploy --ref`.
