@@ -6,8 +6,8 @@
 
 ## Decision
 
-The service reaches the computers that previews run on through a port of its own. impz is one adapter
-of that port, and nothing outside the adapter names impz.
+The service reaches the computers that previews run on through a port of its own. impz is one
+adapter of that port, and nothing outside the adapter names impz.
 
 ## Why
 

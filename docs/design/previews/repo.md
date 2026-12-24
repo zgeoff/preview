@@ -2,8 +2,8 @@
 
 - **Decision records:** [0001](../../decisions/0001-the-service-only-deploys-previews.md)
 
-A repo gets previews by committing `preview/compose.yaml`. The service runs that file as it stands at
-the commit it deploys, so a change to the stack is previewed with the change that needs it.
+A repo gets previews by committing `preview/compose.yaml`. The service runs that file as it stands
+at the commit it deploys, so a change to the stack is previewed with the change that needs it.
 
 ## Shape
 
@@ -80,6 +80,8 @@ services:
 - **The service streams the source into the machine.** The other design cloned inside the machine,
   which puts a GitHub credential where the pull request's code runs. An app that reads its commit
   from `.git` reads `PREVIEW_COMMIT` instead.
+- **A stack that uses a secret passes the proxy settings on itself.** The service could rewrite each
+  repo's Compose file to add them. The file that runs would then differ from the file in the repo.
 - **The contract stays inside the Compose file.** A separate file would need to repeat service names
   and ports.
 

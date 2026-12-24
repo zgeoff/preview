@@ -37,8 +37,8 @@ A machine is an isolated Linux computer with its own Docker daemon. A deployment
   feature of any one app. [0001](../../decisions/0001-the-service-only-deploys-previews.md)
 - **impz sits behind an adapter.** Someone without impz can run the service.
   [0002](../../decisions/0002-machines-sit-behind-a-port.md)
-- **A preview runs any commit that a branch or a tag holds.** A pull request is one way to ask for one.
-  [0003](../../decisions/0003-a-preview-runs-a-commit.md)
+- **A preview runs any commit that a branch or a tag holds.** A pull request is one way to ask for
+  one. [0003](../../decisions/0003-a-preview-runs-a-commit.md)
 - **A preview with no pull request expires.** It has a default, the caller can override it, and the
   config caps it.
 
@@ -55,9 +55,10 @@ A machine is an isolated Linux computer with its own Docker daemon. A deployment
 ## Out of scope
 
 - **Machines on several hosts at once.** One deployment uses one `MachineHost`.
-- **A warm disk that new previews start from.** On a 750 MB image whose install step reruns on every
-  source change, a disk with a full Docker cache cut a deploy from 55 to 38 seconds (one run each,
-  2026-12). `MachineHost.ensure` can take a starting disk later without a change to its callers.
+- **A warm disk that new previews start from.** For an app whose image reinstalls its packages on
+  every source change, a disk with a full Docker cache cut a deploy from 55 to 38 seconds (one run
+  each, 2026-12). `MachineHost.ensure` can take a starting disk later without a change to its
+  callers.
 - **Previews open to the internet.** The operator puts the service on a private network.
 - **MCP tools.** An agent with a shell uses the CLI.
 - **A web dashboard.** The CLI lists previews.

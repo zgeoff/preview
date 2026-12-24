@@ -64,9 +64,12 @@ interface GitHubConfig {
 
 ```md
 <!-- preview -->
-**Preview:** [open](https://…/open/pv_k3f9x2) runs `f52ca45`. A push updates it the next time you
+**Preview:** [open](https://…/open/pv_k3f9x2) to run `f52ca45`. A push updates it the next time you
 open it.
 ```
+
+The comment names the preview's `commit`. Its text changes on a push and when the preview ends, and
+at no other time.
 
 ## Constraints
 
@@ -80,8 +83,9 @@ open it.
   can make it public while the API stays private.
 - An open pull request gets a preview when its head commit has `preview/compose.yaml` and it has no
   live preview, unless a caller ended one for the same head commit.
-- The service ends a preview only after `isPullRequestOpen` answers false. A pull request missing from
-  the list is a reason to ask, because the list can change while the service reads it.
+- A push that removes the file ends the preview.
+- The service ends a preview only after `isPullRequestOpen` answers false. A pull request missing
+  from the list is a reason to ask, because the list can change while the service reads it.
 - One read of a repo runs at a time. A delivery that arrives during one asks for one more.
 - A failed read of a repo changes nothing for that repo, so an outage at GitHub ends no preview.
 - A pull request from a fork gets no preview.
@@ -89,8 +93,9 @@ open it.
 - The service writes the comment again only when its text changes. A failed write leaves the preview
   as it is, and the next pass tries again.
 - When a pull request's preview ends, its comment says so and drops the link.
-- Each installation token reaches one repo. The service keeps tokens in memory until they expire, and
-  sends none to a machine.
+- Each installation token reaches one repo, except the one that lists an owner's repos for `acme/*`,
+  which can read only metadata. The service keeps tokens in memory until they expire, and sends none
+  to a machine.
 - The App needs read access to contents, and write access to pull requests.
 
 ## Designer's calls and assumptions
@@ -98,8 +103,8 @@ open it.
 - **Polling is the source of truth, and the webhook is a hint.** The other design acts on each
   delivery. It loses a close that arrives while the service is down, and the machine then stays
   forever. Polling also lets someone run the service on a computer that GitHub can't reach.
-- **`resolveCommit` uses GitHub's compare endpoint.** Comparing `<commit>...<ref>` answers `ahead` or
-  `identical` for a commit in the ref's history. For a fork's commit that the parent repo also
+- **`resolveCommit` uses GitHub's compare endpoint.** Comparing `<commit>...<ref>` answers `ahead`
+  or `identical` for a commit in the ref's history. For a fork's commit that the parent repo also
   served, it answered `behind` (checked 2026-12).
 - **Assumes the poll fits GitHub's rate limit.** An installation gets at least 5,000 requests an
   hour, and 20 repos polled each minute use 1,200 for the lists. The service reads the Compose file
