@@ -6,7 +6,7 @@
   </p>
 </div>
 
-**preview** will deploy a pushed commit of a repo as a throwaway preview, on hardware you run.
+**preview** is the start of a self-hosted service for throwaway previews of pushed commits.
 
 The service is not built yet. This repo holds its workspace, its checks and an empty server.
 
