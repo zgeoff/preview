@@ -60,8 +60,6 @@
         "zod": "catalog:",
       },
       "devDependencies": {
-        "@stickybeak/previews": "workspace:*",
-        "@stickybeak/server": "workspace:*",
         "@zgeoff/testing": "catalog:",
       },
     },
