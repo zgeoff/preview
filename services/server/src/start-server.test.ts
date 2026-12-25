@@ -27,21 +27,21 @@ function setupTest() {
     directory: directory.path,
     machines: createFakeMachineHost({ buildURL: () => app.url.origin }),
     codeHost: createFakeCodeHost(),
+    fetch,
     clock: createFakeClock({ startMs: 0 }),
     log: () => {},
   };
 }
 
-test('it refuses to start with no adapter for the machine host or for GitHub', async () => {
+test('it refuses to start with no adapter for the machine host', async () => {
   const ctx = setupTest();
 
-  const started = await startServer({ ...ctx, machines: null, codeHost: null });
+  const started = await startServer({ ...ctx, machines: null });
 
   expect(started).toStrictEqual({
     kind: 'refused',
     message: [
       "machines.kind: this version doesn't include the impz machine host.",
-      "github: this version doesn't include the GitHub adapter.",
       'This version of stickybeak cannot deploy a real preview yet.',
     ].join('\n'),
   });

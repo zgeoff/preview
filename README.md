@@ -8,9 +8,9 @@
 
 **stickybeak** is the start of a self-hosted service for throwaway previews of pushed commits.
 
-You can't deploy a real preview with it: the repo has no adapter for a machine host or for GitHub,
-so the server refuses to start and says why. The tests run the preview rules, the API, the links and
-the `stickybeak` command against in-memory stand-ins.
+You can't deploy a real preview with it: the repo has no adapter for a machine host, so the server
+refuses to start and says why. The tests run the preview rules, the API, the links and the
+`stickybeak` command against in-memory stand-ins.
 
 ## Quick start
 
@@ -37,5 +37,7 @@ bun run check:docs
 - `apps/cli/`: the `stickybeak` command.
 - `services/server/`: the preview service.
 - `modules/previews/`: the preview rules.
+- `adapters/code-host-github/`: reading commits and pull requests from GitHub, and commenting on
+  them.
 - `adapters/preview-store-sqlite/`: the preview records.
 - `libs/contract/`: the API contract.

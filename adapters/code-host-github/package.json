@@ -1,0 +1,27 @@
+{
+  "name": "@stickybeak/code-host-github",
+  "version": "0.0.1",
+  "private": true,
+  "description": "The code host on GitHub",
+  "license": "MIT",
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts",
+    "./test-utils": "./src/test-utils/index.ts"
+  },
+  "scripts": {
+    "typecheck": "tsrs --fast"
+  },
+  "dependencies": {
+    "@stickybeak/previews": "workspace:*",
+    "@zgeoff/std": "catalog:",
+    "tiny-invariant": "catalog:",
+    "zod": "catalog:"
+  },
+  "devDependencies": {
+    "@mswjs/interceptors": "catalog:",
+    "@zgeoff/testing": "catalog:",
+    "graphql": "catalog:",
+    "msw": "catalog:"
+  }
+}

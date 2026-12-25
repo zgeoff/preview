@@ -23,7 +23,14 @@ const expirySchema = z.strictObject({
   cap: duration.default('7d'),
 });
 
-const webhookSchema = z.strictObject({ listen: z.string(), secretFile: z.string() });
+const listenAddress = z
+  .string()
+  .regex(
+    /^(?:\[[\da-f:]+\]|[^:[\]]+):\d{1,5}$/u,
+    'Give a host and a port, such as 127.0.0.1:8417.',
+  );
+
+const webhookSchema = z.strictObject({ listen: listenAddress, secretFile: z.string().min(1) });
 
 const githubSchema = z.strictObject({
   appClientID: z.string().min(1),
@@ -61,13 +68,7 @@ const machinesSchema = z.discriminatedUnion('kind', [impzSchema, dockerSchema]);
 const publicURL = z.url({ protocol: /^https?$/u });
 
 const configSchema = z.strictObject({
-  apiListen: z
-    .string()
-    .regex(
-      /^(?:\[[\da-f:]+\]|[^:[\]]+):\d{1,5}$/u,
-      'Give a host and a port, such as 127.0.0.1:8417.',
-    )
-    .default('127.0.0.1:8417'),
+  apiListen: listenAddress.default('127.0.0.1:8417'),
   publicURL,
   databasePath: z.string().min(1),
   tokens: z.array(tokenSchema),
@@ -124,6 +125,7 @@ function parseYAML(text: string): unknown {
 function collectConfigProblems(config: ServerConfig): string[] {
   return [
     ...collectURLProblems(config),
+    ...collectRepoProblems(config),
     ...collectSecretProblems(config),
     ...collectExpiryProblems(config),
   ];
@@ -154,6 +156,19 @@ function collectURLProblems(config: ServerConfig): string[] {
   }
 
   return problems;
+}
+
+// GitHub ignores case, so two spellings of one name would poll one repo twice.
+function collectRepoProblems(config: ServerConfig): string[] {
+  const groups = Map.groupBy(config.repos, (repo) => repo.name.toLowerCase());
+
+  return [...groups.values()]
+    .filter((repos) => repos.length > 1)
+    .map((repos) => {
+      const names = repos.map((repo) => repo.name).join(' and ');
+
+      return `repos: ${names} are the same name to GitHub, which ignores letter case. Keep one entry.`;
+    });
 }
 
 function collectSecretProblems(config: ServerConfig): string[] {

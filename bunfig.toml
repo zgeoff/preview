@@ -24,4 +24,9 @@ minimumReleaseAgeExcludes = [
 ]
 
 [test]
-preload = ["@zgeoff/bun-test-extended", "@zgeoff/testing/preload"]
+preload = [
+  "@zgeoff/bun-test-extended",
+  "@zgeoff/testing/preload",
+  # the one msw network of a test process
+  "./adapters/code-host-github/src/test-utils/network.ts",
+]

@@ -1,7 +1,8 @@
 export { buildMachineName } from './build-machine-name.ts';
+export { commentMarker, sourceTarFlags } from './constants.ts';
 export { createPreviews } from './create-previews.ts';
 export type { Previews } from './create-previews.ts';
-export { findRepoConfig } from './find-repo-config.ts';
+export { findRepoConfig, findRepoName } from './find-repo-config.ts';
 export { formatErrorName } from './format-error-name.ts';
 export { keepLastBytes } from './keep-last-bytes.ts';
 export { parseDuration } from './parse-duration.ts';

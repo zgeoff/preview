@@ -31,11 +31,11 @@ async function runServer(configPath: string | null): Promise<void> {
     return;
   }
 
-  // no machine host and no code host adapter exists yet
+  // no machine host adapter exists yet
   const started = await startServer({
     config: parsed.config,
     machines: null,
-    codeHost: null,
+    fetch,
     clock: systemClock,
     log: (message) => {
       process.stdout.write(`${message}\n`);

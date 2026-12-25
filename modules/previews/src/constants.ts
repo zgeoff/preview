@@ -19,3 +19,9 @@ export const outputLimitBytes = 1024 * 1024;
 export const defaultTailLines = 200;
 export const composeFilePath = 'preview/compose.yaml';
 export const sourceFolder = '/srv/preview';
+
+// How a deploy unpacks the source: a gzipped tar with one top folder, which it drops.
+export const sourceTarFlags = ['-xz', '--strip-components=1'] as const;
+
+// The first line of the service's comment, by which a code host finds it again.
+export const commentMarker = '<!-- preview -->';

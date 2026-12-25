@@ -61,6 +61,7 @@ export async function startTestServer(): Promise<TestServer> {
     config: parsed.config,
     machines,
     codeHost,
+    fetch,
     clock,
     log: (message) => {
       log.push(message);
