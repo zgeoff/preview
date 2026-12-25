@@ -376,6 +376,25 @@ test('it makes a replacement for an imp whose create got no answer, once a later
   expect(replaced.kind).toBe('awake');
 });
 
+test('it keeps the retry key when a removal finds no imp, because the create may still land', async () => {
+  const ctx = await setupTest();
+
+  ctx.impd.fail('imps/create', { status: 502, body: 'bad gateway' }, { times: 1 });
+
+  await ctx.machines.ensure(ctx.spec);
+  await ctx.machines.remove(ctx.spec.name);
+  await ctx.machines.ensure(ctx.spec);
+
+  const keys = ctx.impd.calls
+    .filter((call) => call.procedure === 'imps/create')
+    .map((call) => (isRecord(call.input) ? call.input['retryKey'] : null));
+
+  expect({ count: keys.length, distinct: new Set(keys).size }).toStrictEqual({
+    count: 2,
+    distinct: 1,
+  });
+});
+
 test('it makes a replacement for an imp that it removed after its create got no answer', async () => {
   const ctx = await setupTest();
 

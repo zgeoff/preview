@@ -12,6 +12,7 @@ export async function removeMachine(ctx: ImpzHostContext, name: string): Promise
     await withTimeLimit(ctx.options.clock, answerLimitMs, async (signal) => {
       const imp = await readImp(ctx.client, ref, signal);
 
+      // the create of this imp may still land, and its kept key lets the next ensure meet it
       if (imp === null) {
         return;
       }
@@ -24,12 +25,13 @@ export async function removeMachine(ctx: ImpzHostContext, name: string): Promise
           throw error;
         }
       }
+
+      // a kept key would replay the create of the imp that is now gone
+      ctx.retryKeys.delete(name);
     });
   } catch (error) {
     throw toImpzError(error, ctx.options.token);
   }
 
-  // a kept key would replay the create of the imp that is now gone
-  ctx.retryKeys.delete(name);
   ctx.unstopped.delete(name);
 }
