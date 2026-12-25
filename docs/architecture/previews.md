@@ -15,9 +15,9 @@ open pull request gets one by itself, with no expiry, and it goes when the pull 
 ## Status
 
 An ended preview is `ended` whatever else is true of it. A deploy in progress counts next, then a
-failure of the commit the preview should run, then a stack that runs another commit or has lost its
-machine. The machine host decides the rest, except that a preview the server is still waking is
-`asleep`.
+failure of the commit the preview should run, then a preview that has never deployed, runs another
+commit or has lost its machine. The machine host decides the rest, except that a preview the server
+is still waking is `asleep`.
 
 The record separates the commit that the preview should run from the commit that its stack runs now.
 A push that keeps the Compose file changes only the first, so a ready preview becomes `waiting`
@@ -60,6 +60,6 @@ machine for an orphan. A lost database makes every machine an orphan, and the ne
 them all.
 
 An ended record stays for a while, so a caller can still read the last build's log, though the
-record no longer shows why a deploy failed. The record of a pull request that is still open stays
+server no longer says why a deploy failed. The record of a pull request that is still open stays
 longer. When a caller ended that preview, the record is what stops it from coming back for the same
 commit.

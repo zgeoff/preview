@@ -57,8 +57,8 @@ in the branch that makes it.
 
 An open pull request gets a comment with its preview's link when its branch is in the repo itself
 and its newest commit has the file. The preview deploys when someone first opens the link. If you
-end it, the next push brings a new one. A preview you create stays on its commit when the branch
-moves: run `stickybeak redeploy <preview_id> --ref <branch>` to move it.
+end it, the next new commit that still has the file brings a new one. A preview you create stays on
+its commit when the branch moves: run `stickybeak redeploy <preview_id> --ref <branch>` to move it.
 
 ## Know what the stack gets
 

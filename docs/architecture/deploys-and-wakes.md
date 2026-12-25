@@ -15,8 +15,8 @@ what the server asks of a machine host.
 Two people can open one link at the same moment, while a timer decides to put that preview to sleep.
 The server takes decisions about one preview in turn, so two of them never both start work. A deploy
 or a wake goes on after the turn that started it, so a later caller can see it and join it. An open
-during either one starts nothing new. A redeploy, a command or a service log during a deploy is
-refused as `busy` instead, because the stack it asks for is being replaced.
+during either one starts nothing new. During a deploy, a command, a service log or a redeploy that
+the preview allows is refused as `busy` instead, because the stack it asks for is being replaced.
 
 The store holds the queue: a record's pending work is what makes it `queued` or `building`. The
 deploy itself runs in memory, so code that writes pending work must also start the deploy, or the
@@ -50,8 +50,9 @@ flowchart LR
 ## Interruptions
 
 The server saves each step before the step runs. The deploy runs once more from its first step when
-the server stops, a command ends with no result, or a call to GitHub or the machine host throws. A
-second interruption fails it, so a commit that brings the server down can't do so forever.
+the server stops, a command is cut off before any time limit passes, or a call to GitHub or the
+machine host throws. A second interruption fails it, so a commit that brings the server down can't
+do so forever.
 
 A result that the server did get, such as a missing file, a build's error or a passed time limit,
 fails the deploy at once.
@@ -64,7 +65,7 @@ host answers that it has no room, and says whether memory or disk ran out:
 
 - **When memory runs out,** the server puts the least recently used idle preview to sleep and asks
   again. An idle preview here is one that nobody used for a few minutes, whatever idle time the
-  operator set. One with a deploy, a command or a log read in progress is never idle. When no
+  operator set. One with a deploy, a command or a service log in progress is never idle. When no
   preview is idle, a deploy stays queued until its time in the queue runs out. A wake answers
   `machine-no-room` at once, because someone is waiting for it.
 - **When disk runs out,** the deploy fails at once. A sleeping machine keeps its disk, so sleep
