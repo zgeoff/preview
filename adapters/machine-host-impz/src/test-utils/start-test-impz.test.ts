@@ -1,5 +1,6 @@
 import { expect, onTestFinished, test } from 'bun:test';
 import { createImpClient } from '@impz/client';
+import { toSettledResult } from '@zgeoff/std';
 import { startTestImpz } from './start-test-impz.ts';
 
 test('it gives a token that may not create an imp outside the previews project', async () => {
@@ -9,7 +10,9 @@ test('it gives a token that may not create an imp outside the previews project',
 
   const client = createImpClient({ url: impz.impd.url, token: impz.token });
 
-  await expect(
+  const settled = await toSettledResult(
     client.imps.create({ name: 'kiln', project: 'orchard', image: 'machine' }),
-  ).rejects.toMatchObject({ code: 'FORBIDDEN' });
+  );
+
+  expect(settled).toMatchObject({ status: 'rejected', reason: { code: 'FORBIDDEN' } });
 });

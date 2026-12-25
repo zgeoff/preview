@@ -454,10 +454,12 @@ test('it throws what it finds wrong after a change, rather than answer unknown',
 
   ctx.impd.fail('imps/url', { status: 200, body: { json: urls } });
 
-  await expect(ctx.machines.ensure(ctx.spec)).rejects.toThrowWithMessage(
-    Error,
-    /^impz has no HTTPS address/u,
-  );
+  const settled = await toSettledResult(ctx.machines.ensure(ctx.spec));
+
+  expect(settled).toMatchObject({
+    status: 'rejected',
+    reason: { message: expect.stringMatching(/^impz has no HTTPS address/u) },
+  });
 });
 
 test('it makes a new create after impz refused one', async () => {
@@ -555,10 +557,12 @@ test('it throws when another imp took the name before the removal', async () => 
 
   ctx.impd.fail('imps/remove', { code: 'CONFLICT', status: 409 });
 
-  await expect(ctx.machines.remove(ctx.spec.name)).rejects.toThrowWithMessage(
-    Error,
-    /^impz refused: CONFLICT/u,
-  );
+  const settled = await toSettledResult(ctx.machines.remove(ctx.spec.name));
+
+  expect(settled).toMatchObject({
+    status: 'rejected',
+    reason: { message: expect.stringMatching(/^impz refused: CONFLICT/u) },
+  });
 });
 
 test.each([
