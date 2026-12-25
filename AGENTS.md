@@ -7,13 +7,16 @@ preview. The service is not built yet. Hand back a pull request into `main` with
 
 Aim every design, build and review decision at these goals:
 
-- Someone adds a project by committing one Compose file, and never changes the service for it.
+- Once the operator allows a project's repo, someone adds it by committing one Compose file. The
+  service holds no code for any one project.
 - A person or an agent asks for a preview of a pushed commit, and gets a link that opens the running
   app.
-- An agent can read a preview's logs, query its database and run commands in it, with one token for
-  the service and no access to the machine host.
-- The service only deploys previews. A model budget, a test control or a sign-in belongs to the app.
-- Previews clean up after themselves: nobody has to remember to sleep one, end one or free its disk.
+- An agent can read a preview's logs, query its database and run commands in it with one token, and
+  needs no account on the machine host.
+- The service only deploys previews. It holds no model budget, no test control and no sign-in for
+  the apps it runs.
+- An idle preview sleeps by itself. A preview ends by itself when its pull request closes or its time
+  runs out, and gives back its disk.
 - Anyone can run stickybeak on hardware they control, with or without impz.
 
 ## Required reading
