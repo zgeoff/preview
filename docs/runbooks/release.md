@@ -12,16 +12,16 @@ runbook to turn releases on, and when a release stops halfway. Both images are a
    request, which the release job merges once its checks pass. Below 1.0.0, a breaking change bumps
    the minor version.
 2. The run of that merge tags `v<version>`.
-3. The same run pushes both images under the version, and then attaches `release.json`. A reader
-   that finds `release.json` finds both images.
+3. The same run pushes both images under the version, and then attaches `release.json`. When you
+   find `release.json`, both images are there.
 4. The same run publishes both packages to npm, after the images.
 
 ## Turn releases on
 
-The repo's owner does these steps, in order. You publish version `0.0.1` by hand, and CI makes each
+Do these steps in order, as the repo's owner. You publish version `0.0.1` by hand, and CI makes each
 release after it. npm drops a trusted publisher that publishes nothing for 2 days, so run step 4
-only when CI can make its first release within 2 days. After that, replace each expired publisher,
-as [When a release stops halfway](#when-a-release-stops-halfway) shows.
+only when CI can make its first release within 2 days. If a publisher expires, replace it, as
+[When a release stops halfway](#when-a-release-stops-halfway) shows.
 
 1. Install the release GitHub App on the repo.
 2. Create the `release` environment, which admits `main` alone, and give the release job the App's
@@ -47,7 +47,7 @@ as [When a release stops halfway](#when-a-release-stops-halfway) shows.
    npm publish /tmp/stickybeak-tarballs/services/server/*.tgz --access public
    ```
 
-   The `@stickybeak` scope needs an npm org that you belong to. Expect
+   You need to belong to an npm org for the `@stickybeak` scope. Expect
    `npm view @stickybeak/server version` to print `0.0.1`.
 
 4. Trust `main.yml` to publish each package, with npm 11.15.0 or later:
@@ -65,7 +65,8 @@ as [When a release stops halfway](#when-a-release-stops-halfway) shows.
    gh variable set RELEASE_ENABLED -R zgeoff/stickybeak --body true
    ```
 
-   The next push to `main` opens the release pull request.
+   The next push to `main` opens the release pull request, because `main` holds features that no
+   release has.
 
 6. After CI's first release, make the two packages `stickybeak` and `stickybeak-machine` public in
    each package's settings on GitHub. GitHub creates each one private. Expect
@@ -77,8 +78,8 @@ Rerun jobs rather than building or uploading anything by hand. A rerun keeps eac
 registry already holds under the version and that was built from the release's commit, so no
 published digest changes.
 
-- **A job of the release run failed,** such as `release-images` on a base registry that was down, or
-  `publish`: fix the cause, and rerun the failed jobs of that run.
+- **A job of the release run failed,** such as `publish`, or `release-images` because a base
+  registry was down: fix the cause, and rerun the failed jobs of that run.
 - **`release-images` says that a tag holds no `release.json`:** the run of the release merge was
   replaced in the queue, cancelled, or failed before it tagged, and a later run made the tag. Images
   and packages ship only from the run of the tagged commit, so rerun all jobs of that commit's run
@@ -89,8 +90,8 @@ published digest changes.
   gh run rerun <run_id> -R zgeoff/stickybeak
   ```
 
-  GitHub refuses a rerun of a run older than 30 days. Then, or when the commit has no run, ship the
-  next release.
+  GitHub refuses a rerun of a run older than 30 days. When it refuses, or when the commit has no
+  run, ship the next release.
 
 - **`release-images` says that an image is published from another commit:** someone pushed that
   version by hand, or the tag moved. The job leaves the image alone and attaches no `release.json`.
@@ -107,4 +108,4 @@ published digest changes.
   npm trust revoke <package> --id=<trust_id>
   ```
 
-  Then run step 4 again, and rerun the failed jobs.
+  Then run step 4 of [Turn releases on](#turn-releases-on) again, and rerun the failed jobs.

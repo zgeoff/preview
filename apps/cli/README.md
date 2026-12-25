@@ -43,12 +43,12 @@ stickybeak wait <preview_id>
 
 - **[Previews](../../docs/design/previews/service.md):** create, open, redeploy, extend and end a
   preview, and read its logs or run a command in it.
-- **Output for agents:** each command prints JSON, and `--human` prints text.
+- **Output for agents:** each command prints JSON, or text with `--human`.
 
 ## Configuration
 
-`STICKYBEAK_URL` names the server. The token comes from `STICKYBEAK_TOKEN`, or from the file that
-`STICKYBEAK_TOKEN_FILE` names.
+Set `STICKYBEAK_URL` to the server's URL. Put your token in `STICKYBEAK_TOKEN`, or set
+`STICKYBEAK_TOKEN_FILE` to a file that holds it.
 
 ## Documentation
 

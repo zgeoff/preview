@@ -32,10 +32,10 @@ Start the server with its YAML config file:
 stickybeak-server --config stickybeak.yaml
 ```
 
-To run it as a container, use the image for an [impz](https://github.com/zgeoff/impz) host. The
-image can't make Docker machines, because a container has no Docker. Set `apiListen` to
-`0.0.0.0:8417` and `databasePath` to a file in `/data`, and let user 1000 read the config and the
-files it names:
+To run it as a container, use the image, and give it an [impz](https://github.com/zgeoff/impz) host
+in the config. The image can't make Docker machines, because a container has no Docker. Set
+`apiListen` to `0.0.0.0:8417` and `databasePath` to a file in `/data`, and let user 1000 read the
+config and the files it names:
 
 ```sh
 docker run --detach --publish 127.0.0.1:8417:8417 --volume stickybeak-data:/data \
@@ -51,16 +51,16 @@ The image is amd64 only. On another architecture, run the server from npm.
   each preview's link, `GET /health` and the background loops.
 - **[Docker machines](../../docs/guides/run-with-docker.md):** each preview on the Docker of one
   computer.
-- **[impz machines](../../docs/guides/run-with-impz.md):** each preview at an HTTPS link that sleeps
-  when idle.
+- **[impz machines](../../docs/guides/run-with-impz.md):** each preview at an HTTPS link, and the
+  preview sleeps when idle.
 - **[GitHub pull requests](../../docs/guides/github-app.md):** a preview for each pull request,
   through your own GitHub App.
 
 ## Configuration
 
-One YAML file, which `--config` names, holds the whole config. The setup guides for
-[Docker](../../docs/guides/run-with-docker.md#write-the-config) and
-[impz](../../docs/guides/run-with-impz.md#write-the-config) each give one to copy.
+Put the whole config in one YAML file, and name it with `--config`. Copy one from the setup guide
+for [Docker](../../docs/guides/run-with-docker.md#write-the-config) or
+[impz](../../docs/guides/run-with-impz.md#write-the-config).
 
 ## Documentation
 
