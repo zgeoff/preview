@@ -18,8 +18,9 @@ runbook to turn releases on, and when a release stops halfway. Both images are a
 
 ## Do the first release
 
-The repo's owner does these steps, in order. npm drops a trusted publisher that goes unused for 2
-days, so finish steps 3 to 5 within 2 days.
+The repo's owner does these steps, in order. npm drops a trusted publisher that publishes nothing
+for 2 days, so run step 4 only when you can get the first release published within 2 days. After
+that, run step 4 again.
 
 1. Install the release GitHub App on the repo.
 2. Create the `release` environment, which admits `main` alone, and give the release job the App's
@@ -85,7 +86,8 @@ registry already holds under the version, so no published digest changes.
   gh run rerun <run_id> -R zgeoff/stickybeak
   ```
 
-  GitHub refuses a rerun of a run older than 30 days. Ship the next release then.
+  GitHub refuses a rerun of a run older than 30 days. Then, or when the commit has no run, ship the
+  next release.
 
 - **The release pull request stays open:** its checks failed, or ran longer than the release job
   waits. Fix a failed check. The next push run tries the merge again.

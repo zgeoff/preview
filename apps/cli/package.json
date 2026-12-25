@@ -14,7 +14,8 @@
     "stickybeak": "./dist/stickybeak.js"
   },
   "files": [
-    "dist"
+    "dist/stickybeak.js",
+    "dist/THIRD-PARTY-NOTICES.txt"
   ],
   "type": "module",
   "publishConfig": {

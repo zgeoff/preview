@@ -1,4 +1,3 @@
-import { rm } from 'node:fs/promises';
 import { join, resolve } from 'node:path';
 import invariant from 'tiny-invariant';
 import * as z from 'zod';
@@ -8,7 +7,8 @@ import { readThirdPartyNotices } from './read-third-party-notices.ts';
 const manifestSchema = z.object({ bin: z.record(z.string(), z.string()) });
 
 // Bundles a published program into the one file its `bin` names, with every package it imports, and
-// writes their licences beside it.
+// writes their licences beside it. It clears nothing: the test lanes build their own programs into
+// the same folder.
 export async function writePackageBundle(folder: string): Promise<void> {
   const declared: unknown = await Bun.file(join(folder, 'package.json')).json();
 
@@ -18,8 +18,6 @@ export async function writePackageBundle(folder: string): Promise<void> {
   invariant(outfile !== undefined);
 
   const output = resolve(folder, outfile);
-
-  await rm(join(folder, 'dist'), { recursive: true, force: true });
 
   const built = await Bun.build({
     entrypoints: [join(folder, 'src/main.ts')],

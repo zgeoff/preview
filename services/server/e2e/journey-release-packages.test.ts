@@ -60,17 +60,26 @@ test('it installs and runs the packed command and server', async () => {
     ...new Bun.Glob('@stickybeak/*/package.json').scanSync(`${ctx.project}/node_modules`),
   ];
 
+  const shipped = [...new Bun.Glob('@stickybeak/*/dist/*').scanSync(`${ctx.project}/node_modules`)];
+
   expect({
     installed: ctx.installed.exitCode,
     version: version.stdout.trim(),
     refused: { exitCode: refused.exitCode, stderr: refused.stderr },
     health: health.status,
     modules: modules.toSorted(),
+    shipped: shipped.toSorted(),
   }).toStrictEqual({
     installed: 0,
     version: String(ctx.packed[0]?.version),
     refused: { exitCode: 1, stderr: 'Name the config file with --config <path>.\n' },
     health: 200,
     modules: ['@stickybeak/cli/package.json', '@stickybeak/server/package.json'],
+    shipped: [
+      '@stickybeak/cli/dist/THIRD-PARTY-NOTICES.txt',
+      '@stickybeak/cli/dist/stickybeak.js',
+      '@stickybeak/server/dist/THIRD-PARTY-NOTICES.txt',
+      '@stickybeak/server/dist/stickybeak-server.js',
+    ],
   });
 });
