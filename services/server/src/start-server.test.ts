@@ -1,4 +1,4 @@
-import { expect, test } from 'bun:test';
+import { expect, onTestFinished, test } from 'bun:test';
 import { join } from 'node:path';
 import { createFakeCodeHost, createFakeMachineHost } from '@stickybeak/previews/test-utils';
 import { waitFor } from '@zgeoff/testing';
@@ -83,4 +83,41 @@ test('it logs a failed request without the text of its error', async () => {
     status: 500,
     log: 'a request failed: Error',
   });
+});
+
+test('it runs a deploy again after a restart on the same database', async () => {
+  const ctx = setupTest();
+
+  const commit = ctx.codeHost.addCommit({
+    repo: 'acme/greenhouse',
+    ref: 'main',
+    files: { 'preview/compose.yaml': 'services:\n  web: {}\n' },
+  });
+
+  ctx.machines.holdNextEnsure();
+
+  const first = await startServer(ctx);
+
+  invariant(first.kind === 'started');
+
+  await first.server.previews.create({ repo: 'acme/greenhouse', ref: 'main' });
+
+  await waitFor(() => {
+    expect(ctx.machines.specs).toHaveLength(1);
+  });
+
+  await first.server.stop();
+
+  const second = await startServer(ctx);
+
+  invariant(second.kind === 'started');
+  onTestFinished(() => second.server.stop());
+
+  await waitFor(() => {
+    expect(ctx.machines.specs).toHaveLength(2);
+  });
+
+  const listed = await second.server.previews.list();
+
+  expect(listed).toMatchObject([{ commit }]);
 });
