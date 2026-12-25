@@ -35,9 +35,73 @@ test('it applies changed secrets to the machine and puts it to sleep', async () 
 
   expect({ read, secrets: record?.secrets, spec: ctx.machines.specs.at(-1) }).toMatchObject({
     read: { preview: { status: 'asleep' } },
-    secrets: [],
+    secrets: ['mail'],
     spec: { secrets: [] },
   });
+});
+
+test('it records the new list of secrets once an open brings the stack up with it', async () => {
+  const ctx = createTestPreviews();
+
+  const seeded = await seedPreview(ctx);
+
+  const restarted = ctx.createRestarted({ repos: [{ name: 'acme/greenhouse' }] });
+
+  await restarted.recover();
+  await restarted.open(seeded.id);
+
+  const record = await ctx.store.read(seeded.id);
+
+  expect(record?.secrets).toStrictEqual([]);
+});
+
+test('it lets no command reach the stack while its `up` with a removed secret fails', async () => {
+  const ctx = createTestPreviews();
+
+  const seeded = await seedPreview(ctx);
+
+  ctx.machines.setBehaviour((run) => (run.argv.includes('up') ? { exitCode: 1 } : undefined));
+
+  const restarted = ctx.createRestarted({ repos: [{ name: 'acme/greenhouse' }] });
+
+  await restarted.recover();
+  await restarted.open(seeded.id);
+
+  const ran = await restarted.run({ previewID: seeded.id, service: 'web', argv: ['env'] });
+
+  const logs = await restarted.readLogs({
+    previewID: seeded.id,
+    source: { kind: 'service', service: 'web' },
+  });
+
+  const record = await ctx.store.read(seeded.id);
+
+  expect({
+    ran,
+    logs,
+    secrets: record?.secrets,
+    reached: ctx.machines.runs.some(
+      (run) => run.argv.includes('exec') || run.argv.includes('logs'),
+    ),
+  }).toStrictEqual({
+    ran: { kind: 'not-running' },
+    logs: { kind: 'not-running' },
+    secrets: ['mail'],
+    reached: false,
+  });
+});
+
+test('it leaves a machine alone on a later pass once the host has its new secrets', async () => {
+  const ctx = createTestPreviews();
+
+  await seedPreview(ctx);
+
+  const restarted = ctx.createRestarted({ repos: [{ name: 'acme/greenhouse' }] });
+
+  await restarted.recover();
+  await restarted.applyChangedSecrets();
+
+  expect(ctx.machines.specs).toHaveLength(2);
 });
 
 test('it leaves a preview with unchanged secrets as it is', async () => {
@@ -74,7 +138,7 @@ test('it asks again when the host did not say whether it changed the secrets', a
   const record = await ctx.store.read(seeded.id);
 
   expect({ secrets: record?.secrets, ensures: ctx.machines.specs.length }).toStrictEqual({
-    secrets: [],
+    secrets: ['mail'],
     ensures: 3,
   });
 });
@@ -95,11 +159,10 @@ test('it changes the secrets on a later pass after the machine refused to sleep'
   await restarted.applyChangedSecrets();
 
   const read = await restarted.read(seeded.id);
-  const record = await ctx.store.read(seeded.id);
 
-  expect({ read, secrets: record?.secrets }).toMatchObject({
+  expect({ read, ensures: ctx.machines.specs.length }).toMatchObject({
     read: { preview: { status: 'asleep' } },
-    secrets: [],
+    ensures: 3,
   });
 });
 
@@ -122,9 +185,7 @@ test('it changes the secrets of a preview whose deploy was interrupted twice', a
 
   await restarted.recover();
 
-  const record = await ctx.store.read(seeded.id);
-
-  expect(record?.secrets).toStrictEqual([]);
+  expect(ctx.machines.specs.at(-1)).toMatchObject({ secrets: [] });
 });
 
 test('it removes a machine that never built when its secrets change', async () => {

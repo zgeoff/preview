@@ -14,6 +14,10 @@ export interface PreviewsContext extends PreviewsDependencies {
 
   // Whether a head commit has a Compose file, so each one is read once.
   readonly composeFiles: Map<string, boolean>;
+
+  // By preview ID, the list of secrets that a pass gave a machine whose stack doesn't run it yet, so
+  // later passes leave that machine alone.
+  readonly hostSecrets: Map<string, string>;
 }
 
 export function createContext(dependencies: PreviewsDependencies): PreviewsContext {
@@ -22,6 +26,7 @@ export function createContext(dependencies: PreviewsDependencies): PreviewsConte
     operations: createOperations(),
     changes: createChanges(),
     composeFiles: new Map(),
+    hostSecrets: new Map(),
     background: createBackgroundWork({
       clock: dependencies.clock,
       onError: (error, label) => {

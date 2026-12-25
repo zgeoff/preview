@@ -65,11 +65,6 @@ async function runWakeSteps(
       return ensured.kind === 'no-room' ? 'no-room' : 'failed';
     }
 
-    // the host has confirmed the config's list, and the `up` below brings it to the stack
-    if (hasChangedSecrets(ctx.config.repos, record)) {
-      await ctx.store.update(record.id, { secrets });
-    }
-
     const exitCode = await runCompose(ctx.machines, {
       machineName: record.machineName,
       args: ['up', '--detach', '--wait'],
@@ -80,6 +75,12 @@ async function runWakeSteps(
 
     if (exitCode !== 0) {
       return 'failed';
+    }
+
+    // only now do the stack's containers run with the config's list. Until then each command and
+    // log read wakes the stack again, so none reaches a container that holds a removed value
+    if (hasChangedSecrets(ctx.config.repos, record)) {
+      await ctx.store.update(record.id, { secrets });
     }
 
     if (record.stackCommit === null) {
