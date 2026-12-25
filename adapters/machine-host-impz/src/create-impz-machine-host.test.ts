@@ -743,6 +743,35 @@ test('it stops a command whose caller leaves before impz says it started', async
   });
 });
 
+test('it refuses the next command while a stop for an unstarted one that its caller left fails', async () => {
+  const ctx = await setupTest();
+
+  await ctx.machines.ensure(ctx.spec);
+
+  const stop = new AbortController();
+
+  ctx.guest.failStops(true);
+
+  ctx.mute.next = true;
+
+  const opening = ctx.machines.run(ctx.spec.name, { argv: ['sleep', '60'], signal: stop.signal });
+
+  await waitFor(() => {
+    expect(ctx.guest.runs).toHaveLength(1);
+  });
+
+  stop.abort();
+
+  const running = await opening;
+  const read = await readRunning(running);
+  const refused = await toSettledResult(ctx.machines.run(ctx.spec.name, { argv: ['true'] }));
+
+  expect({ read, refused }).toMatchObject({
+    read: { output: '', exitCode: null },
+    refused: { status: 'rejected', reason: { name: 'ImpzError' } },
+  });
+});
+
 test('it stops a command that impz never says it started', async () => {
   const ctx = await setupTest();
 
