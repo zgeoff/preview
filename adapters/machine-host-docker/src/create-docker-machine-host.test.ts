@@ -277,8 +277,9 @@ test('it answers the start of run within 60 seconds when a secret file never ans
 
   const running = toSettledResult(ctx.machines.run(spec.name, { argv: ['true'] }));
 
+  // the run has found the daemon, and reads the secret next
   await waitFor(() => {
-    expect(ctx.docker.calls.at(-1)?.[0]).toBe('container');
+    expect(ctx.docker.calls.filter((call) => call[0] === 'exec')).toHaveLength(2);
   });
 
   ctx.clock.advance(60_000);

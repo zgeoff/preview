@@ -19,7 +19,12 @@ const cgroup = '/sys/fs/cgroup/stickybeak-';
 
 const wrapper = [
   `group="${cgroup}$${runMarker}"`,
-  'mkdir "$group" && echo $$ > "$group/cgroup.procs" || exit 125',
+
+  // the groups of commands that have ended. Only an empty group can be removed, and a command whose
+  // new group went before it joined makes it again.
+  `rmdir "${cgroup}"* 2>/dev/null`,
+  'join() { mkdir -p "$group" && echo $$ > "$group/cgroup.procs"; }',
+  'join || join || join || exit 125',
   `[ -e "${stopFile}$${runMarker}" ] && exit 143`,
   'exec "$@"',
 ].join('\n');

@@ -22,7 +22,9 @@ test('#buildExecArgs names each variable and gives no value', () => {
     '-c',
     [
       'group="/sys/fs/cgroup/stickybeak-$STICKYBEAK_RUN"',
-      'mkdir "$group" && echo $$ > "$group/cgroup.procs" || exit 125',
+      'rmdir "/sys/fs/cgroup/stickybeak-"* 2>/dev/null',
+      'join() { mkdir -p "$group" && echo $$ > "$group/cgroup.procs"; }',
+      'join || join || join || exit 125',
       '[ -e "/tmp/stickybeak-stop-$STICKYBEAK_RUN" ] && exit 143',
       'exec "$@"',
     ].join('\n'),

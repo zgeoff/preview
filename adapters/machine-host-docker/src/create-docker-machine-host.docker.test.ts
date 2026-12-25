@@ -136,6 +136,27 @@ test('it gives no exit code to a command whose machine went to sleep under it', 
   expect(exitCode).toBeNull();
 });
 
+test('it leaves no cgroup of a command that has ended', async () => {
+  const ctx = setupTest();
+
+  await ctx.machines.ensure(ctx.spec);
+
+  for (const word of ['fern', 'moss']) {
+    const running = await ctx.machines.run(ctx.spec.name, { argv: ['echo', word] });
+
+    await readCommand(running);
+  }
+
+  const countRunning = await ctx.machines.run(ctx.spec.name, {
+    argv: ['sh', '-c', 'ls -d /sys/fs/cgroup/stickybeak-* | wc -l'],
+  });
+
+  const counted = await readCommand(countRunning);
+
+  // the one that counts
+  expect(counted.stdout).toBe('1\n');
+});
+
 test('it streams stdin to a command', async () => {
   const ctx = setupTest();
 
