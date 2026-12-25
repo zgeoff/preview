@@ -13,6 +13,12 @@ preview's Compose stack in a machine of its own, on the Docker of one computer o
 To deploy your first preview, follow [Run stickybeak with Docker](./docs/guides/run-with-docker.md)
 or [Run stickybeak with impz](./docs/guides/run-with-impz.md).
 
+## Packages
+
+- [`@stickybeak/server`](./services/server/README.md): the preview service, also released as the
+  image `ghcr.io/zgeoff/stickybeak`.
+- [`@stickybeak/cli`](./apps/cli/README.md): the `stickybeak` command.
+
 ## Quick start
 
 ```sh
@@ -30,6 +36,8 @@ bun run lint:full
 bun run typecheck
 bun run test
 bun run test:e2e services/server/e2e/journey-preview.test.ts
+bun run test:e2e services/server/e2e/journey-release-packages.test.ts
+bun run ci:images:check
 bun run test:docker services/server/e2e/journey-docker.docker.test.ts
 bun run check:docs
 ```
@@ -46,3 +54,8 @@ bun run check:docs
 - `adapters/preview-store-sqlite/`: the preview records.
 - `libs/contract/`: the API contract.
 - `images/machine/`: the machine image for impz.
+- `scripts/`: the snapshot writers, and the steps of the image and release jobs.
+
+## Documentation
+
+See the [docs](./docs/README.md).

@@ -67,7 +67,13 @@ libs/              shared code that belongs to no domain
   contract/        the API contract, with its snapshot in openapi.json
 images/            images the service's machines run, built outside the workspace
   machine/         the impz machine image: impz's base plus Docker Compose
+scripts/           snapshot writers, and the steps of the image and release jobs
 ```
+
+A release ships 2 npm packages, `@stickybeak/cli` and `@stickybeak/server`, and 2 images: the
+server's, from `services/server/Dockerfile`, and the machine image. Each package is one bundle that
+holds every package it imports, so those 2 packages alone are public. List what a package bundles
+under its `devDependencies`. To release, follow [Release stickybeak](./docs/runbooks/release.md).
 
 The `zgeoff/import-zones` rule in `.oxlintrc.json` refuses an import that crosses these folders the
 wrong way.

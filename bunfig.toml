@@ -21,6 +21,7 @@ minimumReleaseAgeExcludes = [
   "@zgeoff/orpc-cli",
   "@zgeoff/oxfmt-config",
   "@zgeoff/oxlint-config",
+  "@zgeoff/release-manifest",
   "@zgeoff/rig",
   "@zgeoff/std",
   "@zgeoff/testing",

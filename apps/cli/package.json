@@ -1,17 +1,31 @@
 {
   "name": "@stickybeak/cli",
   "version": "0.0.1",
-  "private": true,
   "description": "The stickybeak command",
+  "homepage": "https://github.com/zgeoff/stickybeak#readme",
+  "bugs": "https://github.com/zgeoff/stickybeak/issues",
   "license": "MIT",
-  "bin": {
-    "stickybeak": "./src/main.ts"
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/zgeoff/stickybeak.git",
+    "directory": "apps/cli"
   },
+  "bin": {
+    "stickybeak": "./dist/stickybeak.js"
+  },
+  "files": [
+    "dist/stickybeak.js",
+    "dist/THIRD-PARTY-NOTICES.txt"
+  ],
   "type": "module",
+  "publishConfig": {
+    "access": "public"
+  },
   "scripts": {
+    "build": "bun ../../scripts/build/write-package-bundle.ts .",
     "typecheck": "tsrs --fast"
   },
-  "dependencies": {
+  "devDependencies": {
     "@orpc/client": "catalog:",
     "@orpc/contract": "catalog:",
     "@orpc/mcp": "catalog:",
@@ -19,5 +33,8 @@
     "@zgeoff/orpc-cli": "catalog:",
     "@zgeoff/std": "catalog:",
     "gunshi": "catalog:"
+  },
+  "engines": {
+    "bun": ">=1.5.0"
   }
 }

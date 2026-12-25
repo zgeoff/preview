@@ -76,3 +76,174 @@ jobs:
 
       - name: Run the Docker tests
         run: bun run test:docker
+
+  # Builds the server image and the machine image, pushes neither, and starts the server image, so a
+  # broken Dockerfile shows before a release does.
+  images:
+    needs: [pick-tests, checks]
+    if: fromJSON(needs.pick-tests.outputs.runs)['images']
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Setup Bun
+        uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
+        with:
+          bun-version-file: .bun-version
+
+      - name: Install
+        run: bun install --frozen-lockfile
+
+      - name: Build both images and start the server image
+        run: bun run --silent ci:images:check
+
+  # Packs the two npm packages with no credential, so a build never shares a runner with a token that
+  # can publish, and runs them installed. The publish job sends these tarballs after it checks their
+  # digests. Each job from here down stays off until the repo variable RELEASE_ENABLED is 'true'.
+  # chex-allow main-run-shape: the release packs every push run, so no slow-tests entry skips it
+  pack:
+    needs: checks
+    if: ${{ github.event_name == 'push' && vars.RELEASE_ENABLED == 'true' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    outputs:
+      packed: ${{ steps.pack.outputs.packed }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Setup Bun
+        uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
+        with:
+          bun-version-file: .bun-version
+          no-cache: true
+
+      - name: Install
+        run: bun install --frozen-lockfile --ignore-scripts
+
+      # the runner context is not available in a job's env, so the step sets the folder
+      - name: Pack the packages
+        id: pack
+        env:
+          TARBALLS: ${{ runner.temp }}/npm-tarballs
+        run: bun run --silent ci:release:pack
+
+      # installs and runs the very tarballs that the publish job sends
+      - name: Test the packed packages
+        env:
+          PACKED: ${{ steps.pack.outputs.packed }}
+          TARBALLS: ${{ runner.temp }}/npm-tarballs
+        run: bun run test:e2e services/server/e2e/journey-release-packages.test.ts
+
+      # a rerun of the job replaces the tarballs of its earlier attempt
+      - name: Upload the tarballs
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: npm-tarballs
+          path: ${{ runner.temp }}/npm-tarballs
+          if-no-files-found: error
+          overwrite: true
+
+  # A release takes two runs of this job, through the shared release-please job: the first opens or
+  # updates the release PR and merges it once its checks pass, and the run of that merge's push tags
+  # the release.
+  # chex-allow release-shape: publish needs release, so release cannot need it
+  release:
+    needs: [pick-tests, checks, e2e, docker, images, pack]
+    if: >-
+      ${{ !cancelled() && github.event_name == 'push' && vars.RELEASE_ENABLED == 'true' &&
+      !contains(needs.*.result, 'failure') && !contains(needs.*.result, 'cancelled') }}
+    concurrency:
+      group: release
+      cancel-in-progress: false
+      queue: max
+    permissions:
+      contents: write
+      pull-requests: write
+    uses: zgeoff/tools/.github/workflows/release-please.yml@b59f52d169a45155b7f427638420355ffc5f9cf7 # main
+    with:
+      app-id: ${{ vars.RELEASE_APP_ID }}
+      # below 1.0 a breaking change is a minor bump, so no release has to hold several
+      merge: true
+      # release-please names the branch after the root package
+      release-branch: release-please--branches--main--components--stickybeak
+    secrets:
+      app-private-key: ${{ secrets.RELEASE_APP_PRIVATE_KEY }}
+
+  # When a release tag points at this commit, pushes both images under its version and then attaches
+  # release.json. It builds them again, so a base registry that goes down after the `images` job
+  # fails the release, and a rerun finishes it.
+  release-images:
+    needs: [release, images]
+    if: >-
+      ${{ !cancelled() && github.event_name == 'push' && vars.RELEASE_ENABLED == 'true' &&
+      needs.release.result == 'success' && !contains(needs.*.result, 'failure') &&
+      !contains(needs.*.result, 'cancelled') }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    environment: release
+    concurrency:
+      group: release-images
+      cancel-in-progress: false
+      queue: max
+    permissions:
+      contents: write
+      packages: write
+    steps:
+      # the whole history, for the release tags and the migrations of the release before
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          filter: blob:none
+          persist-credentials: false
+
+      - name: Setup Bun
+        uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
+        with:
+          bun-version-file: .bun-version
+          no-cache: true
+
+      - name: Install
+        run: bun install --frozen-lockfile --ignore-scripts
+
+      - name: Log in to GHCR
+        uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4.8.0
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Release the images and release.json
+        env:
+          GH_TOKEN: ${{ github.token }}
+          SHA: ${{ github.sha }}
+        run: bun run --silent ci:release:images
+
+  # Sends each package version that npm lacks, from the tarballs that this run packed, when the
+  # release tag points at this run's commit. It runs after the images, so a failed image release
+  # keeps the version off npm until a rerun finishes both.
+  publish:
+    needs: [release, pack, release-images]
+    if: >-
+      ${{ !cancelled() && github.event_name == 'push' && vars.RELEASE_ENABLED == 'true' &&
+      needs.release.result == 'success' && needs.pack.result == 'success' &&
+      needs.release-images.result == 'success' }}
+    concurrency:
+      group: publish
+      cancel-in-progress: false
+      queue: max
+    permissions:
+      contents: read
+      # npm's trusted publishing takes the job's OIDC token
+      id-token: write
+    uses: zgeoff/tools/.github/workflows/npm-publish.yml@b59f52d169a45155b7f427638420355ffc5f9cf7 # main
+    with:
+      artifact: npm-tarballs
+      packed: ${{ needs.pack.outputs.packed }}
