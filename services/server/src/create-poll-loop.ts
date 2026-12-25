@@ -75,6 +75,45 @@ export function createPollLoop(dependencies: PollLoopDependencies): PollLoop {
     }
   };
 
+  let isLoggingUnread = false;
+
+  // On its own, so a machine host that never answers holds up no read, and one at a time. Not in what
+  // `stop` waits for with no limit, because that host would hold up the stop too.
+  const startUnreadLog = (repos: readonly string[]) => {
+    if (isLoggingUnread) {
+      return;
+    }
+
+    isLoggingUnread = true;
+
+    work.run('check for repos that are no longer read', async () => {
+      try {
+        await logUnreadRepos(repos);
+      } finally {
+        isLoggingUnread = false;
+      }
+    });
+  };
+
+  // Spreads the reads over the interval, and starts the first at once.
+  const readRepos = async (repos: readonly string[], signal: AbortSignal) => {
+    const gapMs = dependencies.everyMs / Math.max(1, repos.length);
+
+    for (const repo of repos) {
+      if (signal.aborted) {
+        return;
+      }
+
+      readRepo(repo);
+
+      await clock.sleep(gapMs, signal);
+    }
+
+    if (repos.length === 0) {
+      await clock.sleep(gapMs, signal);
+    }
+  };
+
   run('poll loop', async (signal) => {
     // a list that fails leaves the last one in use
     let repos: readonly string[] = [];
@@ -84,27 +123,17 @@ export function createPollLoop(dependencies: PollLoopDependencies): PollLoop {
 
       if (listed.status === 'fulfilled') {
         repos = listed.value;
-
-        await logUnreadRepos(repos);
       } else {
         dependencies.log(`could not list the repos: ${formatErrorName(listed.reason)}`);
       }
 
-      const gapMs = dependencies.everyMs / Math.max(1, repos.length);
+      const reading = readRepos(repos, signal);
 
-      for (const repo of repos) {
-        if (signal.aborted) {
-          return;
-        }
-
-        readRepo(repo);
-
-        await clock.sleep(gapMs, signal);
+      if (listed.status === 'fulfilled' && !signal.aborted) {
+        startUnreadLog(repos);
       }
 
-      if (repos.length === 0) {
-        await clock.sleep(gapMs, signal);
-      }
+      await reading;
     }
   });
 

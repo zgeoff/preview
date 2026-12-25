@@ -14,6 +14,9 @@ function setupTest() {
   // a read stays in flight until this settles
   const reads = { done: Promise.resolve() };
 
+  // a list of the previews stays in flight until this settles
+  const lists = { count: 0, done: Promise.resolve() };
+
   const startLoop = () => {
     const loop = createPollLoop({
       previews: {
@@ -22,7 +25,13 @@ function setupTest() {
 
           return reads.done;
         },
-        list: () => Promise.resolve(previews),
+        list: async () => {
+          lists.count += 1;
+
+          await lists.done;
+
+          return previews;
+        },
       },
       codeHost: {
         listRepos: () =>
@@ -40,7 +49,7 @@ function setupTest() {
     return loop;
   };
 
-  return { clock, read, log, repos, previews, reads, startLoop };
+  return { clock, read, log, repos, previews, reads, lists, startLoop };
 }
 
 test('it spreads the reads of the repos over the interval', async () => {
@@ -143,4 +152,64 @@ test('it says how to end the pull request previews of a repo that the list dropp
       "the App no longer reaches acme/gone, so these previews won't end when their pull requests close: pv_k3f9x2. Give the App the repo again, or end each with `stickybeak end <preview ID>`",
     ]);
   });
+});
+
+test('it reads every repo while one list of the previews never ends', async () => {
+  const ctx = setupTest();
+  const list = Promise.withResolvers<void>();
+
+  // the stop of the loop waits for the list, up to a limit on a clock that no longer moves
+  onTestFinished(() => {
+    list.resolve();
+  });
+
+  ctx.lists.done = list.promise;
+
+  ctx.startLoop();
+
+  await waitFor(() => {
+    expect(ctx.read).toHaveLength(1);
+  });
+
+  ctx.clock.advance(30_000);
+
+  await waitFor(() => {
+    expect(ctx.read).toHaveLength(2);
+  });
+
+  ctx.clock.advance(30_000);
+
+  await waitFor(() => {
+    expect(ctx.read).toHaveLength(3);
+  });
+
+  expect({ read: ctx.read, lists: ctx.lists.count }).toStrictEqual({
+    read: ['acme/kiln', 'acme/urn', 'acme/kiln'],
+    lists: 1,
+  });
+});
+
+test('it stops within 10 seconds while a list of the previews never ends', async () => {
+  const ctx = setupTest();
+  const list = Promise.withResolvers<void>();
+
+  onTestFinished(() => {
+    list.resolve();
+  });
+
+  ctx.lists.done = list.promise;
+
+  const loop = ctx.startLoop();
+
+  await waitFor(() => {
+    expect(ctx.lists.count).toBe(1);
+  });
+
+  const stopped = loop.stop();
+
+  ctx.clock.advance(10_000);
+
+  await stopped;
+
+  expect(ctx.log).toStrictEqual([]);
 });
