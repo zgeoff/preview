@@ -1,4 +1,5 @@
 import type { PreviewsContext } from '../core/create-context.ts';
+import { readMachines } from '../machine/read-machines.ts';
 import { startWake } from '../machine/start-wake.ts';
 import type { Machine, PreviewError, PreviewRecord, WakeOutcome } from '../types.ts';
 
@@ -105,9 +106,9 @@ async function runServiceDecision(
     await leaving.done;
   }
 
-  const machines = await ctx.machines.list();
+  const machines = await readMachines(ctx);
 
-  const machine = machines.find((candidate) => candidate.name === record.machineName);
+  const machine = machines?.find((candidate) => candidate.name === record.machineName);
 
   if (machine === undefined) {
     return { kind: 'not-running' };

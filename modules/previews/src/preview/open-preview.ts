@@ -3,6 +3,7 @@ import type { PreviewsContext } from '../core/create-context.ts';
 import { createDeadline } from '../core/create-deadline.ts';
 import { startDeploy } from '../deploy/start-deploy.ts';
 import { probeHealth } from '../machine/probe-health.ts';
+import { readMachines } from '../machine/read-machines.ts';
 import { startWake } from '../machine/start-wake.ts';
 import type { Machine, PreviewRecord, PreviewResult, WakeOutcome } from '../types.ts';
 import { pickOpenAction } from './pick-open-action.ts';
@@ -67,7 +68,11 @@ async function runOpenDecision(ctx: PreviewsContext, id: string): Promise<Decisi
     return current.kind === 'wake' ? { kind: 'waking', done: current.done } : { kind: 'settled' };
   }
 
-  const machines = await ctx.machines.list();
+  const machines = await readMachines(ctx);
+
+  if (machines === null) {
+    throw new Error('the machine host did not answer');
+  }
 
   const machine = machines.find((candidate) => candidate.name === record.machineName);
   const action = pickOpenAction(record, machine);

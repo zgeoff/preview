@@ -6,6 +6,7 @@ export const queueRetryMs = 15_000;
 export const buildLimitMs = 15 * minuteMs;
 export const healthLimitMs = 2 * minuteMs;
 export const wakeLimitMs = 60_000;
+export const hostAnswerLimitMs = 60_000;
 export const openProbeMs = 5000;
 export const probeRetryMs = 1000;
 export const unknownRetryMs = 1000;

@@ -1,5 +1,6 @@
 import type { PreviewsContext } from '../core/create-context.ts';
 import { collectIdlePreviews } from './collect-idle-previews.ts';
+import { readMachines } from './read-machines.ts';
 
 // Puts one preview to sleep when it is still idle for `idleForMs`. Returns whether it sleeps now.
 export async function sleepPreview(
@@ -9,11 +10,11 @@ export async function sleepPreview(
 ): Promise<boolean> {
   const isAsleep = await ctx.operations.withDecision(id, async () => {
     const record = await ctx.store.read(id);
-    const machines = await ctx.machines.list();
+    const machines = await readMachines(ctx);
 
     const [idle] = collectIdlePreviews({
       records: record === null ? [] : [record],
-      machines,
+      machines: machines ?? [],
       busyIDs: ctx.operations.collectBusyIDs(),
       nowMs: ctx.clock.now(),
       idleForMs,

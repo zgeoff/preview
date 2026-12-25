@@ -1,7 +1,7 @@
 import invariant from 'tiny-invariant';
 import type { PreviewsContext } from '../core/create-context.ts';
 import { parseDuration } from '../parse-duration.ts';
-import type { PreviewResult } from '../types.ts';
+import type { PreviewError, PreviewRecord, PreviewResult } from '../types.ts';
 import { readPreviewView } from './read-preview-view.ts';
 
 export interface Extension {
@@ -9,16 +9,30 @@ export interface Extension {
   readonly expiresIn: string;
 }
 
-// Runs as one decision about the preview, so the expiry pass can't end it on the old expiry.
-export function extendPreview(ctx: PreviewsContext, input: Extension): Promise<PreviewResult> {
-  return ctx.operations.withDecision(input.previewID, async () => {
-    const extended = await writeExtension(ctx, input);
+// Saves the expiry as one decision about the preview, so the expiry pass can't end it on the old
+// one. The machine host is asked after it, so a silent host holds up no later decision.
+export async function extendPreview(
+  ctx: PreviewsContext,
+  input: Extension,
+): Promise<PreviewResult> {
+  const result = await ctx.operations.withDecision(input.previewID, async () => {
+    const written = await writeExtension(ctx, input);
 
-    return extended;
+    return written;
   });
+
+  if (result.kind !== 'extended') {
+    return result;
+  }
+
+  const preview = await readPreviewView(ctx, result.record);
+
+  return { kind: 'ok', preview };
 }
 
-async function writeExtension(ctx: PreviewsContext, input: Extension): Promise<PreviewResult> {
+type Written = { kind: 'extended'; record: PreviewRecord } | PreviewError;
+
+async function writeExtension(ctx: PreviewsContext, input: Extension): Promise<Written> {
   const record = await ctx.store.read(input.previewID);
 
   if (record === null) {
@@ -46,11 +60,5 @@ async function writeExtension(ctx: PreviewsContext, input: Extension): Promise<P
     expiresAtMs: ctx.clock.now() + lifetimeMs,
   });
 
-  if (extended === null) {
-    return { kind: 'preview-ended' };
-  }
-
-  const preview = await readPreviewView(ctx, extended);
-
-  return { kind: 'ok', preview };
+  return extended === null ? { kind: 'preview-ended' } : { kind: 'extended', record: extended };
 }
