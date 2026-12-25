@@ -2,22 +2,21 @@ import { expect, onTestFinished, test } from 'bun:test';
 import { join, resolve } from 'node:path';
 import { createTempDir, writeTreeFiles } from '@zgeoff/testing/fs';
 import { run, start } from '@zgeoff/testing/process';
-import { packPackages } from '../../../scripts/release/pack-packages.ts';
+import { resolveReleaseTarballs } from '../src/test-utils/resolve-release-tarballs.ts';
 import { startStubHosts } from '../src/test-utils/start-stub-hosts.ts';
 
 // Both tarballs installed into an empty project outside the repo, as an operator installs them from
 // npm.
 async function setupTest() {
-  const root = resolve(import.meta.dir, '../../..');
-  const tarballs = createTempDir('tarballs').path;
-  const project = createTempDir('install').path;
+  const tarballs = await resolveReleaseTarballs(resolve(import.meta.dir, '../../..'));
 
-  const packed = await packPackages(root, tarballs);
+  const packed = tarballs.packed;
+  const project = createTempDir('install').path;
 
   await writeTreeFiles(project, { 'package.json': '{ "private": true }' });
 
   const installed = await run(['bun'], {
-    args: ['add', ...packed.map((entry) => join(tarballs, entry.file))],
+    args: ['add', ...packed.map((entry) => join(tarballs.folder, entry.file))],
     cwd: project,
   });
 

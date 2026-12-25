@@ -102,7 +102,8 @@ jobs:
         run: bun run --silent ci:images:check
 
   # Packs the two npm packages with no credential, so a build never shares a runner with a token that
-  # can publish. The publish job sends these tarballs after it checks their digests. Each job from
+  # can publish, and runs them installed. The publish job sends these tarballs after it checks their
+  # digests. Each job from
   # here down stays off until the repo variable RELEASE_ENABLED is 'true'.
   # chex-allow main-run-shape: the release packs every push run, so no slow-tests entry skips it
   pack:
@@ -133,6 +134,13 @@ jobs:
         env:
           TARBALLS: ${{ runner.temp }}/npm-tarballs
         run: bun run --silent ci:release:pack
+
+      # installs and runs the very tarballs that the publish job sends
+      - name: Test the packed packages
+        env:
+          PACKED: ${{ steps.pack.outputs.packed }}
+          TARBALLS: ${{ runner.temp }}/npm-tarballs
+        run: bun run test:e2e services/server/e2e/journey-release-packages.test.ts
 
       # a rerun of the job replaces the tarballs of its earlier attempt
       - name: Upload the tarballs

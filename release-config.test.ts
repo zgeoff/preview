@@ -57,6 +57,36 @@ test('it tags a release as v<version>, which the release scripts read', async ()
   expect(config).toMatchObject({ 'include-component-in-tag': false, 'release-type': 'node' });
 });
 
+test('it installs and runs the tarballs that the release uploads, before the upload', async () => {
+  const ctx = setupTest();
+
+  const workflow = await ctx.readText('.github/workflows/main.yml');
+
+  const stepShape = z.object({
+    name: z.string(),
+    run: z.string().optional(),
+    env: z.record(z.string(), z.string()).optional(),
+  });
+
+  const steps = z.array(stepShape);
+  const packShape = z.object({ steps });
+  const jobsShape = z.object({ pack: packShape });
+  const parsed = z.object({ jobs: jobsShape }).parse(Bun.YAML.parse(workflow));
+  const last = parsed.jobs.pack.steps.slice(-3);
+
+  expect(last).toMatchObject([
+    { run: 'bun run --silent ci:release:pack' },
+    {
+      run: 'bun run test:e2e services/server/e2e/journey-release-packages.test.ts',
+      env: {
+        PACKED: expect.stringContaining('steps.pack.outputs.packed'),
+        TARBALLS: expect.stringContaining('/npm-tarballs'),
+      },
+    },
+    { name: 'Upload the tarballs' },
+  ]);
+});
+
 test('it keeps the server image on the pinned Bun', async () => {
   const ctx = setupTest();
 
