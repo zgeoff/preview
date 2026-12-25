@@ -1,10 +1,10 @@
 import { expect, test } from 'bun:test';
 import { join, resolve } from 'node:path';
 import { createTempDir, writeTreeFiles } from '@zgeoff/testing/fs';
-import { packPackages } from '../../../scripts/release/pack-packages.ts';
+import { packPackages } from './pack-packages.ts';
 
 async function setupTest() {
-  const root = resolve(import.meta.dir, '../../..');
+  const root = resolve(import.meta.dir, '../..');
   const tarballs = createTempDir('tarballs').path;
 
   // what an earlier version's pack left behind, under names that sort before and after the new ones
