@@ -176,3 +176,34 @@ test('it lets a preview sleep after a service log that nobody read', async () =>
 
   expect(read).toMatchObject({ preview: { status: 'asleep' } });
 });
+
+test('it ends a followed service log when the host puts the machine to sleep', async () => {
+  const ctx = createTestPreviews();
+
+  const seeded = await seedPreview(ctx);
+
+  ctx.machines.setBehaviour((run) =>
+    run.argv.includes('logs') ? { stdout: 'listening\n', hangs: true } : undefined,
+  );
+
+  const logs = await ctx.previews.readLogs({
+    previewID: seeded.id,
+    source: { kind: 'service', service: 'web' },
+    follow: true,
+  });
+
+  invariant(logs.kind === 'ok');
+
+  const lines = logs.lines[Symbol.asyncIterator]();
+
+  await lines.next();
+
+  const rest = lines.next();
+
+  ctx.machines.setState(seeded.machineName, 'asleep');
+  ctx.clock.advance(15_000);
+
+  const end = await rest;
+
+  expect(end.done).toBeTrue();
+});

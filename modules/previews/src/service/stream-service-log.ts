@@ -1,4 +1,5 @@
 import type { LogLine } from '@stickybeak/contract';
+import { followCheckMs } from '../constants.ts';
 import type { PreviewsContext } from '../core/create-context.ts';
 import { buildComposeCommand } from '../machine/run-compose.ts';
 import { createLineSplitter } from './create-line-splitter.ts';
@@ -58,6 +59,10 @@ export async function* streamServiceLog(
       return;
     }
 
+    if (log.follow) {
+      startSleepWatch(ctx, record.machineName, stop);
+    }
+
     const splitter = createLineSplitter();
 
     for await (const chunk of running.output) {
@@ -77,4 +82,30 @@ export async function* streamServiceLog(
 
     await ctx.store.update(record.id, { lastUsedAtMs: ctx.clock.now() });
   }
+}
+
+// A host may sleep a machine without saying so, and may leave the command's output open, so a follow
+// asks it now and then until the stream stops.
+function startSleepWatch(ctx: PreviewsContext, name: string, stop: AbortController): void {
+  let cancel: (() => void) | undefined;
+
+  const arm = () => {
+    cancel = ctx.clock.schedule(() => {
+      arm();
+
+      ctx.background.run(`watch the sleep of ${name}`, async () => {
+        const machines = await ctx.machines.list();
+
+        if (!machines.some((machine) => machine.name === name && machine.state === 'awake')) {
+          stop.abort();
+        }
+      });
+    }, followCheckMs);
+  };
+
+  arm();
+
+  stop.signal.addEventListener('abort', () => {
+    cancel?.();
+  });
 }
