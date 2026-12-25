@@ -7,9 +7,11 @@
 </div>
 
 **stickybeak** is a self-hosted service for throwaway previews of pushed commits. It runs each
-preview's Compose stack in a machine of its own, on the Docker of one computer.
+preview's Compose stack in a machine of its own, on the Docker of one computer or on an
+[impz](https://github.com/zgeoff/impz) host.
 
-To deploy your first preview, follow [Run stickybeak with Docker](./docs/guides/run-with-docker.md).
+To deploy your first preview, follow [Run stickybeak with Docker](./docs/guides/run-with-docker.md)
+or [Run stickybeak with impz](./docs/guides/run-with-impz.md).
 
 ## Quick start
 
@@ -40,5 +42,7 @@ bun run check:docs
 - `adapters/code-host-github/`: reading commits and pull requests from GitHub, and commenting on
   them.
 - `adapters/machine-host-docker/`: machines as privileged containers on Docker.
+- `adapters/machine-host-impz/`: machines as imps on an impz host.
 - `adapters/preview-store-sqlite/`: the preview records.
 - `libs/contract/`: the API contract.
+- `images/machine/`: the machine image for impz.
