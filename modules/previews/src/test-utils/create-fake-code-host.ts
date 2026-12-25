@@ -1,7 +1,7 @@
 import type { CodeHost, CommitQuery, PullRequest } from '../types.ts';
 import { makeAsync } from './make-async.ts';
 
-export interface FakeCommit {
+interface FakeCommit {
   readonly repo: string;
 
   // A branch, or a tag written `refs/tags/<name>`.
@@ -9,7 +9,7 @@ export interface FakeCommit {
   readonly files: Readonly<Record<string, string>>;
 }
 
-export interface FakeComment {
+interface FakeComment {
   readonly repo: string;
   readonly pullRequest: number;
   readonly body: string;

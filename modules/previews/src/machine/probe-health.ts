@@ -38,7 +38,7 @@ export async function probeHealth(
 
 // Sets the health path on the machine's URL, so a value such as `//example.com` can't change the
 // host.
-export function buildHealthURL(address: HealthAddress): string {
+function buildHealthURL(address: HealthAddress): string {
   const url = new URL(address.url);
 
   const [path = '/', ...query] = address.health.split('?');

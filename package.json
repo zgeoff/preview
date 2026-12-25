@@ -58,7 +58,8 @@
     "typecheck": "bun run --filter '*' typecheck && tsrs --fast -p .",
     "test": "rig unit",
     "check:docs": "chex prose length links readmes skill",
-    "test:related": "rig related"
+    "test:related": "rig related",
+    "test:e2e": "rig e2e"
   },
   "devDependencies": {
     "@commitlint/cli": "catalog:",

@@ -2,5 +2,102 @@
   "$schema": "./node_modules/oxlint/configuration_schema.json",
   "extends": ["./node_modules/@zgeoff/oxlint-config/oxlintrc.json"],
   "env": { "node": true, "es2024": true },
-  "ignorePatterns": [".agents/**", ".claude/**", ".worktrees/**"]
+  "ignorePatterns": [".agents/**", ".claude/**", ".worktrees/**"],
+  "rules": {
+    "zgeoff/import-zones": [
+      "error",
+      {
+        "workspaces": ["adapters/*", "apps/*", "libs/*", "modules/*", "services/*"],
+        "zones": {
+          "packages": ["adapters/**", "apps/**", "libs/**", "modules/**", "services/**"],
+          "adapters": ["adapters/**"],
+          "apps": ["apps/**"],
+          "libs": ["libs/**"],
+          "modules": ["modules/**"],
+          "services": ["services/**"],
+          "domain": ["libs/**", "modules/**"],
+          "test-utils": ["**/test-utils/**"],
+          "store-sqlite": ["adapters/preview-store-sqlite/**"],
+          "cli": ["apps/cli/**"],
+          "server": ["services/server/**"]
+        },
+        "edges": [
+          {
+            "name": "libs-depend-on-libs",
+            "from": ["libs"],
+            "to": ["adapters", "apps", "modules", "services"],
+            "reason": "a lib imports only libs"
+          },
+          {
+            "name": "modules-stay-inward",
+            "from": ["modules"],
+            "to": ["adapters", "apps", "services"],
+            "reason": "a module imports only modules and libs; declare a port and pass the work in"
+          },
+          {
+            "name": "adapters-stand-alone",
+            "from": ["adapters"],
+            "to": ["adapters", "apps", "services"],
+            "allowWithin": "adapters/*",
+            "reason": "an adapter imports the module whose port it implements, and libs"
+          },
+          {
+            "name": "programs-stand-alone",
+            "from": ["apps", "services"],
+            "to": ["apps"],
+            "allowWithin": "apps/*",
+            "reason": "no app and no service imports an app"
+          },
+          {
+            "name": "services-stand-alone",
+            "from": ["apps", "services"],
+            "to": ["services"],
+            "allowWithin": "services/*",
+            "reason": "no app and no service imports a service"
+          },
+          {
+            "name": "test-utils-for-tests",
+            "from": ["packages"],
+            "to": ["test-utils"],
+            "ignore": ["**/*.test.{ts,tsx}", "**/test-utils/**"],
+            "reason": "only test code imports a test helper"
+          }
+        ],
+        "modules": [
+          {
+            "name": "sqlite",
+            "modules": ["bun:sqlite", "kysely", "kysely/migration", "@zgeoff/kysely-bun-sqlite"],
+            "allow": ["store-sqlite"],
+            "reason": "only adapters/preview-store-sqlite opens the database; take its public door"
+          },
+          {
+            "name": "orpc-server",
+            "modules": ["@orpc/server", "@orpc/server/fetch"],
+            "allow": ["server"],
+            "reason": "only services/server serves the API"
+          },
+          {
+            "name": "orpc-cli",
+            "modules": ["@zgeoff/orpc-cli", "gunshi"],
+            "allow": ["cli"],
+            "reason": "only apps/cli builds the stickybeak command"
+          },
+          {
+            "name": "domain-io",
+            "modules": ["node:fs", "node:child_process", "node:net", "node:http", "node:https"],
+            "from": ["domain"],
+            "allow": [],
+            "reason": "a module or a lib does no I/O; take an adapter through a port"
+          }
+        ],
+        "unresolved": [
+          {
+            "name": "unresolved",
+            "from": ["packages"],
+            "reason": "a package imports another only through the entries its exports list"
+          }
+        ]
+      }
+    ]
+  }
 }

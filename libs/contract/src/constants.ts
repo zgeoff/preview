@@ -1,7 +1,7 @@
 import * as z from 'zod';
 
 // A whole number and a unit, such as '90m', '24h' or '3d'.
-export const durationSchema = z
+const durationSchema = z
   .string()
   .regex(/^[1-9]\d{0,5}[mhd]$/u, 'Give a whole number and m, h or d, such as 24h.');
 

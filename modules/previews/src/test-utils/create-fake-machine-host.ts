@@ -1,7 +1,7 @@
 import type { Machine, MachineCommand, MachineHost, MachineSpec, OutputChunk } from '../types.ts';
 import { makeAsync } from './make-async.ts';
 
-export interface FakeRun {
+interface FakeRun {
   readonly name: string;
   readonly argv: readonly string[];
   readonly env: Readonly<Record<string, string>>;
@@ -9,7 +9,7 @@ export interface FakeRun {
 }
 
 // How one command behaves. A hanging command runs until the caller's signal aborts it.
-export interface FakeBehaviour {
+interface FakeBehaviour {
   readonly stdout?: string;
   readonly stderr?: string;
   readonly exitCode?: number | null;

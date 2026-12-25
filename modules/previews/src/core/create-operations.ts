@@ -1,8 +1,8 @@
 import type { WakeOutcome } from '../types.ts';
 
-export type OperationKind = 'deploy' | 'wake' | 'sleep';
+type OperationKind = 'deploy' | 'wake' | 'sleep';
 
-export interface Operation {
+interface Operation {
   readonly kind: OperationKind;
   readonly done: Promise<WakeOutcome>;
 }

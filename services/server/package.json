@@ -25,6 +25,7 @@
   },
   "devDependencies": {
     "@orpc/client": "catalog:",
+    "@zgeoff/rig": "catalog:",
     "@zgeoff/testing": "catalog:"
   }
 }
