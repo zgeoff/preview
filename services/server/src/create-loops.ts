@@ -24,6 +24,7 @@ export function createLoops(dependencies: LoopsDependencies): Loops {
     { name: 'expiry', everyMs: minuteMs, pass: () => previews.endExpired() },
     { name: 'idle sleep', everyMs: minuteMs, pass: () => previews.sleepIdle() },
     { name: 'orphan sweep', everyMs: 5 * minuteMs, pass: () => previews.removeOrphanMachines() },
+    { name: 'secrets', everyMs: 5 * minuteMs, pass: () => previews.applyChangedSecrets() },
     { name: 'record deletion', everyMs: 60 * minuteMs, pass: () => previews.removeOldRecords() },
   ];
 

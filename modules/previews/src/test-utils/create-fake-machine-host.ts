@@ -41,6 +41,7 @@ export interface FakeMachineHost extends MachineHost {
 
   // The next `list` throws.
   readonly failNextList: () => void;
+  readonly setSleepRefusal: (isRefusing: boolean) => void;
 
   // What the host does on its own, without being asked.
   readonly setState: (name: string, state: Machine['state']) => void;
@@ -71,6 +72,7 @@ export function createFakeMachineHost(options: FakeMachineHostOptions = {}): Fak
   let isRemoveFailing = false;
   let nextEnsure: 'answer' | 'hold' | 'fail' = 'answer';
   let isNextListFailing = false;
+  let isSleepRefused = false;
 
   const toMachine = (name: string, machine: FakeMachine): Machine => ({
     name,
@@ -126,6 +128,9 @@ export function createFakeMachineHost(options: FakeMachineHostOptions = {}): Fak
     failNextList: () => {
       isNextListFailing = true;
     },
+    setSleepRefusal: (isRefusing) => {
+      isSleepRefused = isRefusing;
+    },
     ensure: async (spec) => {
       specs.push(spec);
 
@@ -174,6 +179,10 @@ export function createFakeMachineHost(options: FakeMachineHostOptions = {}): Fak
       return [...machines].map(([name, machine]) => toMachine(name, machine));
     }),
     sleep: makeAsync((name) => {
+      if (isSleepRefused) {
+        return { kind: 'refused' as const, reason: 'the machine is busy' };
+      }
+
       const machine = machines.get(name);
 
       if (machine !== undefined) {

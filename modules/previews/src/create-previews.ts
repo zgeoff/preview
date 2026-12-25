@@ -3,6 +3,7 @@ import { waitUntil } from '@zgeoff/std';
 import { waitLimitMs } from './constants.ts';
 import { createContext } from './core/create-context.ts';
 import type { PreviewsContext } from './core/create-context.ts';
+import { applyChangedSecrets } from './passes/apply-changed-secrets.ts';
 import { endExpiredPreviews } from './passes/end-expired-previews.ts';
 import { removeOldRecords } from './passes/remove-old-records.ts';
 import { removeOrphanMachines } from './passes/remove-orphan-machines.ts';
@@ -50,6 +51,9 @@ export interface Previews {
   readonly removeOrphanMachines: () => Promise<void>;
   readonly removeOldRecords: () => Promise<void>;
 
+  // Tries again each change of secrets that the machine host has not confirmed.
+  readonly applyChangedSecrets: () => Promise<void>;
+
   // Stops every deploy and wake where it is, and leaves its record for the next start.
   readonly stop: () => Promise<void>;
 }
@@ -82,6 +86,7 @@ export function createPreviews(dependencies: PreviewsDependencies): Previews {
     sleepIdle: () => sleepIdlePreviews(ctx),
     removeOrphanMachines: () => removeOrphanMachines(ctx),
     removeOldRecords: () => removeOldRecords(ctx),
+    applyChangedSecrets: () => applyChangedSecrets(ctx),
     stop: async () => {
       await ctx.operations.stopAll();
       await ctx.background.stop(stopLimitMs);

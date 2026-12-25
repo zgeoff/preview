@@ -1,4 +1,5 @@
 import { expect, test } from 'bun:test';
+import { runClockUntil } from '@zgeoff/testing/clock';
 import { createTestPreviews } from '../test-utils/create-test-previews.ts';
 import { seedPreview } from '../test-utils/seed-preview.ts';
 
@@ -54,4 +55,90 @@ test('it leaves a preview with unchanged secrets as it is', async () => {
     read: { preview: { status: 'ready' } },
     ensures: 1,
   });
+});
+
+test('it asks again when the host did not say whether it changed the secrets', async () => {
+  const ctx = createTestPreviews();
+
+  const seeded = await seedPreview(ctx);
+
+  ctx.machines.setUnknownEnsures(1);
+
+  const restarted = ctx.createRestarted({ repos: [{ name: 'acme/greenhouse' }] });
+  const recovery = restarted.recover();
+
+  // the second ask waits a second on the clock
+  await runClockUntil(ctx.clock, () => ctx.machines.specs.length === 3, { maxMs: 60_000 });
+  await recovery;
+
+  const record = await ctx.store.read(seeded.id);
+
+  expect({ secrets: record?.secrets, ensures: ctx.machines.specs.length }).toStrictEqual({
+    secrets: [],
+    ensures: 3,
+  });
+});
+
+test('it changes the secrets on a later pass after the machine refused to sleep', async () => {
+  const ctx = createTestPreviews();
+
+  const seeded = await seedPreview(ctx);
+
+  ctx.machines.setSleepRefusal(true);
+
+  const restarted = ctx.createRestarted({ repos: [{ name: 'acme/greenhouse' }] });
+
+  await restarted.recover();
+
+  ctx.machines.setSleepRefusal(false);
+
+  await restarted.applyChangedSecrets();
+
+  const read = await restarted.read(seeded.id);
+  const record = await ctx.store.read(seeded.id);
+
+  expect({ read, secrets: record?.secrets }).toMatchObject({
+    read: { preview: { status: 'asleep' } },
+    secrets: [],
+  });
+});
+
+test('it changes the secrets of a preview whose deploy was interrupted twice', async () => {
+  const ctx = createTestPreviews();
+
+  const seeded = await seedPreview(ctx);
+
+  await ctx.store.update(seeded.id, {
+    work: {
+      commit: seeded.commit,
+      step: 'build',
+      phase: 'building',
+      isInterrupted: true,
+      queuedAtMs: ctx.clock.now(),
+    },
+  });
+
+  const restarted = ctx.createRestarted({ repos: [{ name: 'acme/greenhouse' }] });
+
+  await restarted.recover();
+
+  const record = await ctx.store.read(seeded.id);
+
+  expect(record?.secrets).toStrictEqual([]);
+});
+
+test('it removes a machine that never built when its secrets change', async () => {
+  const ctx = createTestPreviews();
+
+  ctx.machines.setBehaviour((run) => (run.argv[0] === 'sh' ? { exitCode: 1 } : undefined));
+
+  await seedPreview(ctx);
+
+  const restarted = ctx.createRestarted({ repos: [{ name: 'acme/greenhouse' }] });
+
+  await restarted.recover();
+
+  const machines = await ctx.machines.list();
+
+  expect(machines).toStrictEqual([]);
 });
