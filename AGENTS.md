@@ -1,8 +1,8 @@
 # Agent Guidelines
 
 This repo is stickybeak, a self-hosted service that deploys a pushed commit of a repo as a throwaway
-preview. The repo has no adapter for a machine host or for GitHub, so the server refuses to start
-outside a test. Hand back a pull request into `main` with green CI.
+preview. The repo has no adapter for a machine host, so the server refuses to start outside a test.
+Hand back a pull request into `main` with green CI.
 
 ## Vision
 
@@ -59,6 +59,7 @@ services/          the deployed programs
 modules/           domain rules, with no I/O
   previews/        every preview rule, and the ports it reaches other systems through
 adapters/          one outside system each
+  code-host-github/       commits, pull requests and comments on GitHub
   preview-store-sqlite/   the preview records in SQLite
 libs/              shared code that belongs to no domain
   contract/        the API contract, with its snapshot in openapi.json
