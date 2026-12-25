@@ -1,0 +1,100 @@
+# Release stickybeak
+
+A merge to `main` can release one version of stickybeak: the packages `@stickybeak/server` and
+`@stickybeak/cli` on npm, the images `ghcr.io/zgeoff/stickybeak` and
+`ghcr.io/zgeoff/stickybeak-machine`, and a `release.json` on the GitHub release. The release jobs in
+`.github/workflows/main.yml` run only while the repo variable `RELEASE_ENABLED` is `true`. Use this
+runbook to turn releases on, and when a release stops halfway. Both images are amd64 only.
+
+## How a release happens
+
+1. A push to `main` with a `feat`, a `fix` or a breaking change opens or updates the release pull
+   request, which the release job merges once its checks pass. Below 1.0.0, a breaking change bumps
+   the minor version.
+2. The run of that merge tags `v<version>`.
+3. The same run pushes both images under the version, and then attaches `release.json`. A reader
+   that finds `release.json` finds both images.
+4. The same run publishes both packages to npm, after the images.
+
+## Do the first release
+
+The repo's owner does these steps, in order. npm drops a trusted publisher that goes unused for 2
+days, so finish steps 3 to 5 within 2 days.
+
+1. Install the release GitHub App on the repo.
+2. Create the `release` environment, which admits `main` alone, and give the release job the App's
+   client ID and private key:
+
+   ```sh
+   gh api -X PUT repos/zgeoff/stickybeak/environments/release --input - <<'JSON'
+   { "deployment_branch_policy": { "protected_branches": false, "custom_branch_policies": true } }
+   JSON
+   gh api -X POST repos/zgeoff/stickybeak/environments/release/deployment-branch-policies \
+     -f name=main -f type=branch
+   gh variable set RELEASE_APP_ID -R zgeoff/stickybeak --body <client_id>
+   gh secret set RELEASE_APP_PRIVATE_KEY -R zgeoff/stickybeak --env release < <private_key_file>
+   ```
+
+3. Publish `0.0.1` of both packages by hand, from a clean checkout of `main`:
+
+   ```sh
+   bun install
+   TARBALLS=/tmp/stickybeak-tarballs bun run ci:release:pack
+   npm login
+   npm publish /tmp/stickybeak-tarballs/apps/cli/*.tgz --access public
+   npm publish /tmp/stickybeak-tarballs/services/server/*.tgz --access public
+   ```
+
+   The `@stickybeak` scope needs an npm org that you belong to. Expect
+   `npm view @stickybeak/server version` to print `0.0.1`.
+
+4. Trust `main.yml` to publish each package, with npm 11.15.0 or later:
+
+   ```sh
+   npm trust github @stickybeak/cli --repo zgeoff/stickybeak --file main.yml --env release \
+     --allow-publish
+   npm trust github @stickybeak/server --repo zgeoff/stickybeak --file main.yml --env release \
+     --allow-publish
+   ```
+
+5. Turn the release jobs on:
+
+   ```sh
+   gh variable set RELEASE_ENABLED -R zgeoff/stickybeak --body true
+   ```
+
+   The next push to `main` opens the release pull request.
+
+6. After the first release, make the two packages `stickybeak` and `stickybeak-machine` public in
+   each package's settings on GitHub. GitHub creates each one private. Expect
+   `docker pull ghcr.io/zgeoff/stickybeak:<version>` to work after `docker logout ghcr.io`.
+
+## When a release stops halfway
+
+Rerun jobs rather than building or uploading anything by hand. A rerun keeps each image that the
+registry already holds under the version, so no published digest changes.
+
+- **A job of the release run failed,** such as `release-images` on a base registry that was down, or
+  `publish`: fix the cause, and rerun the failed jobs of that run.
+- **The tag exists, but no run shipped it:** the run of the release merge was replaced in the queue,
+  cancelled, or failed before it tagged, and a later run made the tag. Images and packages ship only
+  from the run of the tagged commit, so rerun all jobs of that commit's run of `main.yml`:
+
+  ```sh
+  gh run list -R zgeoff/stickybeak --workflow main.yml --commit "$(git rev-parse 'v<version>^{commit}')"
+  gh run rerun <run_id> -R zgeoff/stickybeak
+  ```
+
+  GitHub refuses a rerun of a run older than 30 days. Ship the next release then.
+
+- **The release pull request stays open:** its checks failed, or ran longer than the release job
+  waits. Fix a failed check. The next push run tries the merge again.
+- **`release-images` says that `release.json` already exists:** an upload that GitHub cut off left a
+  file with no content. Delete it, and rerun the failed job:
+
+  ```sh
+  gh release delete-asset v<version> release.json -R zgeoff/stickybeak
+  ```
+
+- **`publish` fails with `ENEEDAUTH`:** the trusted publisher expired or names another workflow or
+  environment. Run step 4 again, and rerun the failed jobs.
