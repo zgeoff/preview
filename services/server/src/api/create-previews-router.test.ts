@@ -1,4 +1,5 @@
 import { expect, test } from 'bun:test';
+import { toSettledResult } from '@zgeoff/std';
 import { waitFor } from '@zgeoff/testing';
 import { createReadyPreview } from '../test-utils/create-ready-preview.ts';
 import { startTestServer } from '../test-utils/start-test-server.ts';
@@ -67,7 +68,9 @@ test.each<[string, Record<string, string>, object]>([
 
   const creating = server.client.previews.create({ repo: '', ref: '', ...input });
 
-  await expect(creating).rejects.toMatchObject({ code, defined: true, ...error });
+  const settled = await toSettledResult(creating);
+
+  expect(settled).toMatchObject({ status: 'rejected', reason: { code, defined: true, ...error } });
 });
 
 test('it refuses a create of a commit with no Compose file', async () => {
@@ -76,9 +79,14 @@ test('it refuses a create of a commit with no Compose file', async () => {
   const commit = server.codeHost.addCommit({ repo: 'acme/greenhouse', ref: 'bare', files: {} });
   const creating = server.client.previews.create({ repo: 'acme/greenhouse', ref: 'bare' });
 
-  await expect(creating).rejects.toMatchObject({
-    code: 'compose-file-missing',
-    data: { commit },
+  const settled = await toSettledResult(creating);
+
+  expect(settled).toMatchObject({
+    status: 'rejected',
+    reason: {
+      code: 'compose-file-missing',
+      data: { commit },
+    },
   });
 });
 
@@ -89,7 +97,9 @@ test('it says that GitHub is unavailable when the code host fails', async () => 
 
   const creating = server.client.previews.create({ repo: 'acme/greenhouse', ref: 'main' });
 
-  await expect(creating).rejects.toMatchObject({ code: 'github-unavailable' });
+  const settled = await toSettledResult(creating);
+
+  expect(settled).toMatchObject({ status: 'rejected', reason: { code: 'github-unavailable' } });
 });
 
 test('it says that no preview has an unknown ID', async () => {
@@ -97,7 +107,12 @@ test('it says that no preview has an unknown ID', async () => {
 
   const reading = server.client.previews.get({ previewID: 'pv_none00' });
 
-  await expect(reading).rejects.toMatchObject({ code: 'preview-not-found', defined: true });
+  const settled = await toSettledResult(reading);
+
+  expect(settled).toMatchObject({
+    status: 'rejected',
+    reason: { code: 'preview-not-found', defined: true },
+  });
 });
 
 test('it refuses a redeploy of an ended preview', async () => {
@@ -108,7 +123,9 @@ test('it refuses a redeploy of an ended preview', async () => {
 
   const redeploying = server.client.previews.redeploy({ previewID });
 
-  await expect(redeploying).rejects.toMatchObject({ code: 'preview-ended' });
+  const settled = await toSettledResult(redeploying);
+
+  expect(settled).toMatchObject({ status: 'rejected', reason: { code: 'preview-ended' } });
 });
 
 test('it refuses a new ref for a preview that follows a pull request', async () => {
@@ -131,7 +148,9 @@ test('it refuses a new ref for a preview that follows a pull request', async () 
     expiresIn: '2d',
   });
 
-  await expect(extending).rejects.toMatchObject({ code: 'follows-pull-request' });
+  const settled = await toSettledResult(extending);
+
+  expect(settled).toMatchObject({ status: 'rejected', reason: { code: 'follows-pull-request' } });
 });
 
 test('it refuses a redeploy while a deploy runs', async () => {
@@ -141,13 +160,20 @@ test('it refuses a redeploy while a deploy runs', async () => {
 
   const created = await server.client.previews.create({ repo: 'acme/greenhouse', ref: 'main' });
 
-  await waitFor(() => expect(server.machines.runs).toHaveLength(2));
+  await waitFor(() => {
+    expect(server.machines.runs).toHaveLength(2);
+  });
 
   const redeploying = server.client.previews.redeploy({ previewID: created.previewID });
 
-  await expect(redeploying).rejects.toMatchObject({
-    code: 'busy',
-    data: { status: 'building' },
+  const settled = await toSettledResult(redeploying);
+
+  expect(settled).toMatchObject({
+    status: 'rejected',
+    reason: {
+      code: 'busy',
+      data: { status: 'building' },
+    },
   });
 });
 
@@ -160,7 +186,9 @@ test('it refuses a command before any build', async () => {
 
   const running = server.client.previews.run({ previewID, service: 'web', argv: ['true'] });
 
-  await expect(running).rejects.toMatchObject({ code: 'not-running' });
+  const settled = await toSettledResult(running);
+
+  expect(settled).toMatchObject({ status: 'rejected', reason: { code: 'not-running' } });
 });
 
 test('it refuses a command in an unknown service', async () => {
@@ -169,9 +197,14 @@ test('it refuses a command in an unknown service', async () => {
 
   const running = server.client.previews.run({ previewID, service: 'mail', argv: ['true'] });
 
-  await expect(running).rejects.toMatchObject({
-    code: 'service-not-found',
-    data: { services: ['web', 'db'] },
+  const settled = await toSettledResult(running);
+
+  expect(settled).toMatchObject({
+    status: 'rejected',
+    reason: {
+      code: 'service-not-found',
+      data: { services: ['web', 'db'] },
+    },
   });
 });
 
@@ -186,7 +219,9 @@ test('it says that the host has no room to wake a preview', async () => {
 
   const opening = server.client.previews.open({ previewID });
 
-  await expect(opening).rejects.toMatchObject({ code: 'machine-no-room' });
+  const settled = await toSettledResult(opening);
+
+  expect(settled).toMatchObject({ status: 'rejected', reason: { code: 'machine-no-room' } });
 });
 
 test('it says that a command was interrupted when its connection drops', async () => {
@@ -197,5 +232,7 @@ test('it says that a command was interrupted when its connection drops', async (
 
   const running = server.client.previews.run({ previewID, service: 'web', argv: ['mow'] });
 
-  await expect(running).rejects.toMatchObject({ code: 'run-interrupted' });
+  const settled = await toSettledResult(running);
+
+  expect(settled).toMatchObject({ status: 'rejected', reason: { code: 'run-interrupted' } });
 });

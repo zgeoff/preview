@@ -3,7 +3,7 @@ import * as z from 'zod';
 import type { ServerConfig } from '../types.ts';
 
 const duration = z.string().refine((text) => parseDuration(text) !== null, {
-  message: 'Give a whole number and m, h or d, such as 24h.',
+  error: 'Give a whole number and m, h or d, such as 24h.',
 });
 
 const tokenSchema = z.strictObject({
@@ -51,7 +51,7 @@ const dockerSchema = z.strictObject({
   kind: z.literal('docker'),
   deployment: z.string().min(1),
   allowPrivileged: z.literal(true, {
-    message: 'Set it to true to accept that a preview can take over this computer.',
+    error: 'Set it to true to accept that a preview can take over this computer.',
   }),
   maxAwake: z.number().int().positive().default(2),
   secrets: z.record(z.string(), dockerSecret).default({}),

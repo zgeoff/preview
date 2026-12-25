@@ -53,7 +53,9 @@ export async function openPreviewStore(path: string): Promise<OpenedPreviewStore
   if (migrated.error !== undefined) {
     await close();
 
-    throw new Error(`Could not migrate the database at ${path}: ${String(migrated.error)}`);
+    throw new Error(
+      `Could not migrate the database at ${path}: ${migrated.error instanceof Error ? migrated.error.message : 'unknown error'}`,
+    );
   }
 
   return { kind: 'open', store: createPreviewStore(db), close };

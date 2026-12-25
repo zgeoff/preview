@@ -68,7 +68,9 @@ test('it says that a command was interrupted after 10 minutes', async () => {
 
   const running = ctx.previews.run({ previewID: seeded.id, service: 'web', argv: ['psql'] });
 
-  await waitFor(() => expect(ctx.machines.runs).toHaveLength(3));
+  await waitFor(() => {
+    expect(ctx.machines.runs).toHaveLength(3);
+  });
 
   ctx.clock.advance(10 * 60_000);
 
@@ -118,7 +120,9 @@ test('it says that a preview is busy during a deploy', async () => {
 
   await ctx.previews.redeploy({ previewID: seeded.id });
 
-  await waitFor(() => expect(ctx.machines.runs).toHaveLength(5));
+  await waitFor(() => {
+    expect(ctx.machines.runs).toHaveLength(5);
+  });
 
   const ran = await ctx.previews.run({ previewID: seeded.id, service: 'web', argv: ['ls'] });
 
@@ -134,7 +138,9 @@ test('it puts no preview to sleep in the middle of a command', async () => {
 
   const running = ctx.previews.run({ previewID: seeded.id, service: 'web', argv: ['psql'] });
 
-  await waitFor(() => expect(ctx.machines.runs).toHaveLength(3));
+  await waitFor(() => {
+    expect(ctx.machines.runs).toHaveLength(3);
+  });
 
   ctx.clock.advance(5 * 60_000);
 

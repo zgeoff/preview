@@ -46,7 +46,9 @@ test('it wakes an awake preview whose app does not answer', async () => {
 
   const opened = ctx.previews.open(seeded.id);
 
-  await waitFor(() => expect(ctx.machines.runs).toHaveLength(3));
+  await waitFor(() => {
+    expect(ctx.machines.runs).toHaveLength(3);
+  });
 
   ctx.setAppStatus(200);
 
@@ -120,7 +122,9 @@ test('it joins a deploy in progress and starts nothing', async () => {
 
   await ctx.previews.redeploy({ previewID: seeded.id });
 
-  await waitFor(() => expect(ctx.machines.runs).toHaveLength(5));
+  await waitFor(() => {
+    expect(ctx.machines.runs).toHaveLength(5);
+  });
 
   const opened = await ctx.previews.open(seeded.id);
 

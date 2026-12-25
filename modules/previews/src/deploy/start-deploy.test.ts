@@ -181,7 +181,9 @@ test('it stays queued with no room, and fails at start-machine after 15 minutes'
 
   const created = await seedCreatedPreview(ctx);
 
-  await waitFor(() => expect(ctx.clock.countPending()).toBeGreaterThan(0));
+  await waitFor(() => {
+    expect(ctx.clock.countPending()).toBeGreaterThan(0);
+  });
 
   const queued = await ctx.previews.read(created);
 
@@ -244,7 +246,9 @@ test('it puts no preview to sleep that was used in the last 5 minutes', async ()
 
   const created = await seedCreatedPreview(ctx);
 
-  await waitFor(() => expect(ctx.clock.countPending()).toBeGreaterThan(0));
+  await waitFor(() => {
+    expect(ctx.clock.countPending()).toBeGreaterThan(0);
+  });
 
   const read = await ctx.previews.read(created);
   const machines = await ctx.machines.list();
@@ -262,7 +266,9 @@ test('it leaves a preview waiting when its commit moved during the deploy', asyn
 
   const created = await seedCreatedPreview(ctx);
 
-  await waitFor(() => expect(ctx.probed).not.toBeEmpty());
+  await waitFor(() => {
+    expect(ctx.probed).not.toBeEmpty();
+  });
 
   await ctx.store.update(created, { commit: 'f'.repeat(40) });
 
@@ -284,7 +290,9 @@ test('it stops the deploy and deletes the machine when the preview ends during i
 
   const created = await seedCreatedPreview(ctx);
 
-  await waitFor(() => expect(ctx.machines.runs).toHaveLength(2));
+  await waitFor(() => {
+    expect(ctx.machines.runs).toHaveLength(2);
+  });
 
   await ctx.previews.end(created);
   await ctx.previews.stop();
@@ -299,13 +307,30 @@ test('it stops the deploy and deletes the machine when the preview ends during i
 });
 
 test.each<[string, (ctx: TestPreviews) => void]>([
-  ['read-compose', (ctx) => ctx.codeHost.failNextRead()],
-  ['start-machine', (ctx) => ctx.machines.failNextEnsure()],
+  [
+    'read-compose',
+    (ctx) => {
+      ctx.codeHost.failNextRead();
+    },
+  ],
+  [
+    'start-machine',
+    (ctx) => {
+      ctx.machines.failNextEnsure();
+    },
+  ],
   [
     'send-source',
-    (ctx) => ctx.machines.setBehaviourOnce('sh', { throws: 'the connection dropped' }),
+    (ctx) => {
+      ctx.machines.setBehaviourOnce('sh', { throws: 'the connection dropped' });
+    },
   ],
-  ['build', (ctx) => ctx.machines.setBehaviourOnce('up', { exitCode: null })],
+  [
+    'build',
+    (ctx) => {
+      ctx.machines.setBehaviourOnce('up', { exitCode: null });
+    },
+  ],
 ])('it runs a deploy once more when its connection drops at %s', async (step, breakDeploy) => {
   const ctx = createTestPreviews();
 
@@ -341,11 +366,36 @@ test('it fails a deploy that is interrupted a second time', async () => {
 });
 
 test.each<[string, (ctx: TestPreviews) => void]>([
-  ['read-compose', (ctx) => ctx.codeHost.holdNextRead()],
-  ['start-machine', (ctx) => ctx.machines.holdNextEnsure()],
-  ['send-source', (ctx) => ctx.machines.setBehaviourOnce('sh', { hangs: true })],
-  ['build', (ctx) => ctx.machines.setBehaviourOnce('up', { hangs: true })],
-  ['health', (ctx) => ctx.setAppStatus('hang')],
+  [
+    'read-compose',
+    (ctx) => {
+      ctx.codeHost.holdNextRead();
+    },
+  ],
+  [
+    'start-machine',
+    (ctx) => {
+      ctx.machines.holdNextEnsure();
+    },
+  ],
+  [
+    'send-source',
+    (ctx) => {
+      ctx.machines.setBehaviourOnce('sh', { hangs: true });
+    },
+  ],
+  [
+    'build',
+    (ctx) => {
+      ctx.machines.setBehaviourOnce('up', { hangs: true });
+    },
+  ],
+  [
+    'health',
+    (ctx) => {
+      ctx.setAppStatus('hang');
+    },
+  ],
 ])('it runs a deploy once more after the service dies at %s', async (step, breakDeploy) => {
   const ctx = createTestPreviews();
 
@@ -387,11 +437,15 @@ test('it fails a deploy whose service dies twice', async () => {
 
   const created = await seedCreatedPreview(ctx);
 
-  await waitFor(() => expect(ctx.machines.runs).toHaveLength(2));
+  await waitFor(() => {
+    expect(ctx.machines.runs).toHaveLength(2);
+  });
 
   await ctx.createRestarted().recover();
 
-  await waitFor(() => expect(ctx.machines.runs).toHaveLength(5));
+  await waitFor(() => {
+    expect(ctx.machines.runs).toHaveLength(5);
+  });
 
   await ctx.createRestarted().recover();
 
@@ -412,7 +466,9 @@ test('it leaves a deploy for the next start when the service stops', async () =>
 
   const created = await seedCreatedPreview(ctx);
 
-  await waitFor(() => expect(ctx.machines.runs).toHaveLength(2));
+  await waitFor(() => {
+    expect(ctx.machines.runs).toHaveLength(2);
+  });
 
   await ctx.previews.stop();
 

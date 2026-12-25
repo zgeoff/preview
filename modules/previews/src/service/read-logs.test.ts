@@ -48,7 +48,9 @@ test('it follows the build log until the deploy ends', async () => {
 
   await ctx.previews.redeploy({ previewID: seeded.id });
 
-  await waitFor(() => expect(ctx.machines.runs).toHaveLength(5));
+  await waitFor(() => {
+    expect(ctx.machines.runs).toHaveLength(5);
+  });
 
   const logs = await ctx.previews.readLogs({
     previewID: seeded.id,
@@ -108,7 +110,9 @@ test('it ends a followed service log when the preview ends', async () => {
 
   const lines = Array.fromAsync(logs.lines);
 
-  await waitFor(() => expect(ctx.machines.runs).toHaveLength(3));
+  await waitFor(() => {
+    expect(ctx.machines.runs).toHaveLength(3);
+  });
 
   await ctx.previews.end(seeded.id);
 

@@ -133,11 +133,15 @@ test('it returns from a wait after 60 seconds with a deploy still running', asyn
 
   await ctx.previews.create({ repo: 'acme/greenhouse', ref: 'main' });
 
-  await waitFor(() => expect(ctx.machines.runs).toHaveLength(2));
+  await waitFor(() => {
+    expect(ctx.machines.runs).toHaveLength(2);
+  });
 
   const waiting = ctx.previews.wait('pv_p00001');
 
-  await waitFor(() => expect(ctx.clock.delays).toContain(60_000));
+  await waitFor(() => {
+    expect(ctx.clock.delays).toContain(60_000);
+  });
 
   ctx.clock.advance(60_000);
 

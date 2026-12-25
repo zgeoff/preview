@@ -99,7 +99,7 @@ export const redeployInputSchema = z
     commit: commitSchema.optional(),
   })
   .refine((input) => input.commit === undefined || input.ref !== undefined, {
-    message: 'A commit needs a ref beside it.',
+    error: 'A commit needs a ref beside it.',
     path: ['commit'],
   });
 

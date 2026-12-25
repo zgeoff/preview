@@ -33,7 +33,9 @@ test('it refuses to redeploy while a deploy runs', async () => {
 
   await ctx.previews.redeploy({ previewID: seeded.id });
 
-  await waitFor(() => expect(ctx.machines.runs).toHaveLength(5));
+  await waitFor(() => {
+    expect(ctx.machines.runs).toHaveLength(5);
+  });
 
   const again = await ctx.previews.redeploy({ previewID: seeded.id });
 
