@@ -37,6 +37,9 @@ export function createDockerMachineHost(options: DockerMachineHostOptions): Mach
     ensure: (spec) => ensureMachine(host, spec),
     list: () => listMachines(host),
     sleep: (name) => sleepMachine(host, name),
+
+    // Docker puts no container to sleep by itself
+    hold: async () => {},
     remove: (name) => removeMachine(host, name),
     run: (name, command) => runInMachine(host, name, command),
   };

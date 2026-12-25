@@ -1,4 +1,5 @@
 import type { Machine, PreviewRecord } from '../types.ts';
+import { pickUsedAtMs } from './pick-used-at-ms.ts';
 
 export interface IdleFacts {
   readonly records: readonly PreviewRecord[];
@@ -31,8 +32,7 @@ export function collectIdlePreviews(facts: IdleFacts): PreviewRecord[] {
         return [];
       }
 
-      const requestedAtMs = machine.lastRequestAt === null ? 0 : Date.parse(machine.lastRequestAt);
-      const usedAtMs = Math.max(record.lastUsedAtMs, requestedAtMs);
+      const usedAtMs = pickUsedAtMs(record, machine);
 
       return facts.nowMs - usedAtMs >= facts.idleForMs ? [{ record, usedAtMs }] : [];
     })

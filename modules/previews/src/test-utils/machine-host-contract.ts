@@ -50,6 +50,33 @@ export const machineHostContract: readonly (readonly [
   ],
 
   [
+    'puts a held machine to sleep when asked',
+    async (setup) => {
+      const ctx = await setup();
+
+      await ctx.machines.ensure(ctx.spec);
+      await ctx.machines.hold(ctx.spec.name, 600_000);
+
+      const slept = await ctx.machines.sleep(ctx.spec.name);
+
+      expect(slept).toStrictEqual({ kind: 'asleep' });
+    },
+  ],
+
+  [
+    'answers a hold on a machine that is gone',
+    async (setup) => {
+      const ctx = await setup();
+
+      await ctx.machines.hold(ctx.spec.name, 600_000);
+
+      const listed = await ctx.machines.list();
+
+      expect(listed).toStrictEqual([]);
+    },
+  ],
+
+  [
     'removes a machine, also a second time',
     async (setup) => {
       const ctx = await setup();

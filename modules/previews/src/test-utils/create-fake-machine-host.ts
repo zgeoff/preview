@@ -26,6 +26,7 @@ export interface FakeMachineHost extends MachineHost {
   readonly stopped: FakeRun[];
   readonly specs: MachineSpec[];
   readonly removed: string[];
+  readonly holds: { readonly name: string; readonly forMs: number }[];
 
   // Gives each later command its behaviour. Undefined keeps the default.
   readonly setBehaviour: (pick: (run: FakeRun) => FakeBehaviour | undefined) => void;
@@ -77,6 +78,7 @@ export function createFakeMachineHost(options: FakeMachineHostOptions = {}): Fak
   const stopped: FakeRun[] = [];
   const specs: MachineSpec[] = [];
   const removed: string[] = [];
+  const holds: { name: string; forMs: number }[] = [];
   let once: { readonly word: string; readonly behaviour: FakeBehaviour } | null = null;
   let pickBehaviour: ((run: FakeRun) => FakeBehaviour | undefined) | null = null;
   let maxAwake = Number.POSITIVE_INFINITY;
@@ -104,6 +106,7 @@ export function createFakeMachineHost(options: FakeMachineHostOptions = {}): Fak
     stopped,
     specs,
     removed,
+    holds,
     setBehaviour: (pick) => {
       pickBehaviour = pick;
     },
@@ -235,6 +238,9 @@ export function createFakeMachineHost(options: FakeMachineHostOptions = {}): Fak
       }
 
       return { kind: 'asleep' as const };
+    }),
+    hold: makeAsync((name, forMs) => {
+      holds.push({ name, forMs });
     }),
     remove: async (name) => {
       const held = heldRemove;

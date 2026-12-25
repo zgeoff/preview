@@ -46,6 +46,10 @@ export interface MachineHost {
   readonly sleep: (
     name: string,
   ) => Promise<{ kind: 'asleep' } | { kind: 'refused'; reason: string }>;
+
+  // Keeps an awake machine awake for `forMs`, on a host that puts machines to sleep by itself. A
+  // `sleep` still works.
+  readonly hold: (name: string, forMs: number) => Promise<void>;
   readonly remove: (name: string) => Promise<void>;
   readonly run: (
     name: string,
