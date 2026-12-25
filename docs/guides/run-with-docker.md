@@ -105,7 +105,7 @@ downloads the machine image, so that one takes longer.
 ## Make the first preview
 
 1. In the repo that gets previews, commit `preview/compose.yaml` and push it. This one builds the
-   Dockerfile at the root of the repo and serves the app on its port 3000:
+   Dockerfile at the root of the repo and serves the app on its port 3000, which must answer at `/`:
 
    ```yaml
    x-preview:
@@ -148,8 +148,8 @@ stickybeak run <preview_id> web -- ls         # a command in a service
 stickybeak end <preview_id>                   # deletes the machine and its disk
 ```
 
-A preview that nobody uses for 30 minutes goes to sleep and keeps its data. When `maxAwake` previews
-are awake and another starts, the server can put one to sleep after 5 minutes without use. The
-server can't see the requests that reach the app, so a preview can fall asleep while you use it.
-Open its `linkURL` to wake it. To change that time, or to allow more repos, see
-[Configure the server](./configure-the-server.md).
+Unless you change the time, a preview goes to sleep soon after 30 minutes without use, and keeps its
+data. When `maxAwake` previews are awake and another starts, the server can put one to sleep after 5
+minutes without use. The server can't see the requests that reach the app, so a preview can fall
+asleep while you use it. Open its `linkURL` to wake it. To change that time, or to allow more repos,
+see [Configure the server](./configure-the-server.md).

@@ -20,8 +20,8 @@ repos:
 
 - For a repo that both entries match, the server uses the exact name alone. Here only
   `acme/greenhouse` gets the secret.
-- **Removing a repo ends its previews and deletes their data** when the server next starts. A repo
-  that `<owner>/*` still matches keeps its previews.
+- **Removing a repo ends its previews and loses their data.** The server ends them when it next
+  starts, and then deletes their machines. A repo that `<owner>/*` still matches keeps its previews.
 - When you rename a repo on GitHub, change its name here too. Another repo that takes the old name,
   and that the App can reach, gets the secrets that you still list under that name.
 

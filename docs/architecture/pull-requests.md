@@ -2,8 +2,8 @@
 
 Previews follow a repo's pull requests by reading them. The server asks GitHub on a timer for each
 repo's open pull requests, and brings that repo's previews and comments into line with the answer. A
-webhook only makes the server ask sooner. A lost delivery therefore only delays an update, and a
-server that GitHub can't reach still works.
+webhook only makes the server ask sooner. A lost delivery therefore delays an update until the next
+read, and a server that GitHub can't reach still works.
 
 ```mermaid
 flowchart LR
@@ -28,9 +28,9 @@ list can shift between its pages, so the server asks about that one pull request
 preview only when GitHub says that it is closed or gone.
 
 GitHub answers 404 both for a thing that is gone and for a repo that the App can no longer reach.
-The server therefore takes a 404 as gone only while the repo itself still reads. When the App loses
-a repo, its previews stay, and the server logs which ones, because it can't see their pull requests
-close.
+The server therefore takes a 404 as gone only after another read shows that the App still reaches
+the repo. When the App loses a repo, its previews stay, and the server logs which ones, because it
+can't see their pull requests close.
 
 From a webhook delivery, the server takes only the name of the repo to read, and only after the
 signature matches. An old or repeated delivery can therefore cause one more read and nothing else.

@@ -9,7 +9,9 @@ enters its machine.
 - An impz host on version 9 or later, on a tailnet, that
   [serves HTTPS](https://github.com/zgeoff/impz/blob/main/docs/guides/https.md) there. This guide's
   `impz` commands match version 9.0.0-rc.12. The server refuses a host that can't enforce an egress
-  policy, which `impz info` reports. This guide calls its API `https://impz.example.com`.
+  policy, which `impz info` reports, or that lacks a feature it needs, as
+  [When the server refuses to start](#when-the-server-refuses-to-start) shows. This guide calls its
+  API `https://impz.example.com`.
 - The `impz` command, signed in to that host as its owner.
 - A computer on that tailnet that runs the server, with [Bun](https://bun.sh) 1.5.0 or later. Put
   each browser that opens a preview on the tailnet too: stickybeak doesn't make a preview public, so
@@ -53,8 +55,8 @@ impz images add ghcr.io/zgeoff/stickybeak-machine:<version> --name stickybeak-ma
 impz images pin stickybeak-machine
 ```
 
-Expect `stickybeak-machine` in `impz images list`. The pin keeps the host from evicting the image
-while no preview uses it.
+Expect `impz images list` to show `stickybeak-machine` as pinned. The pin keeps the host from
+evicting the image while no preview uses it.
 
 The released image is amd64 only. For an arm64 host, or to change what a machine holds, build the
 image in place of the first command:
@@ -166,13 +168,14 @@ docker run --detach --publish 127.0.0.1:8417:8417 --volume stickybeak-data:/data
   --config /etc/stickybeak/stickybeak.yaml
 ```
 
-Expect `curl http://127.0.0.1:8417/health` to print `ok`.
+Expect `curl http://127.0.0.1:8417/health` to print `ok`. It prints an error while the impz host
+doesn't answer.
 
 ## Deploy one preview
 
 1. In the repo that gets previews, commit `preview/compose.yaml` and push it. This one builds the
-   Dockerfile at the root of the repo and serves the app on its port 3000. For another app, see
-   [Set up a repo for previews](./set-up-a-repo.md):
+   Dockerfile at the root of the repo and serves the app on its port 3000, which must answer at `/`.
+   For another app, see [Set up a repo for previews](./set-up-a-repo.md):
 
    ```yaml
    x-preview:

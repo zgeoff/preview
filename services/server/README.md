@@ -44,8 +44,8 @@ machines, because it holds no Docker client.
   computer.
 - **[impz machines](../../docs/guides/run-with-impz.md):** each preview at an HTTPS link, and the
   preview sleeps when idle.
-- **[GitHub pull requests](../../docs/guides/github-app.md):** a preview for each pull request from
-  the repo itself that has the Compose file.
+- **[GitHub pull requests](../../docs/guides/github-app.md):** a preview for each open pull request
+  from the repo itself that has the Compose file.
 
 ## Configuration
 

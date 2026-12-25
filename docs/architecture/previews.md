@@ -15,13 +15,15 @@ open pull request gets one by itself, with no expiry, and it goes when the pull 
 ## Status
 
 An ended preview is `ended` whatever else is true of it. A deploy in progress counts next, then a
-failure of the commit the preview should run, then a stack that runs another commit. The machine
-host decides the rest.
+failure of the commit the preview should run, then a stack that runs another commit or has lost its
+machine. The machine host decides the rest, except that a preview the server is still waking is
+`asleep`.
 
 The record separates the commit that the preview should run from the commit that its stack runs now.
-A push that keeps the Compose file changes only the first, so the preview is `waiting` while the old
-stack keeps running, and the next open deploys the new commit. A push starts no deploy, because most
-previews are never opened: people opened 2 in a sample of 31 pull requests (2026-12).
+A push that keeps the Compose file changes only the first, so a ready preview becomes `waiting`
+while the old stack keeps running, and the next open deploys the new commit. A push starts no
+deploy, because most previews are never opened: people opened 2 in a sample of 31 pull requests
+(2026-12).
 
 A failure belongs to the commit it happened on. When the preview moves to another commit, the
 failure no longer counts, and the preview is `waiting` again. A browser that opens the link of a
@@ -57,6 +59,7 @@ machine does, and the sweep lists the machines before the records, so it never t
 machine for an orphan. A lost database makes every machine an orphan, and the next sweep deletes
 them all.
 
-An ended record stays for a while, so a caller can still read the last build's log. The record of a
-pull request that is still open stays longer. When a caller ended that preview, the record is what
-stops it from coming back for the same commit.
+An ended record stays for a while, so a caller can still read the last build's log, though the
+record no longer shows why a deploy failed. The record of a pull request that is still open stays
+longer. When a caller ended that preview, the record is what stops it from coming back for the same
+commit.
