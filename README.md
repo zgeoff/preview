@@ -6,9 +6,10 @@
   </p>
 </div>
 
-**stickybeak** gives you preview environments on your own hardware. Add one Compose file to a repo,
-and any pushed commit can run at a link that you can open and an agent can poke around in. Idle
-previews sleep until someone wants them. Each one gets a machine of its own, on the Docker of one
+**stickybeak** gives you preview environments on your own hardware. Allow a GitHub repo, commit one
+Compose file to it, and you can run any commit on its branches that has the file, at a link of its
+own. An agent can read a preview's logs, query its database and run commands in it. An idle preview
+sleeps, and opening its link wakes it. Each preview gets a machine of its own, on the Docker of one
 computer or on an [impz](https://github.com/zgeoff/impz) host.
 
 To deploy your first preview, follow [Run stickybeak with Docker](./docs/guides/run-with-docker.md)
