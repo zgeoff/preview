@@ -1,0 +1,26 @@
+{
+  "name": "@stickybeak/machine-host-impz",
+  "version": "0.0.1",
+  "private": true,
+  "description": "The machine host on impz",
+  "license": "MIT",
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts",
+    "./test-utils": "./src/test-utils/index.ts"
+  },
+  "scripts": {
+    "typecheck": "tsrs --fast"
+  },
+  "dependencies": {
+    "@impz/client": "catalog:",
+    "@stickybeak/previews": "workspace:*",
+    "@zgeoff/std": "catalog:",
+    "ts-pattern": "catalog:"
+  },
+  "devDependencies": {
+    "@impz/testing": "catalog:",
+    "@zgeoff/testing": "catalog:",
+    "tiny-invariant": "catalog:"
+  }
+}
