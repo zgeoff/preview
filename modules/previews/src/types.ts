@@ -30,7 +30,8 @@ export interface RunningCommand {
   readonly kind: 'started';
   readonly output: AsyncIterable<OutputChunk>;
 
-  // Null when a signal ended the command or the connection dropped.
+  // Null when the caller stopped the command, the connection dropped or the machine went away. A
+  // command that a signal ended inside the machine may report 128 plus the signal's number.
   readonly exitCode: Promise<number | null>;
 }
 

@@ -43,6 +43,19 @@
         "msw": "catalog:",
       },
     },
+    "adapters/machine-host-docker": {
+      "name": "@stickybeak/machine-host-docker",
+      "version": "0.0.1",
+      "dependencies": {
+        "@stickybeak/previews": "workspace:*",
+        "@zgeoff/std": "catalog:",
+        "zod": "catalog:",
+      },
+      "devDependencies": {
+        "@zgeoff/testing": "catalog:",
+        "tiny-invariant": "catalog:",
+      },
+    },
     "adapters/preview-store-sqlite": {
       "name": "@stickybeak/preview-store-sqlite",
       "version": "0.0.1",
@@ -107,6 +120,7 @@
         "@orpc/server": "catalog:",
         "@stickybeak/code-host-github": "workspace:*",
         "@stickybeak/contract": "workspace:*",
+        "@stickybeak/machine-host-docker": "workspace:*",
         "@stickybeak/preview-store-sqlite": "workspace:*",
         "@stickybeak/previews": "workspace:*",
         "@zgeoff/std": "catalog:",
@@ -483,6 +497,8 @@
     "@stickybeak/code-host-github": ["@stickybeak/code-host-github@workspace:adapters/code-host-github"],
 
     "@stickybeak/contract": ["@stickybeak/contract@workspace:libs/contract"],
+
+    "@stickybeak/machine-host-docker": ["@stickybeak/machine-host-docker@workspace:adapters/machine-host-docker"],
 
     "@stickybeak/preview-store-sqlite": ["@stickybeak/preview-store-sqlite@workspace:adapters/preview-store-sqlite"],
 

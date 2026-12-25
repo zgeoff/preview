@@ -1,6 +1,7 @@
 import { match } from 'ts-pattern';
 import type { PreviewsContext } from '../core/create-context.ts';
 import { removeMachine } from '../machine/remove-machine.ts';
+import { sleepStaleMachine } from '../machine/sleep-stale-machine.ts';
 import type { DeployWork, PreviewPatch, WakeOutcome } from '../types.ts';
 import { runDeploySteps } from './run-deploy-steps.ts';
 import type { StepsOutcome } from './run-deploy-steps.ts';
@@ -83,6 +84,11 @@ async function writeOutcome(
     .with({ kind: 'stopped' }, () => null)
     .exhaustive();
 
+  // a stopped deploy gives way to what stopped it, which may be running the machine by now
+  if (outcome.kind === 'failed' || outcome.kind === 'interrupted') {
+    await sleepLiveMachine(ctx, id);
+  }
+
   const written = patch === null ? null : await ctx.store.update(id, patch);
   const unwritten = written === null ? await ctx.store.read(id) : null;
   const current = written ?? unwritten;
@@ -96,4 +102,14 @@ async function writeOutcome(
   }
 
   ctx.changes.notify(id);
+}
+
+// Sleeps the machine of a failed deploy that may hold a removed secret. It runs before the failure
+// is written, so a store that rejects the write leaves no such machine awake.
+async function sleepLiveMachine(ctx: PreviewsContext, id: string): Promise<void> {
+  const record = await ctx.store.read(id);
+
+  if (record !== null && record.end === null) {
+    await sleepStaleMachine(ctx, record);
+  }
 }

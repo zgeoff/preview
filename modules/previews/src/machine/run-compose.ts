@@ -10,8 +10,8 @@ export interface ComposeCommand {
   readonly onChunk?: (chunk: OutputChunk) => Promise<void> | void;
 }
 
-// Runs one Compose command in a machine. The exit code is null when the command was stopped, its
-// connection dropped, or the machine is gone.
+// Runs one Compose command in a machine. The exit code is null when the caller stopped the command,
+// its connection dropped, or the machine is gone.
 export async function runCompose(
   machines: MachineHost,
   command: ComposeCommand,

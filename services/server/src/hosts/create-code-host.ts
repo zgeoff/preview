@@ -3,7 +3,7 @@ import type { Fetch } from '@stickybeak/code-host-github';
 import type { CodeHost } from '@stickybeak/previews';
 import type { Clock } from '@zgeoff/std';
 import { match } from 'ts-pattern';
-import type { ServerConfig } from './types.ts';
+import type { ServerConfig } from '../types.ts';
 
 export type CreatedCodeHost =
   | { kind: 'ok'; codeHost: CodeHost }

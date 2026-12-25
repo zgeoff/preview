@@ -19,8 +19,26 @@ export interface ServerConfig {
     readonly webhook?: { readonly listen: string; readonly secretFile: string } | undefined;
     readonly pollEvery?: string | undefined;
   };
-  readonly machines: {
-    readonly kind: 'impz' | 'docker';
-    readonly secrets: Readonly<Record<string, unknown>>;
-  };
+  readonly machines: ImpzConfig | DockerConfig;
+}
+
+interface ImpzConfig {
+  readonly kind: 'impz';
+  readonly url: string;
+  readonly tokenFile: string;
+  readonly project: string;
+  readonly image: string;
+  readonly memoryMiB: number;
+  readonly maxMemoryMiB: number;
+  readonly secrets: Readonly<Record<string, { readonly impzSecret: string }>>;
+}
+
+export interface DockerConfig {
+  readonly kind: 'docker';
+  readonly deployment: string;
+  readonly allowPrivileged: true;
+  readonly maxAwake: number;
+  readonly secrets: Readonly<
+    Record<string, { readonly variable: string; readonly valueFile: string }>
+  >;
 }

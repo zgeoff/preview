@@ -8,6 +8,7 @@ import { hasChangedSecrets } from './has-changed-secrets.ts';
 import { removeMachine } from './remove-machine.ts';
 import { runCompose } from './run-compose.ts';
 import { runEnsureWithRoom } from './run-ensure-with-room.ts';
+import { sleepStaleMachine } from './sleep-stale-machine.ts';
 import { waitForHealth } from './wait-for-health.ts';
 
 // Wakes a preview's machine and stack, keeping its volumes. The health check counts only for a
@@ -29,6 +30,11 @@ export async function runWake(
     await removeMachine(ctx, record.machineName);
 
     return 'failed';
+  }
+
+  // before the write, so a store that rejects it leaves no machine awake with a removed secret
+  if (!signal.aborted && outcome !== 'done') {
+    await sleepStaleMachine(ctx, current);
   }
 
   if (!signal.aborted && record.stackCommit !== null) {
@@ -65,11 +71,6 @@ async function runWakeSteps(
       return ensured.kind === 'no-room' ? 'no-room' : 'failed';
     }
 
-    // the host has confirmed the config's list, and the `up` below brings it to the stack
-    if (hasChangedSecrets(ctx.config.repos, record)) {
-      await ctx.store.update(record.id, { secrets });
-    }
-
     const exitCode = await runCompose(ctx.machines, {
       machineName: record.machineName,
       args: ['up', '--detach', '--wait'],
@@ -80,6 +81,12 @@ async function runWakeSteps(
 
     if (exitCode !== 0) {
       return 'failed';
+    }
+
+    // only now do the stack's containers run with the config's list. Until then each command and
+    // log read wakes the stack again, so none reaches a container that holds a removed value
+    if (hasChangedSecrets(ctx.config.repos, record)) {
+      await ctx.store.update(record.id, { secrets });
     }
 
     if (record.stackCommit === null) {

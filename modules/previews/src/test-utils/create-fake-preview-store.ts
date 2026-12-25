@@ -3,11 +3,17 @@ import { keepLastBytes } from '../keep-last-bytes.ts';
 import type { BuildLine, PreviewRecord, PreviewStore } from '../types.ts';
 import { makeAsync } from './make-async.ts';
 
-export function createFakePreviewStore(): PreviewStore {
+export interface FakePreviewStore extends PreviewStore {
+  // Every later `update` throws and writes nothing.
+  readonly failUpdates: () => void;
+}
+
+export function createFakePreviewStore(): FakePreviewStore {
   const records = new Map<string, PreviewRecord>();
   const logs = new Map<string, BuildLine[]>();
 
   let seq = 0;
+  let isUpdateFailing = false;
 
   const write = (id: string, patch: Partial<PreviewRecord>, isEnded: boolean) => {
     const record = records.get(id);
@@ -24,6 +30,9 @@ export function createFakePreviewStore(): PreviewStore {
   };
 
   return {
+    failUpdates: () => {
+      isUpdateFailing = true;
+    },
     insert: makeAsync((record) => {
       if (records.has(record.id)) {
         return false;
@@ -48,7 +57,13 @@ export function createFakePreviewStore(): PreviewStore {
         .toSorted((left, right) => right.createdAtMs - left.createdAtMs)
         .map((record) => structuredClone(record)),
     ),
-    update: makeAsync((id, patch) => write(id, patch, false)),
+    update: makeAsync((id, patch) => {
+      if (isUpdateFailing) {
+        throw new Error('the disk is full');
+      }
+
+      return write(id, patch, false);
+    }),
     updateEnded: makeAsync((id, patch) => write(id, patch, true)),
     remove: makeAsync((id) => {
       records.delete(id);

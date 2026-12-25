@@ -79,7 +79,10 @@ interface MachineCommand {
 interface RunningCommand {
   kind: 'started';
   output: AsyncIterable<{ stream: 'stdout' | 'stderr'; bytes: Uint8Array }>;
-  exitCode: Promise<number | null>; // null when a signal ended it or the connection dropped
+
+  // Null when the caller stopped the command, the connection dropped or the machine went away. A
+  // command that a signal ended inside the machine may report 128 plus the signal's number.
+  exitCode: Promise<number | null>;
 }
 ```
 

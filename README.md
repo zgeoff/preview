@@ -6,11 +6,10 @@
   </p>
 </div>
 
-**stickybeak** is the start of a self-hosted service for throwaway previews of pushed commits.
+**stickybeak** is a self-hosted service for throwaway previews of pushed commits. It runs each
+preview's Compose stack in a machine of its own, on the Docker of one computer.
 
-You can't deploy a real preview with it: the repo has no adapter for a machine host, so the server
-refuses to start and says why. The tests run the preview rules, the API, the links and the
-`stickybeak` command against in-memory stand-ins.
+To deploy your first preview, follow [Run stickybeak with Docker](./docs/guides/run-with-docker.md).
 
 ## Quick start
 
@@ -29,6 +28,7 @@ bun run lint:full
 bun run typecheck
 bun run test
 bun run test:e2e services/server/e2e/journey-preview.test.ts
+bun run test:docker services/server/e2e/journey-docker.docker.test.ts
 bun run check:docs
 ```
 
@@ -39,5 +39,6 @@ bun run check:docs
 - `modules/previews/`: the preview rules.
 - `adapters/code-host-github/`: reading commits and pull requests from GitHub, and commenting on
   them.
+- `adapters/machine-host-docker/`: machines as privileged containers on Docker.
 - `adapters/preview-store-sqlite/`: the preview records.
 - `libs/contract/`: the API contract.

@@ -6,9 +6,9 @@ import { createFakeMachineHost } from '@stickybeak/previews/test-utils';
 import { waitFor } from '@zgeoff/testing';
 import { createTempDir } from '@zgeoff/testing/fs';
 import invariant from 'tiny-invariant';
-import { parseServerConfig } from './config/parse-server-config.ts';
-import { startServer } from './start-server.ts';
-import { buildConfigText } from './test-utils/build-config-text.ts';
+import { parseServerConfig } from '../config/parse-server-config.ts';
+import { startServer } from '../start-server.ts';
+import { buildConfigText } from '../test-utils/build-config-text.ts';
 
 interface ConfigChanges {
   readonly repo?: string;

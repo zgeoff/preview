@@ -7,7 +7,8 @@ It reads one YAML file, which `--config` names. Run it from the root of the repo
 bun services/server/src/main.ts --config stickybeak.yaml
 ```
 
-The server includes no adapter for a machine host, so it refuses to start and says why.
+It makes each preview's machine on Docker, as
+[Run stickybeak with Docker](../../docs/guides/run-with-docker.md) sets up.
 
 It reads pull requests from GitHub as your own GitHub App, which
 [Create the GitHub App](../../docs/guides/github-app.md) sets up.

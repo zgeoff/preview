@@ -6,9 +6,9 @@ import { hasChangedSecrets } from '../machine/has-changed-secrets.ts';
 import { runEnsureWithRoom } from '../machine/run-ensure-with-room.ts';
 import type { PreviewRecord } from '../types.ts';
 
-// Brings each machine to its repo's list of secrets, which revokes what the config dropped, and
-// puts it to sleep, so the next open applies the change to the stack. A preview keeps its old list
-// until the host confirms both, so a later pass tries again.
+// Brings each machine to its repo's secrets and puts it to sleep, and tries again until the host
+// confirms both. A preview with a machine keeps its old list until a wake or a deploy runs the new
+// one, so the next open applies the change to the stack.
 export async function applyChangedSecrets(ctx: PreviewsContext): Promise<void> {
   const records = await ctx.store.list();
 
@@ -35,6 +35,10 @@ async function applySecretsTo(ctx: PreviewsContext, id: string): Promise<void> {
     }
 
     const secrets = findRepoConfig(ctx.config.repos, record.repo)?.secrets ?? [];
+
+    if (ctx.hostSecrets.get(id) === JSON.stringify(secrets)) {
+      return null;
+    }
 
     const done = ctx.operations.start(id, 'sleep', async (signal) => {
       await writeSecrets(ctx, record, secrets, signal);
@@ -83,9 +87,13 @@ async function writeSecrets(
 
       return;
     }
-  }
 
-  await ctx.store.update(record.id, { secrets });
+    // the stack's containers still hold the old values until an `up` succeeds, so the record keeps
+    // the old list
+    ctx.hostSecrets.set(record.id, JSON.stringify(secrets));
+  } else {
+    await ctx.store.update(record.id, { secrets });
+  }
 
   ctx.changes.notify(record.id);
 }
