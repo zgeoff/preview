@@ -34,7 +34,7 @@
     },
     "adapters/code-host-github": {
       "name": "@stickybeak/code-host-github",
-      "version": "0.1.0",
+      "version": "0.1.1",
       "dependencies": {
         "@stickybeak/previews": "workspace:*",
         "@zgeoff/std": "catalog:",
@@ -50,7 +50,7 @@
     },
     "adapters/machine-host-docker": {
       "name": "@stickybeak/machine-host-docker",
-      "version": "0.1.0",
+      "version": "0.1.1",
       "dependencies": {
         "@stickybeak/previews": "workspace:*",
         "@zgeoff/std": "catalog:",
@@ -63,7 +63,7 @@
     },
     "adapters/machine-host-impz": {
       "name": "@stickybeak/machine-host-impz",
-      "version": "0.1.0",
+      "version": "0.1.1",
       "dependencies": {
         "@impz/client": "catalog:",
         "@stickybeak/previews": "workspace:*",
@@ -78,7 +78,7 @@
     },
     "adapters/preview-store-sqlite": {
       "name": "@stickybeak/preview-store-sqlite",
-      "version": "0.1.0",
+      "version": "0.1.1",
       "dependencies": {
         "@stickybeak/previews": "workspace:*",
         "@zgeoff/kysely-bun-sqlite": "catalog:",
@@ -93,7 +93,7 @@
     },
     "apps/cli": {
       "name": "@stickybeak/cli",
-      "version": "0.1.0",
+      "version": "0.1.1",
       "bin": {
         "stickybeak": "./dist/stickybeak.js",
       },
@@ -109,7 +109,7 @@
     },
     "libs/contract": {
       "name": "@stickybeak/contract",
-      "version": "0.1.0",
+      "version": "0.1.1",
       "dependencies": {
         "@orpc/contract": "catalog:",
         "@orpc/openapi": "catalog:",
@@ -120,7 +120,7 @@
     },
     "modules/previews": {
       "name": "@stickybeak/previews",
-      "version": "0.1.0",
+      "version": "0.1.1",
       "dependencies": {
         "@stickybeak/contract": "workspace:*",
         "@zgeoff/std": "catalog:",
@@ -134,7 +134,7 @@
     },
     "services/server": {
       "name": "@stickybeak/server",
-      "version": "0.1.0",
+      "version": "0.1.1",
       "bin": {
         "stickybeak-server": "./dist/stickybeak-server.js",
       },
