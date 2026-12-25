@@ -21,15 +21,15 @@ export async function removeOldRecords(ctx: PreviewsContext): Promise<void> {
   }
 }
 
-// The sync marks a closed pull request, but reads no repo that the config dropped, so the code host
-// is asked about those. No answer counts as open.
+// The sync reads no repo that the config dropped, so a pull request there can close or reopen unseen,
+// and the code host is asked about it every time. No answer counts as open.
 async function probeOpenPullRequest(ctx: PreviewsContext, record: PreviewRecord): Promise<boolean> {
-  if (record.source.kind !== 'pull-request' || record.isPullRequestClosed) {
+  if (record.source.kind !== 'pull-request') {
     return false;
   }
 
   if (findRepoConfig(ctx.config.repos, record.repo) !== null) {
-    return true;
+    return !record.isPullRequestClosed;
   }
 
   try {
