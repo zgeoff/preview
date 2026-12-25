@@ -1,0 +1,81 @@
+import { expect, test } from 'bun:test';
+import { symlink } from 'node:fs/promises';
+import { join } from 'node:path';
+import { createTempDir } from '@zgeoff/testing/fs';
+import { createGitRepo, readGitEnv, runGit } from '@zgeoff/testing/git';
+import { buildTarArchive } from '../test-utils/build-tar-archive.ts';
+import { createCheckedArchive } from './create-checked-archive.ts';
+
+test.each([
+  ['an absolute path', [{ name: '/etc/passwd' }]],
+  ['a path that climbs out', [{ name: 'top/../../passwd' }]],
+  ['an absolute symbolic link', [{ name: 'top/a', type: '2', target: '/etc/passwd' }]],
+  ['a symbolic link that climbs out', [{ name: 'top/web/a', type: '2', target: '../../x' }]],
+  [
+    'a symbolic link that leaves through another one',
+    [
+      { name: 'top/x/s', type: '2', target: '..' },
+      { name: 'top/t', type: '2', target: 'x/s/..' },
+    ],
+  ],
+  [
+    'an entry below a symbolic link',
+    [{ name: 'top/a', type: '2', target: 'web' }, { name: 'top/a/file' }],
+  ],
+  ['a hard link that climbs out', [{ name: 'top/a', type: '1', target: 'top/../../x' }]],
+  ['a device', [{ name: 'top/a', type: '3' }]],
+])('it fails the read of %s', async (_title, entries) => {
+  const source = new Blob([buildTarArchive(entries)]).stream();
+  const read = new Response(createCheckedArchive(source)).arrayBuffer();
+
+  await expect(read).rejects.toThrow('the source archive');
+});
+
+test('it passes on no byte of a chunk that holds a bad entry', async () => {
+  const bytes = buildTarArchive([{ name: '/etc/passwd' }]);
+  const reader = createCheckedArchive(new Blob([bytes]).stream()).getReader();
+
+  await expect(reader.read()).rejects.toThrow('a path that leaves the repo');
+});
+
+test('it fails the read of a tar that ends inside its gzip', async () => {
+  const bytes = buildTarArchive([{ name: 'top/a' }]);
+
+  const source = new Blob([bytes.subarray(0, -12)]).stream();
+  const read = new Response(createCheckedArchive(source)).arrayBuffer();
+
+  await expect(read).rejects.toThrow('the source archive');
+});
+
+test('it passes through unchanged what git writes, with long names and links that stay inside', async () => {
+  const home = createTempDir('git-home');
+  const env = readGitEnv(home.path);
+  const long = `${'deep-folder-name/'.repeat(8)}${'n'.repeat(120)}.txt`;
+
+  const repo = await createGitRepo(env, [
+    { message: 'init', files: { [long]: 'x', 'shared/a.txt': 'a' } },
+  ]);
+
+  await symlink('../shared/a.txt', join(repo.path, 'shared', 'self'));
+  await symlink('shared', join(repo.path, 'link'));
+  await runGit(repo.path, env, ['add', '--all']);
+  await runGit(repo.path, env, ['commit', '--message', 'add files']);
+
+  const file = join(createTempDir('archive').path, 'source.tar.gz');
+
+  await runGit(repo.path, env, [
+    'archive',
+    '--format=tar.gz',
+    '--prefix=acme-greenhouse-1234567/',
+    `--output=${file}`,
+    'HEAD',
+  ]);
+
+  const bytes = await Bun.file(file).bytes();
+
+  const checked = createCheckedArchive(new Blob([bytes]).stream());
+
+  const read = await new Response(checked).arrayBuffer();
+
+  expect(new Uint8Array(read)).toStrictEqual(bytes);
+});

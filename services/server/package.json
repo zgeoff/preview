@@ -15,6 +15,7 @@
   "dependencies": {
     "@orpc/contract": "catalog:",
     "@orpc/server": "catalog:",
+    "@stickybeak/code-host-github": "workspace:*",
     "@stickybeak/contract": "workspace:*",
     "@stickybeak/preview-store-sqlite": "workspace:*",
     "@stickybeak/previews": "workspace:*",
@@ -24,8 +25,11 @@
     "zod": "catalog:"
   },
   "devDependencies": {
+    "@mswjs/interceptors": "catalog:",
     "@orpc/client": "catalog:",
     "@zgeoff/rig": "catalog:",
-    "@zgeoff/testing": "catalog:"
+    "@zgeoff/testing": "catalog:",
+    "graphql": "catalog:",
+    "msw": "catalog:"
   }
 }
