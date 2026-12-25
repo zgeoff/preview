@@ -4,3 +4,4 @@ scripts: [deadcode, format:check, lint:full, typecheck, test]
 # The slow tests of the main run.
 slow-tests:
   e2e: always
+  docker: always
