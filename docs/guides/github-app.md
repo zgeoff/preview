@@ -3,7 +3,8 @@
 The server signs in to GitHub as an App that you own. Follow these steps once, then install the App
 on each repo that gets previews.
 
-The server still refuses to start, because it has no adapter for a machine host.
+You can create the App now, but the server refuses to start until it has an adapter for a machine
+host. Find the rest of the config in the [service design](../design/previews/service.md#contracts).
 
 ## Create the App
 
@@ -60,5 +61,5 @@ The server still refuses to start, because it has no adapter for a machine host.
 The webhook's listener serves `POST /webhook` alone, so you can make it public while the API stays
 private.
 
-The server reads each repo's pull requests every minute, or every 5 minutes with a webhook. To
-change the interval, set `github.pollEvery`, such as `2m`.
+Once it runs, the server reads each repo's pull requests every minute, or every 5 minutes with a
+webhook. To change the interval, set `github.pollEvery`, such as `2m`.
