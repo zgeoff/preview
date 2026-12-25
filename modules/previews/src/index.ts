@@ -1,4 +1,5 @@
 export { buildMachineName } from './build-machine-name.ts';
+export { commentMarker, sourceTarFlags } from './constants.ts';
 export { createPreviews } from './create-previews.ts';
 export type { Previews } from './create-previews.ts';
 export { findRepoConfig } from './find-repo-config.ts';

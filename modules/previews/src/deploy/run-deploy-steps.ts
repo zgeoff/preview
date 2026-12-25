@@ -5,6 +5,7 @@ import {
   healthLimitMs,
   queueLimitMs,
   sourceFolder,
+  sourceTarFlags,
 } from '../constants.ts';
 import type { PreviewsContext } from '../core/create-context.ts';
 import { createDeadline } from '../core/create-deadline.ts';
@@ -163,7 +164,7 @@ async function writePhase(
 const unpackScript = [
   `rm -rf ${sourceFolder}.next`,
   `mkdir -p ${sourceFolder}.next`,
-  `tar -xz --strip-components=1 -C ${sourceFolder}.next`,
+  `tar ${sourceTarFlags.join(' ')} -C ${sourceFolder}.next`,
   `rm -rf ${sourceFolder}`,
   `mv ${sourceFolder}.next ${sourceFolder}`,
 ].join(' && ');
