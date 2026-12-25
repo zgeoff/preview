@@ -92,7 +92,10 @@ async function writeOutcome(
     await removeMachine(ctx, current.machineName);
   }
 
-  if (current !== null && current.end === null && outcome.kind !== 'ok') {
+  // a stopped deploy gives way to what stopped it, which may be running the machine by now
+  const isFailed = outcome.kind === 'failed' || outcome.kind === 'interrupted';
+
+  if (current !== null && current.end === null && isFailed) {
     await sleepStaleMachine(ctx, current);
   }
 
