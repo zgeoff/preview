@@ -2,7 +2,7 @@ import { expect, test } from 'bun:test';
 import { waitFor } from '@zgeoff/testing';
 import invariant from 'tiny-invariant';
 import { createTestPreviews } from '../test-utils/create-test-previews.ts';
-import { seedPreview } from '../test-utils/seed-preview.ts';
+import { composeText, seedPreview } from '../test-utils/seed-preview.ts';
 import type { PreviewError } from '../types.ts';
 
 test("it reads one service's log with its times", async () => {
@@ -206,6 +206,61 @@ test('it ends a followed service log when the host puts the machine to sleep', a
   const end = await rest;
 
   expect(end.done).toBeTrue();
+});
+
+test('it reads the log of the stack that runs when the reading starts', async () => {
+  const ctx = createTestPreviews();
+
+  const seeded = await seedPreview(ctx);
+
+  const logs = await ctx.previews.readLogs({
+    previewID: seeded.id,
+    source: { kind: 'service', service: 'web' },
+  });
+
+  invariant(logs.kind === 'ok');
+
+  const commit = ctx.codeHost.addCommit({
+    repo: 'acme/greenhouse',
+    ref: 'main',
+    files: { 'preview/compose.yaml': composeText },
+  });
+
+  await ctx.previews.redeploy({ previewID: seeded.id, ref: 'main' });
+  await ctx.previews.wait(seeded.id);
+  await Array.fromAsync(logs.lines);
+
+  const last = ctx.machines.runs.at(-1);
+
+  expect({ command: last?.argv[6], commit: last?.env['PREVIEW_COMMIT'] }).toStrictEqual({
+    command: 'logs',
+    commit,
+  });
+});
+
+test('it reads nothing when a deploy runs by the time the reading starts', async () => {
+  const ctx = createTestPreviews();
+
+  const seeded = await seedPreview(ctx);
+
+  const logs = await ctx.previews.readLogs({
+    previewID: seeded.id,
+    source: { kind: 'service', service: 'web' },
+  });
+
+  invariant(logs.kind === 'ok');
+
+  ctx.machines.setBehaviour((run) => (run.argv.includes('up') ? { hangs: true } : undefined));
+
+  await ctx.previews.redeploy({ previewID: seeded.id });
+
+  await waitFor(() => {
+    expect(ctx.machines.runs).toHaveLength(5);
+  });
+
+  const lines = await Array.fromAsync(logs.lines);
+
+  expect({ lines, runs: ctx.machines.runs.length }).toStrictEqual({ lines: [], runs: 5 });
 });
 
 test('it refuses the call whose wake of a sleeping preview failed', async () => {

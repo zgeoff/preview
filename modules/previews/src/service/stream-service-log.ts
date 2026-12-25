@@ -3,30 +3,31 @@ import { followCheckMs } from '../constants.ts';
 import type { PreviewsContext } from '../core/create-context.ts';
 import { buildComposeCommand } from '../machine/run-compose.ts';
 import { createLineSplitter } from './create-line-splitter.ts';
-import type { ServiceTarget } from './open-service.ts';
+import { openService } from './open-service.ts';
 import { parseLogLine } from './parse-log-line.ts';
 
 export interface ServiceLog {
-  readonly target: ServiceTarget;
+  readonly previewID: string;
   readonly service: string;
   readonly tail: number;
   readonly follow: boolean;
   readonly signal: AbortSignal | undefined;
 }
 
-// A followed log ends when the machine sleeps or the preview ends. The preview counts as in use
-// from the first read until the stream ends.
+// A followed log ends when the machine sleeps or the preview ends. The first read opens the service
+// again, because a redeploy may have replaced the stack since the call, and ends the stream when it
+// can't. The preview counts as in use from then until the stream ends.
 export async function* streamServiceLog(
   ctx: PreviewsContext,
   log: ServiceLog,
 ): AsyncGenerator<LogLine, void, undefined> {
-  const record = log.target.record;
+  const id = log.previewID;
 
   const stop = new AbortController();
 
-  const unsubscribe = ctx.changes.subscribe(record.id, () => {
-    ctx.background.run(`watch the end of ${record.id}`, async () => {
-      const current = await ctx.store.read(record.id);
+  const unsubscribe = ctx.changes.subscribe(id, () => {
+    ctx.background.run(`watch the end of ${id}`, async () => {
+      const current = await ctx.store.read(id);
 
       if (current === null || current.end !== null) {
         stop.abort();
@@ -34,9 +35,19 @@ export async function* streamServiceLog(
     });
   });
 
-  const release = ctx.operations.addUse(record.id);
+  let release: (() => void) | undefined;
 
   try {
+    const opened = await openService(ctx, id, log.service);
+
+    if (opened.kind !== 'ok') {
+      return;
+    }
+
+    const target = opened.target;
+
+    release = target.release;
+
     const command = buildComposeCommand({
       args: [
         'logs',
@@ -48,19 +59,19 @@ export async function* streamServiceLog(
         ...(log.follow ? ['--follow'] : []),
         log.service,
       ],
-      url: log.target.machine.url,
-      commit: log.target.commit,
+      url: target.machine.url,
+      commit: target.commit,
       signal: log.signal === undefined ? stop.signal : AbortSignal.any([log.signal, stop.signal]),
     });
 
-    const running = await ctx.machines.run(record.machineName, command);
+    const running = await ctx.machines.run(target.record.machineName, command);
 
     if (running.kind === 'not-found') {
       return;
     }
 
     if (log.follow) {
-      startSleepWatch(ctx, record.machineName, stop);
+      startSleepWatch(ctx, target.record.machineName, stop);
     }
 
     const splitter = createLineSplitter();
@@ -78,9 +89,9 @@ export async function* streamServiceLog(
     stop.abort();
 
     unsubscribe();
-    release();
+    release?.();
 
-    await ctx.store.update(record.id, { lastUsedAtMs: ctx.clock.now() });
+    await ctx.store.update(id, { lastUsedAtMs: ctx.clock.now() });
   }
 }
 

@@ -36,7 +36,7 @@ export async function readLogs(
   return {
     kind: 'ok',
     lines: streamServiceLog(ctx, {
-      target: opened.target,
+      previewID: record.id,
       service: input.source.service,
       tail: input.tail ?? defaultTailLines,
       follow: input.follow === true,
