@@ -243,10 +243,14 @@ Access:
   `Sec-Fetch-Site: same-origin`.
 - The service never logs a token, a secret or a command's output.
 
+## Decisions
+
+- **The first open deploys a pull request's preview, and a push deploys nothing.** Most previews are
+  never opened: people opened 2 in a sample of 31 pull requests (2026-12). A slow build is the
+  repo's to speed up.
+
 ## Designer's calls and assumptions
 
-- **The first open deploys a pull request's preview.** In a sample of 31 pull requests, people
-  opened 2 (2026-12), so a deploy on each push would mostly build previews that nobody sees.
 - **The service doesn't count how many previews run.** The machine host knows how much room it has,
   and a second count here would drift from it.
 - **`run` and `logs` are the only tools into a stack.** With them a caller can query any database
