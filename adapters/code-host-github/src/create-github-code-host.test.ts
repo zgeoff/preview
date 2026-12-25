@@ -514,6 +514,111 @@ test.each([
   expect({ refusals, isEmpty: bytes.length === 0 }).toStrictEqual({ refusals: 0, isEmpty: false });
 });
 
+test('it follows the redirect to an archive whose own body never ends, and cancels that body', async () => {
+  const ctx = await setupTest();
+
+  const cancelled = Promise.withResolvers<string>();
+
+  ctx.github.intercept(async (request, answer) => {
+    const own = await answer();
+
+    return request.url.includes('/tarball/')
+      ? new Response(
+          new ReadableStream({
+            cancel: () => {
+              cancelled.resolve('cancelled');
+            },
+          }),
+          { status: own.status, headers: own.headers },
+        )
+      : own;
+  });
+
+  const source = await ctx.codeHost.readSource({ repo: 'acme/greenhouse', commit: ctx.head });
+
+  const bytes = await new Response(source).bytes();
+
+  expect({ isEmpty: bytes.length === 0, body: await cancelled.promise }).toStrictEqual({
+    isEmpty: false,
+    body: 'cancelled',
+  });
+});
+
+test.each([
+  ['the request for its address', 'https://api.github.com/', 429, [['retry-after', '0']]],
+  ['the download', 'https://codeload.github.com/', 429, [['retry-after', '0']]],
+  [
+    'the download with a spent limit',
+    'https://codeload.github.com/',
+    403,
+    [
+      ['x-ratelimit-remaining', '0'],
+      ['x-ratelimit-reset', '0'],
+    ],
+  ],
+] as const)(
+  'it asks once more for an archive when the body of a rate limit never ends on %s',
+  async (_title, origin, status, headers) => {
+    const ctx = await setupTest();
+
+    let refusals = 1;
+
+    ctx.github.intercept((request, answer) => {
+      const isArchive =
+        request.url.startsWith(origin) && /\/(?:tarball|legacy\.tar\.gz)\//u.test(request.url);
+
+      if (isArchive && refusals > 0) {
+        refusals -= 1;
+
+        return new Response(new ReadableStream(), {
+          status,
+          headers: new Headers(headers.map(([name, value]) => [name, value])),
+        });
+      }
+
+      return answer();
+    });
+
+    const reading = ctx.codeHost.readSource({ repo: 'acme/greenhouse', commit: ctx.head });
+
+    await waitFor(() => {
+      expect(ctx.clock.delays).toContain(0);
+    });
+
+    ctx.clock.advance(0);
+
+    const source = await reading;
+
+    const bytes = await new Response(source).bytes();
+
+    expect({ refusals, isEmpty: bytes.length === 0 }).toStrictEqual({
+      refusals: 0,
+      isEmpty: false,
+    });
+  },
+);
+
+test.each([
+  ['the request for its address', 'https://api.github.com/', ''],
+  ['the download', 'https://codeload.github.com/', 'the archive of '],
+])(
+  'it reads a rate limit from the body of a 403 to %s of an archive',
+  async (_title, origin, prefix) => {
+    const ctx = await setupTest();
+
+    ctx.github.intercept((request, answer) => {
+      const isArchive =
+        request.url.startsWith(origin) && /\/(?:tarball|legacy\.tar\.gz)\//u.test(request.url);
+
+      return isArchive ? new Response('a secondary rate limit', { status: 403 }) : answer();
+    });
+
+    await expect(
+      ctx.codeHost.readSource({ repo: 'acme/greenhouse', commit: ctx.head }),
+    ).rejects.toThrow(`GitHub's rate limit refused ${prefix}GET /repos/acme/greenhouse/tarball/`);
+  },
+);
+
 test('it lists a repo once, under the exact entry, however the config spells its owner', async () => {
   const ctx = await setupTest();
   const codeHost = await ctx.createCodeHost([{ name: 'Acme/*' }, { name: 'acme/Greenhouse' }]);

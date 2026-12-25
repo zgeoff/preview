@@ -1,3 +1,4 @@
+import { ignoreRejection } from '@zgeoff/std';
 import type { Clock } from '@zgeoff/std';
 import invariant from 'tiny-invariant';
 import type * as z from 'zod';
@@ -256,7 +257,7 @@ async function readArchive(
         signal,
       });
 
-      const text = await response.text();
+      const text = await readRefusalText(response, dependencies.clock.now());
 
       return { status: response.status, headers: response.headers, text };
     }),
@@ -281,9 +282,7 @@ async function readArchive(
       });
 
       const body = response.status === 200 ? response.body : null;
-
-      // a refusal's text says whether it is a rate limit; the archive's own body stays unread
-      const text = body === null ? await response.text() : '';
+      const text = body === null ? await readRefusalText(response, dependencies.clock.now()) : '';
 
       return { status: response.status, headers: response.headers, text, body };
     }),
@@ -294,4 +293,21 @@ async function readArchive(
   }
 
   return download.body;
+}
+
+// The body of a 403 whose headers name no rate limit, because its text alone can say it is one. Any
+// other body may never end, so it is cancelled unread.
+async function readRefusalText(response: Response, nowMs: number): Promise<string> {
+  const refusal = { status: response.status, headers: response.headers, text: '' };
+  const needsText = response.status === 403 && collectRateLimitWait(refusal, nowMs).kind === 'none';
+
+  if (!needsText) {
+    ignoreRejection(response.body?.cancel(), 'nothing reads the body');
+
+    return '';
+  }
+
+  const text = await response.text();
+
+  return text;
 }
