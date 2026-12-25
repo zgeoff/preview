@@ -51,6 +51,37 @@ test.each([
   expect(parsed).toStrictEqual({ kind: 'invalid', message: expect.stringContaining(message) });
 });
 
+test.each([
+  ['repo', 'acme/greenhouse', 'Acme/Greenhouse'],
+  ['owner', 'acme/*', 'ACME/*'],
+])('it refuses the same %s twice in different letter case', (_label, first, second) => {
+  const text = buildConfigText('/var/lib/stickybeak.db').replace(
+    '- name: acme/greenhouse',
+    `- name: ${first}\n  - name: ${second}`,
+  );
+
+  const parsed = parseServerConfig(text);
+
+  expect(parsed).toStrictEqual({
+    kind: 'invalid',
+    message: `repos: ${first} and ${second} are the same name to GitHub, which ignores letter case. Keep one entry.`,
+  });
+});
+
+test("it allows a repo beside its owner's wildcard in another letter case", () => {
+  const text = buildConfigText('/var/lib/stickybeak.db').replace(
+    '- name: acme/greenhouse',
+    '- name: acme/greenhouse\n  - name: Acme/*',
+  );
+
+  const parsed = parseServerConfig(text);
+
+  expect(parsed).toMatchObject({
+    kind: 'ok',
+    config: { repos: [{ name: 'acme/greenhouse' }, { name: 'Acme/*' }] },
+  });
+});
+
 test('it refuses Docker machines behind a public URL', () => {
   const text = buildConfigText('/var/lib/stickybeak.db')
     .replace(

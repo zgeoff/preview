@@ -125,6 +125,7 @@ function parseYAML(text: string): unknown {
 function collectConfigProblems(config: ServerConfig): string[] {
   return [
     ...collectURLProblems(config),
+    ...collectRepoProblems(config),
     ...collectSecretProblems(config),
     ...collectExpiryProblems(config),
   ];
@@ -155,6 +156,19 @@ function collectURLProblems(config: ServerConfig): string[] {
   }
 
   return problems;
+}
+
+// GitHub ignores case, so two spellings of one name would poll one repo twice.
+function collectRepoProblems(config: ServerConfig): string[] {
+  const groups = Map.groupBy(config.repos, (repo) => repo.name.toLowerCase());
+
+  return [...groups.values()]
+    .filter((repos) => repos.length > 1)
+    .map((repos) => {
+      const names = repos.map((repo) => repo.name).join(' and ');
+
+      return `repos: ${names} are the same name to GitHub, which ignores letter case. Keep one entry.`;
+    });
 }
 
 function collectSecretProblems(config: ServerConfig): string[] {
