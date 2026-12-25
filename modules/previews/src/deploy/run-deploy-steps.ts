@@ -31,13 +31,14 @@ export interface Deploy {
 
 interface Run extends Deploy {
   readonly ctx: PreviewsContext;
+  repo: string;
   step: DeployStep;
   work: DeployWork;
 }
 
 // Runs one attempt of a deploy, from its first step.
 export async function runDeploySteps(ctx: PreviewsContext, deploy: Deploy): Promise<StepsOutcome> {
-  const run: Run = { ...deploy, ctx, step: 'read-compose' };
+  const run: Run = { ...deploy, ctx, repo: '', step: 'read-compose' };
 
   try {
     const outcome = await runSteps(run);
@@ -56,6 +57,8 @@ async function runSteps(run: Run): Promise<StepsOutcome> {
   if (record === null) {
     return { kind: 'stopped' };
   }
+
+  run.repo = record.repo;
 
   await run.ctx.store.clearBuildLog(run.id);
 
@@ -140,22 +143,15 @@ async function runMachineSteps(run: Run, app: ComposeApp): Promise<StepsOutcome>
     return buildFailure(run, 'The machine host did not say whether it made a machine.');
   }
 
-  await writePhase(run, 'building', secrets);
+  await writePhase(run, 'building');
 
   return runSourceStep(run, app, ensured.machine);
 }
 
-async function writePhase(
-  run: Run,
-  phase: DeployWork['phase'],
-  secrets?: readonly string[],
-): Promise<void> {
+async function writePhase(run: Run, phase: DeployWork['phase']): Promise<void> {
   run.work = { ...run.work, phase };
 
-  await run.ctx.store.update(run.id, {
-    work: run.work,
-    ...(secrets === undefined ? {} : { secrets }),
-  });
+  await run.ctx.store.update(run.id, { work: run.work });
 
   run.ctx.changes.notify(run.id);
 }
@@ -268,7 +264,10 @@ async function runBuildStep(run: Run, app: ComposeApp, machine: Machine): Promis
 }
 
 async function runHealthStep(run: Run, app: ComposeApp, machine: Machine): Promise<StepsOutcome> {
-  const record = await writeStep(run, 'health', { isBuilt: true });
+  // only now do the stack's containers run with the config's list
+  const secrets = findRepoConfig(run.ctx.config.repos, run.repo)?.secrets ?? [];
+
+  const record = await writeStep(run, 'health', { isBuilt: true, secrets });
 
   if (record === null) {
     return { kind: 'stopped' };

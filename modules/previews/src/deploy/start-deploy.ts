@@ -1,6 +1,7 @@
 import { match } from 'ts-pattern';
 import type { PreviewsContext } from '../core/create-context.ts';
 import { removeMachine } from '../machine/remove-machine.ts';
+import { sleepStaleMachine } from '../machine/sleep-stale-machine.ts';
 import type { DeployWork, PreviewPatch, WakeOutcome } from '../types.ts';
 import { runDeploySteps } from './run-deploy-steps.ts';
 import type { StepsOutcome } from './run-deploy-steps.ts';
@@ -89,6 +90,10 @@ async function writeOutcome(
 
   if (current !== null && current.end !== null) {
     await removeMachine(ctx, current.machineName);
+  }
+
+  if (current !== null && current.end === null && outcome.kind !== 'ok') {
+    await sleepStaleMachine(ctx, current);
   }
 
   if (patch !== null) {

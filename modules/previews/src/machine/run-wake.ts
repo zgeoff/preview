@@ -8,6 +8,7 @@ import { hasChangedSecrets } from './has-changed-secrets.ts';
 import { removeMachine } from './remove-machine.ts';
 import { runCompose } from './run-compose.ts';
 import { runEnsureWithRoom } from './run-ensure-with-room.ts';
+import { sleepStaleMachine } from './sleep-stale-machine.ts';
 import { waitForHealth } from './wait-for-health.ts';
 
 // Wakes a preview's machine and stack, keeping its volumes. The health check counts only for a
@@ -33,6 +34,10 @@ export async function runWake(
 
   if (!signal.aborted && record.stackCommit !== null) {
     await writeWakeResult(ctx, current, outcome);
+  }
+
+  if (!signal.aborted && outcome !== 'done') {
+    await sleepStaleMachine(ctx, current);
   }
 
   ctx.changes.notify(record.id);

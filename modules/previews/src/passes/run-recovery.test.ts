@@ -203,3 +203,59 @@ test('it removes a machine that never built when its secrets change', async () =
 
   expect(machines).toStrictEqual([]);
 });
+
+test('it keeps the old list and sleeps the machine when a deploy with a removed secret fails', async () => {
+  const ctx = createTestPreviews();
+
+  const seeded = await seedPreview(ctx);
+
+  const restarted = ctx.createRestarted({ repos: [{ name: 'acme/greenhouse' }] });
+
+  ctx.machines.setBehaviour((run) => (run.argv.includes('up') ? { exitCode: 1 } : undefined));
+
+  await restarted.redeploy({ previewID: seeded.id });
+  await restarted.wait(seeded.id);
+
+  const record = await ctx.store.read(seeded.id);
+  const machines = await ctx.machines.list();
+
+  expect({ secrets: record?.secrets, machines }).toMatchObject({
+    secrets: ['mail'],
+    machines: [{ state: 'asleep' }],
+  });
+});
+
+test('it sleeps the machine when a wake with a removed secret fails', async () => {
+  const ctx = createTestPreviews();
+
+  const seeded = await seedPreview(ctx);
+
+  const restarted = ctx.createRestarted({ repos: [{ name: 'acme/greenhouse' }] });
+
+  await restarted.recover();
+
+  ctx.machines.setBehaviour((run) => (run.argv.includes('up') ? { exitCode: 1 } : undefined));
+
+  await restarted.open(seeded.id);
+
+  const machines = await ctx.machines.list();
+
+  expect(machines).toMatchObject([{ state: 'asleep' }]);
+});
+
+test('it says so when the machine of a failed wake with a removed secret will not sleep', async () => {
+  const ctx = createTestPreviews();
+
+  const seeded = await seedPreview(ctx);
+
+  const restarted = ctx.createRestarted({ repos: [{ name: 'acme/greenhouse' }] });
+
+  await restarted.recover();
+
+  ctx.machines.setBehaviour((run) => (run.argv.includes('up') ? { exitCode: 1 } : undefined));
+  ctx.machines.setSleepRefusal(true);
+
+  await restarted.open(seeded.id);
+
+  expect(ctx.log).toContain('could not sleep greenhouse-p00001: the machine is busy');
+});
