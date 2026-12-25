@@ -551,14 +551,14 @@ test('it gives the retry of a long deploy a full wait for a machine', async () =
 
   // the first attempt loses its connection 14 minutes in, and the retry stays at the machine host
   ctx.machines.setBehaviour((run) => {
-    if (!run.argv.includes('up')) {
-      return;
+    const isUp = run.argv.includes('up');
+
+    if (isUp) {
+      ctx.clock.advance(14 * 60_000);
+      ctx.machines.holdNextEnsure();
     }
 
-    ctx.clock.advance(14 * 60_000);
-    ctx.machines.holdNextEnsure();
-
-    return { exitCode: null };
+    return isUp ? { exitCode: null } : undefined;
   });
 
   const created = await seedCreatedPreview(ctx);
