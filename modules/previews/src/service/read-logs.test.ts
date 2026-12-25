@@ -1,0 +1,151 @@
+import { expect, test } from 'bun:test';
+import { waitFor } from '@zgeoff/testing';
+import invariant from 'tiny-invariant';
+import { createTestPreviews } from '../test-utils/create-test-previews.ts';
+import { seedPreview } from '../test-utils/seed-preview.ts';
+import type { PreviewError } from '../types.ts';
+
+test("it reads one service's log with its times", async () => {
+  const ctx = createTestPreviews();
+
+  const seeded = await seedPreview(ctx);
+
+  ctx.machines.setBehaviour((run) =>
+    run.argv.includes('logs')
+      ? { stdout: '2026-01-05T08:59:00.5Z listening\nno time here\n' }
+      : undefined,
+  );
+
+  const logs = await ctx.previews.readLogs({
+    previewID: seeded.id,
+    source: { kind: 'service', service: 'web' },
+    tail: 50,
+  });
+
+  invariant(logs.kind === 'ok');
+
+  const lines = await Array.fromAsync(logs.lines);
+
+  expect({ lines, argv: ctx.machines.runs.at(-1)?.argv.slice(6) }).toStrictEqual({
+    lines: [
+      { at: '2026-01-05T08:59:00.5Z', text: 'listening' },
+      { at: '2026-01-05T09:00:00.000Z', text: 'no time here' },
+    ],
+    argv: ['logs', '--no-color', '--no-log-prefix', '--timestamps', '--tail', '50', 'web'],
+  });
+});
+
+test('it follows the build log until the deploy ends', async () => {
+  const ctx = createTestPreviews();
+
+  const seeded = await seedPreview(ctx);
+
+  ctx.setAppStatus(null);
+
+  ctx.machines.setBehaviour((run) =>
+    run.argv.includes('up') ? { stdout: 'step 1\nstep 2\n' } : undefined,
+  );
+
+  await ctx.previews.redeploy({ previewID: seeded.id });
+
+  await waitFor(() => expect(ctx.machines.runs).toHaveLength(5));
+
+  const logs = await ctx.previews.readLogs({
+    previewID: seeded.id,
+    source: { kind: 'build' },
+    follow: true,
+  });
+
+  invariant(logs.kind === 'ok');
+
+  const lines = Array.fromAsync(logs.lines);
+
+  await ctx.previews.end(seeded.id);
+
+  const read = await lines;
+
+  expect(read.map((line) => line.text)).toStrictEqual(['step 1', 'step 2']);
+});
+
+test('it starts the build log from the last lines asked for', async () => {
+  const ctx = createTestPreviews();
+
+  ctx.machines.setBehaviour((run) =>
+    run.argv.includes('up') ? { stdout: 'one\ntwo\nthree\n' } : undefined,
+  );
+
+  const seeded = await seedPreview(ctx);
+
+  const logs = await ctx.previews.readLogs({
+    previewID: seeded.id,
+    source: { kind: 'build' },
+    tail: 2,
+  });
+
+  invariant(logs.kind === 'ok');
+
+  const lines = await Array.fromAsync(logs.lines);
+
+  expect(lines.map((line) => line.text)).toStrictEqual(['two', 'three']);
+});
+
+test('it ends a followed service log when the preview ends', async () => {
+  const ctx = createTestPreviews();
+
+  const seeded = await seedPreview(ctx);
+
+  ctx.machines.setBehaviour((run) =>
+    run.argv.includes('logs') ? { stdout: 'up\n', hangs: true } : undefined,
+  );
+
+  const logs = await ctx.previews.readLogs({
+    previewID: seeded.id,
+    source: { kind: 'service', service: 'web' },
+    follow: true,
+  });
+
+  invariant(logs.kind === 'ok');
+
+  const lines = Array.fromAsync(logs.lines);
+
+  await waitFor(() => expect(ctx.machines.runs).toHaveLength(3));
+
+  await ctx.previews.end(seeded.id);
+
+  const read = await lines;
+
+  expect(read.map((line) => line.text)).toStrictEqual(['up']);
+});
+
+test.each<[string, string, string, PreviewError]>([
+  ['an unknown preview', 'pv_none00', 'web', { kind: 'preview-not-found' }],
+  [
+    'a service the file lacks',
+    'pv_p00001',
+    'mail',
+    { kind: 'service-not-found', services: ['web', 'db'] },
+  ],
+])('it refuses the log of %s', async (_label, previewID, service, refusal) => {
+  const ctx = createTestPreviews();
+
+  await seedPreview(ctx);
+
+  const logs = await ctx.previews.readLogs({ previewID, source: { kind: 'service', service } });
+
+  expect(logs).toStrictEqual(refusal);
+});
+
+test("it refuses a service's log of an ended preview", async () => {
+  const ctx = createTestPreviews();
+
+  const seeded = await seedPreview(ctx);
+
+  await ctx.previews.end(seeded.id);
+
+  const logs = await ctx.previews.readLogs({
+    previewID: seeded.id,
+    source: { kind: 'service', service: 'web' },
+  });
+
+  expect(logs).toStrictEqual({ kind: 'preview-ended' });
+});

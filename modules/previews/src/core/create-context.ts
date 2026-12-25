@@ -1,0 +1,31 @@
+import { createBackgroundWork } from '@zgeoff/std';
+import type { BackgroundWork } from '@zgeoff/std';
+import type { PreviewsDependencies } from '../types.ts';
+import { createChanges } from './create-changes.ts';
+import type { Changes } from './create-changes.ts';
+import { createOperations } from './create-operations.ts';
+import type { Operations } from './create-operations.ts';
+
+export interface PreviewsContext extends PreviewsDependencies {
+  readonly operations: Operations;
+  readonly changes: Changes;
+  readonly background: BackgroundWork;
+
+  // Whether a head commit has a Compose file, so each one is read once.
+  readonly composeFiles: Map<string, boolean>;
+}
+
+export function createContext(dependencies: PreviewsDependencies): PreviewsContext {
+  return {
+    ...dependencies,
+    operations: createOperations(),
+    changes: createChanges(),
+    composeFiles: new Map(),
+    background: createBackgroundWork({
+      clock: dependencies.clock,
+      onError: (error, label) => {
+        dependencies.log(`${label} failed: ${String(error)}`);
+      },
+    }),
+  };
+}

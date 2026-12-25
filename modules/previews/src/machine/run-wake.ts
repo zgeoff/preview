@@ -1,0 +1,118 @@
+import { wakeLimitMs } from '../constants.ts';
+import type { PreviewsContext } from '../core/create-context.ts';
+import { createDeadline } from '../core/create-deadline.ts';
+import { findRepoConfig } from '../find-repo-config.ts';
+import type { PreviewRecord, WakeOutcome } from '../types.ts';
+import { removeMachine } from './remove-machine.ts';
+import { runCompose } from './run-compose.ts';
+import { runEnsureWithRoom } from './run-ensure-with-room.ts';
+import { waitForHealth } from './wait-for-health.ts';
+
+// Wakes a preview's machine and stack, keeping its volumes. The health check counts only for a
+// stack that a deploy passed.
+export async function runWake(
+  ctx: PreviewsContext,
+  record: PreviewRecord,
+  signal: AbortSignal,
+): Promise<WakeOutcome> {
+  const deadline = createDeadline(ctx.clock, wakeLimitMs, signal);
+
+  const outcome = await runWakeSteps(ctx, record, deadline.signal);
+
+  deadline.cancel();
+
+  const current = await ctx.store.read(record.id);
+
+  if (current?.end !== null) {
+    await removeMachine(ctx, record.machineName);
+
+    return 'failed';
+  }
+
+  if (!signal.aborted && record.stackCommit !== null) {
+    await writeWakeResult(ctx, current, outcome);
+  }
+
+  ctx.changes.notify(record.id);
+
+  return outcome;
+}
+
+async function runWakeSteps(
+  ctx: PreviewsContext,
+  record: PreviewRecord,
+  signal: AbortSignal,
+): Promise<WakeOutcome> {
+  const app = record.app;
+
+  if (app === null) {
+    return 'failed';
+  }
+
+  const deadlineMs = ctx.clock.now() + wakeLimitMs;
+  const secrets = findRepoConfig(ctx.config.repos, record.repo)?.secrets ?? [];
+
+  try {
+    const ensured = await runEnsureWithRoom(ctx, {
+      spec: { name: record.machineName, port: app.port, secrets },
+      signal,
+      deadlineMs,
+    });
+
+    if (ensured.kind !== 'awake') {
+      return ensured.kind === 'no-room' ? 'no-room' : 'failed';
+    }
+
+    const exitCode = await runCompose(ctx.machines, {
+      machineName: record.machineName,
+      args: ['up', '--detach', '--wait'],
+      url: ensured.machine.url,
+      commit: record.stackCommit ?? record.commit,
+      signal,
+    });
+
+    if (exitCode !== 0) {
+      return 'failed';
+    }
+
+    if (record.stackCommit === null) {
+      return 'done';
+    }
+
+    const isHealthy = await waitForHealth(ctx, {
+      url: ensured.machine.url,
+      health: app.health,
+      deadlineMs,
+      signal,
+    });
+
+    return isHealthy ? 'done' : 'failed';
+  } catch (error) {
+    ctx.log(`wake of ${record.id} failed: ${String(error)}`);
+
+    return 'failed';
+  }
+}
+
+async function writeWakeResult(
+  ctx: PreviewsContext,
+  record: PreviewRecord,
+  outcome: WakeOutcome,
+): Promise<void> {
+  if (outcome === 'failed' && record.stackCommit !== null) {
+    await ctx.store.update(record.id, {
+      failure: {
+        commit: record.stackCommit,
+        step: 'wake',
+        message: 'The app was not healthy 60 seconds after the wake.',
+      },
+    });
+  }
+
+  if (outcome === 'done') {
+    await ctx.store.update(record.id, {
+      lastUsedAtMs: ctx.clock.now(),
+      ...(record.failure?.step === 'wake' ? { failure: null } : {}),
+    });
+  }
+}
