@@ -153,3 +153,26 @@ test("it refuses a service's log of an ended preview", async () => {
 
   expect(logs).toStrictEqual({ kind: 'preview-ended' });
 });
+
+test('it lets a preview sleep after a service log that nobody read', async () => {
+  const ctx = createTestPreviews();
+
+  const seeded = await seedPreview(ctx);
+
+  const logs = await ctx.previews.readLogs({
+    previewID: seeded.id,
+    source: { kind: 'service', service: 'web' },
+  });
+
+  invariant(logs.kind === 'ok');
+
+  await logs.lines[Symbol.asyncIterator]().return?.();
+
+  ctx.clock.advance(31 * 60_000);
+
+  await ctx.previews.sleepIdle();
+
+  const read = await ctx.previews.read(seeded.id);
+
+  expect(read).toMatchObject({ preview: { status: 'asleep' } });
+});

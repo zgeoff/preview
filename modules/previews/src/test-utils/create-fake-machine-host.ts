@@ -41,6 +41,9 @@ export interface FakeMachineHost extends MachineHost {
 
   // The next `list` throws.
   readonly failNextList: () => void;
+
+  // The next `list` takes what the host has now, and answers once the returned function is called.
+  readonly holdNextList: () => () => void;
   readonly setSleepRefusal: (isRefusing: boolean) => void;
 
   // What the host does on its own, without being asked.
@@ -72,6 +75,7 @@ export function createFakeMachineHost(options: FakeMachineHostOptions = {}): Fak
   let isRemoveFailing = false;
   let nextEnsure: 'answer' | 'hold' | 'fail' = 'answer';
   let isNextListFailing = false;
+  let heldList: Promise<void> | null = null;
   let isSleepRefused = false;
 
   const toMachine = (name: string, machine: FakeMachine): Machine => ({
@@ -128,6 +132,15 @@ export function createFakeMachineHost(options: FakeMachineHostOptions = {}): Fak
     failNextList: () => {
       isNextListFailing = true;
     },
+    holdNextList: () => {
+      const release = Promise.withResolvers<void>();
+
+      heldList = release.promise;
+
+      return () => {
+        release.resolve();
+      };
+    },
     setSleepRefusal: (isRefusing) => {
       isSleepRefused = isRefusing;
     },
@@ -170,14 +183,21 @@ export function createFakeMachineHost(options: FakeMachineHostOptions = {}): Fak
 
       return { kind: 'awake', machine: toMachine(spec.name, machine) };
     },
-    list: makeAsync(() => {
+    list: async () => {
       if (isNextListFailing) {
         isNextListFailing = false;
         throw new Error('the host did not answer');
       }
 
-      return [...machines].map(([name, machine]) => toMachine(name, machine));
-    }),
+      const listed = [...machines].map(([name, machine]) => toMachine(name, machine));
+      const held = heldList;
+
+      heldList = null;
+
+      await held;
+
+      return listed;
+    },
     sleep: makeAsync((name) => {
       if (isSleepRefused) {
         return { kind: 'refused' as const, reason: 'the machine is busy' };

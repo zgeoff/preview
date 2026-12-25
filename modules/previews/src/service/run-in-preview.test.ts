@@ -154,3 +154,54 @@ test('it puts no preview to sleep in the middle of a command', async () => {
 
   expect(read).toMatchObject({ preview: { status: 'ready' } });
 });
+
+test('it wakes a sleeping preview once for two commands at a time', async () => {
+  const ctx = createTestPreviews();
+
+  const seeded = await seedPreview(ctx);
+  const other = await seedPreview(ctx);
+
+  ctx.machines.setState(seeded.machineName, 'asleep');
+
+  const before = ctx.machines.runs.length;
+  const release = ctx.machines.holdNextList();
+
+  // the first command reads a sleeping machine, and the second overtakes it
+  const commands = [
+    ctx.previews.run({ previewID: seeded.id, service: 'web', argv: ['true'] }),
+    ctx.previews.run({ previewID: seeded.id, service: 'web', argv: ['true'] }),
+  ];
+
+  // a whole command on another preview outlasts all the second one does while the first waits
+  await ctx.previews.run({ previewID: other.id, service: 'web', argv: ['true'] });
+
+  release();
+
+  await Promise.all(commands);
+
+  const wakes = ctx.machines.runs
+    .slice(before)
+    .filter((run) => run.name === seeded.machineName && run.argv.includes('up'));
+
+  expect(wakes).toHaveLength(1);
+});
+
+test('it lets a preview sleep after a command that could not read its machine', async () => {
+  const ctx = createTestPreviews();
+
+  const seeded = await seedPreview(ctx);
+
+  ctx.machines.failNextList();
+
+  await expect(
+    ctx.previews.run({ previewID: seeded.id, service: 'web', argv: ['true'] }),
+  ).toReject();
+
+  ctx.clock.advance(31 * 60_000);
+
+  await ctx.previews.sleepIdle();
+
+  const read = await ctx.previews.read(seeded.id);
+
+  expect(read).toMatchObject({ preview: { status: 'asleep' } });
+});

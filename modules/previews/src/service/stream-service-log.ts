@@ -14,7 +14,7 @@ export interface ServiceLog {
 }
 
 // A followed log ends when the machine sleeps or the preview ends. The preview counts as in use
-// until the stream ends.
+// from the first read until the stream ends.
 export async function* streamServiceLog(
   ctx: PreviewsContext,
   log: ServiceLog,
@@ -32,6 +32,8 @@ export async function* streamServiceLog(
       }
     });
   });
+
+  const release = ctx.operations.addUse(record.id);
 
   try {
     const command = buildComposeCommand({
@@ -71,8 +73,7 @@ export async function* streamServiceLog(
     stop.abort();
 
     unsubscribe();
-
-    log.target.release();
+    release();
 
     await ctx.store.update(record.id, { lastUsedAtMs: ctx.clock.now() });
   }

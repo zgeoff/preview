@@ -1,6 +1,6 @@
 import type { PreviewsContext } from '../core/create-context.ts';
 import { startWake } from '../machine/start-wake.ts';
-import type { Machine, PreviewError, PreviewRecord } from '../types.ts';
+import type { Machine, PreviewError, PreviewRecord, WakeOutcome } from '../types.ts';
 
 export interface ServiceTarget {
   readonly record: PreviewRecord;
@@ -21,7 +21,7 @@ export async function openService(
   service: string,
 ): Promise<OpenedService> {
   const checked = await ctx.operations.withDecision(id, async () => {
-    const decided = await runServiceCheck(ctx, id, service);
+    const decided = await runServiceDecision(ctx, id, service);
 
     return decided;
   });
@@ -30,22 +30,33 @@ export async function openService(
     return checked;
   }
 
-  const readied = await readAwakeTarget(ctx, checked);
+  let isHeld = false;
 
-  if (readied.kind !== 'ok') {
-    checked.release();
+  try {
+    const outcome = await checked.wake?.done;
+
+    if (outcome === 'no-room') {
+      return { kind: 'machine-no-room' };
+    }
+
+    isHeld = true;
+
+    return { kind: 'ok', target: checked.target };
+  } finally {
+    if (!isHeld) {
+      checked.target.release();
+    }
   }
-
-  return readied;
 }
 
 interface Checked {
   readonly kind: 'checked';
-  readonly record: PreviewRecord;
-  readonly release: () => void;
+  readonly target: ServiceTarget;
+  readonly wake: { readonly done: Promise<WakeOutcome> } | undefined;
 }
 
-async function runServiceCheck(
+// Runs as one decision about the preview, so two callers can't both start a wake.
+async function runServiceDecision(
   ctx: PreviewsContext,
   id: string,
   service: string,
@@ -80,44 +91,41 @@ async function runServiceCheck(
 
   await ctx.store.update(id, { lastUsedAtMs: ctx.clock.now() });
 
-  return { kind: 'checked', record, release: ctx.operations.addUse(id) };
-}
+  // a deploy that just saved its outcome may still be on its way out
+  const leaving = ctx.operations.find(id);
 
-async function readAwakeTarget(ctx: PreviewsContext, checked: Checked): Promise<OpenedService> {
-  const record = checked.record;
-  const running = ctx.operations.find(record.id);
+  if (leaving?.kind === 'deploy') {
+    await leaving.done;
+  }
 
-  const machine = await readMachine(ctx, record.machineName);
+  const machines = await ctx.machines.list();
+
+  const machine = machines.find((candidate) => candidate.name === record.machineName);
 
   if (machine === undefined) {
     return { kind: 'not-running' };
   }
 
-  if (machine.state === 'asleep' || running?.kind === 'wake') {
-    const wake = running?.kind === 'wake' ? running : startWake(ctx, record);
-
-    const outcome = await wake.done;
-
-    if (outcome === 'no-room') {
-      return { kind: 'machine-no-room' };
-    }
-  }
+  const release = ctx.operations.addUse(id);
 
   return {
-    kind: 'ok',
-    target: {
-      record,
-      machine,
-      commit: record.composeCommit ?? record.commit,
-      release: () => {
-        checked.release();
-      },
-    },
+    kind: 'checked',
+    target: { record, machine, commit: record.composeCommit ?? record.commit, release },
+    wake: startNeededWake(ctx, record, machine),
   };
 }
 
-async function readMachine(ctx: PreviewsContext, name: string): Promise<Machine | undefined> {
-  const machines = await ctx.machines.list();
+// The wake to await: the one that runs, or a new one for a sleeping machine.
+function startNeededWake(
+  ctx: PreviewsContext,
+  record: PreviewRecord,
+  machine: Machine,
+): { readonly done: Promise<WakeOutcome> } | undefined {
+  const running = ctx.operations.find(record.id);
 
-  return machines.find((machine) => machine.name === name);
+  if (running?.kind === 'wake') {
+    return running;
+  }
+
+  return machine.state === 'asleep' ? startWake(ctx, record) : undefined;
 }

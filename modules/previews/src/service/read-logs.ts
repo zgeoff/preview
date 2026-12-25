@@ -30,6 +30,9 @@ export async function readLogs(
     return opened;
   }
 
+  // the stream holds the preview awake only while it is read, so one that nobody starts holds nothing
+  opened.target.release();
+
   return {
     kind: 'ok',
     lines: streamServiceLog(ctx, {
