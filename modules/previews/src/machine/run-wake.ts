@@ -32,12 +32,13 @@ export async function runWake(
     return 'failed';
   }
 
-  if (!signal.aborted && record.stackCommit !== null) {
-    await writeWakeResult(ctx, current, outcome);
-  }
-
+  // before the write, so a store that rejects it leaves no machine awake with a removed secret
   if (!signal.aborted && outcome !== 'done') {
     await sleepStaleMachine(ctx, current);
+  }
+
+  if (!signal.aborted && record.stackCommit !== null) {
+    await writeWakeResult(ctx, current, outcome);
   }
 
   ctx.changes.notify(record.id);

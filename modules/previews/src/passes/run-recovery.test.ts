@@ -1,4 +1,5 @@
 import { expect, test } from 'bun:test';
+import { toSettledResult } from '@zgeoff/std';
 import { waitFor } from '@zgeoff/testing';
 import { runClockUntil } from '@zgeoff/testing/clock';
 import { createTestPreviews } from '../test-utils/create-test-previews.ts';
@@ -284,6 +285,64 @@ test('it sleeps the machine of a failed deploy with a removed secret though the 
   await waitFor(() => {
     expect(ctx.log).toContainEqual(expect.stringMatching(/^deploy pv_p00001 failed/u));
   });
+
+  const machines = await ctx.machines.list();
+
+  expect(machines).toMatchObject([{ state: 'asleep' }]);
+});
+
+test('it sleeps the machine of a failed wake with a removed secret though the store rejects the failure', async () => {
+  const ctx = createTestPreviews();
+
+  const seeded = await seedPreview(ctx);
+
+  const restarted = ctx.createRestarted({ repos: [{ name: 'acme/greenhouse' }] });
+
+  await restarted.recover();
+
+  ctx.machines.setBehaviour((run) => {
+    const isUp = run.argv.includes('up');
+
+    if (isUp) {
+      ctx.store.failUpdates();
+    }
+
+    return isUp ? { exitCode: 1 } : undefined;
+  });
+
+  await toSettledResult(restarted.open(seeded.id));
+
+  const machines = await ctx.machines.list();
+
+  expect(machines).toMatchObject([{ state: 'asleep' }]);
+});
+
+test('it sleeps the machine on a later pass when a failed wake could neither sleep it nor save the failure', async () => {
+  const ctx = createTestPreviews();
+
+  const seeded = await seedPreview(ctx);
+
+  const restarted = ctx.createRestarted({ repos: [{ name: 'acme/greenhouse' }] });
+
+  await restarted.recover();
+
+  ctx.machines.setSleepRefusal(true);
+
+  ctx.machines.setBehaviour((run) => {
+    const isUp = run.argv.includes('up');
+
+    if (isUp) {
+      ctx.store.failUpdates();
+    }
+
+    return isUp ? { exitCode: 1 } : undefined;
+  });
+
+  await toSettledResult(restarted.open(seeded.id));
+
+  ctx.machines.setSleepRefusal(false);
+
+  await restarted.applyChangedSecrets();
 
   const machines = await ctx.machines.list();
 
