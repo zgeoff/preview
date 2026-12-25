@@ -99,6 +99,8 @@ when a new preview takes its place.
   which can read only metadata. The service keeps tokens in memory until they expire, and sends none
   to a machine.
 - The App needs read access to contents, and write access to pull requests.
+- Tests run the adapter against `createFakeGitHub` in `@zgeoff/testing`, with the repo seeded as
+  private, so a request sent without a token fails.
 
 ## Designer's calls and assumptions
 

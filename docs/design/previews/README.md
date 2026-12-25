@@ -44,6 +44,7 @@ A machine is an isolated Linux computer with its own Docker daemon. A deployment
 - **A preview with no pull request expires.** It has a default, the caller can override it, and the
   config caps it.
 - **The project is called stickybeak.**
+- **The build uses the shared `@zgeoff/*` packages wherever one fits.**
 
 ## Designer's calls and assumptions
 
@@ -57,6 +58,21 @@ A machine is an isolated Linux computer with its own Docker daemon. A deployment
   `modules/previews`, `adapters/machine-host-impz`, `adapters/machine-host-docker`,
   `adapters/code-host-github` and `adapters/preview-store-sqlite`. The `previews` module owns every
   port.
+
+- **A gap in a shared package is fixed in that package when other projects would use the fix too.**
+  The fake GitHub gains source archives and tags, which any client that downloads a repo needs. Code
+  that only previews need stays in this repo.
+
+## Shared packages
+
+| Package | What the build uses it for |
+| --- | --- |
+| `@zgeoff/orpc-cli` | the CLI's commands, and the snapshot that shows a change to them |
+| `@zgeoff/kysely-bun-sqlite` | the preview store |
+| `@zgeoff/std` | the clock, `waitUntil` for every wait, and `createBackgroundWork` for deploys |
+| `@zgeoff/release-manifest` | checking `release.json` before a release uploads it |
+| `@zgeoff/testing` | the fake GitHub, the test clock, and starting the real server in a test |
+| `@zgeoff/rig` | the unit tests, and a `docker` lane for the Docker adapter |
 
 ## Out of scope
 

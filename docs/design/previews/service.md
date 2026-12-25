@@ -34,7 +34,9 @@ stickybeak run pv_k3f9x2 db -- psql -U app -c 'select count(*) from plants'
 ```
 
 ```ts
-// libs/contract, as oRPC procedures. The CLI's commands are generated from them.
+// libs/contract, as oRPC procedures. `@zgeoff/orpc-cli` generates a command from each, such as
+// `stickybeak create`. `wait` and `logs` are written by hand: one calls again until the preview
+// settles, and the other streams.
 interface PreviewsAPI {
   // Makes a preview and starts its first deploy.
   create(input: CreatePreview): Promise<Preview>;
@@ -220,6 +222,9 @@ End:
 
 Release:
 
+- The repo commits a snapshot of the API contract and one of the CLI, and CI fails when either is
+  stale.
+- Each release attaches a `release.json` that passes the `@zgeoff/release-manifest` schema.
 - The API speaks oRPC's own protocol under `/rpc`, on the same listener as the links.
 - Each release publishes a container image of the server, the machine image for impz, and the server
   and the CLI as npm packages. An operator who uses Docker machines runs the server from npm, on the
