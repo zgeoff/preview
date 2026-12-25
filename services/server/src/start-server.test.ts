@@ -1,4 +1,5 @@
 import { expect, onTestFinished, test } from 'bun:test';
+import { cp } from 'node:fs/promises';
 import { join } from 'node:path';
 import { createFakeCodeHost, createFakeMachineHost } from '@stickybeak/previews/test-utils';
 import { waitFor } from '@zgeoff/testing';
@@ -13,13 +14,18 @@ import { startTestServer } from './test-utils/start-test-server.ts';
 
 function setupTest() {
   const directory = createTempDir('start-server');
+  const app = Bun.serve({ port: 0, hostname: '127.0.0.1', fetch: () => new Response('the app') });
+
+  onTestFinished(() => app.stop(true));
+
   const parsed = parseServerConfig(buildConfigText(join(directory.path, 'stickybeak.db')));
 
   invariant(parsed.kind === 'ok');
 
   return {
     config: parsed.config,
-    machines: createFakeMachineHost(),
+    directory: directory.path,
+    machines: createFakeMachineHost({ buildURL: () => app.url.origin }),
     codeHost: createFakeCodeHost(),
     clock: createFakeClock({ startMs: 0 }),
     log: () => {},
@@ -120,4 +126,118 @@ test('it runs a deploy again after a restart on the same database', async () => 
   const listed = await second.server.previews.list();
 
   expect(listed).toMatchObject([{ commit }]);
+});
+
+test('it runs a deploy once more, from its first step, after the server is killed during the build', async () => {
+  const ctx = setupTest();
+
+  const commit = ctx.codeHost.addCommit({
+    repo: 'acme/greenhouse',
+    ref: 'main',
+    files: { 'preview/compose.yaml': 'services:\n  web: {}\n' },
+  });
+
+  ctx.machines.setBehaviourOnce('up', { hangs: true });
+
+  const first = await startServer(ctx);
+
+  invariant(first.kind === 'started');
+  onTestFinished(() => first.server.stop());
+
+  const created = await first.server.previews.create({ repo: 'acme/greenhouse', ref: 'main' });
+
+  invariant(created.kind === 'ok');
+
+  await waitFor(() => {
+    expect(ctx.machines.runs.at(-1)?.argv).toContain('up');
+  });
+
+  // a killed process leaves the database and its write-ahead log as they are on disk
+  const copy = createTempDir('killed-server');
+
+  await cp(ctx.directory, copy.path, { recursive: true });
+
+  const before = { reads: ctx.codeHost.filesRead.length, ensures: ctx.machines.specs.length };
+
+  const second = await startServer({
+    ...ctx,
+    config: { ...ctx.config, databasePath: join(copy.path, 'stickybeak.db') },
+  });
+
+  invariant(second.kind === 'started');
+  onTestFinished(() => second.server.stop());
+
+  const waited = await second.server.previews.wait(created.preview.previewID);
+
+  expect({
+    waited,
+    reads: ctx.codeHost.filesRead.length - before.reads,
+    ensures: ctx.machines.specs.length - before.ensures,
+  }).toMatchObject({
+    waited: { preview: { status: 'ready', deployedCommit: commit } },
+    reads: 1,
+    ensures: 1,
+  });
+});
+
+test('it fails a deploy when the server is killed again while the deploy runs once more', async () => {
+  const ctx = setupTest();
+
+  ctx.codeHost.addCommit({
+    repo: 'acme/greenhouse',
+    ref: 'main',
+    files: { 'preview/compose.yaml': 'services:\n  web: {}\n' },
+  });
+
+  ctx.machines.setBehaviour((run) => (run.argv.includes('up') ? { hangs: true } : undefined));
+
+  const first = await startServer(ctx);
+
+  invariant(first.kind === 'started');
+  onTestFinished(() => first.server.stop());
+
+  const created = await first.server.previews.create({ repo: 'acme/greenhouse', ref: 'main' });
+
+  invariant(created.kind === 'ok');
+
+  await waitFor(() => {
+    expect(ctx.machines.runs.filter((run) => run.argv.includes('up'))).toHaveLength(1);
+  });
+
+  const firstCopy = createTempDir('killed-server');
+
+  await cp(ctx.directory, firstCopy.path, { recursive: true });
+
+  const second = await startServer({
+    ...ctx,
+    config: { ...ctx.config, databasePath: join(firstCopy.path, 'stickybeak.db') },
+  });
+
+  invariant(second.kind === 'started');
+  onTestFinished(() => second.server.stop());
+
+  await waitFor(() => {
+    expect(ctx.machines.runs.filter((run) => run.argv.includes('up'))).toHaveLength(2);
+  });
+
+  const secondCopy = createTempDir('killed-server');
+
+  await cp(firstCopy.path, secondCopy.path, { recursive: true });
+
+  const third = await startServer({
+    ...ctx,
+    config: { ...ctx.config, databasePath: join(secondCopy.path, 'stickybeak.db') },
+  });
+
+  invariant(third.kind === 'started');
+  onTestFinished(() => third.server.stop());
+
+  const read = await third.server.previews.read(created.preview.previewID);
+
+  expect(read).toMatchObject({
+    preview: {
+      status: 'failed',
+      failure: { step: 'build', message: 'The service stopped twice during this deploy.' },
+    },
+  });
 });
