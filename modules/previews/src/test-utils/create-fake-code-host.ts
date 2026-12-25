@@ -26,8 +26,10 @@ export interface FakeCodeHost extends CodeHost {
   readonly setFailing: (isFailing: boolean) => void;
   readonly setCommentFailing: (isFailing: boolean) => void;
 
-  // The next `readFile` never answers, or throws.
-  readonly holdNextRead: () => void;
+  // The next `readFile` answers once the returned function is called.
+  readonly holdNextRead: () => () => void;
+
+  // The next `readFile` throws.
   readonly failNextRead: () => void;
   readonly comments: FakeComment[];
   readonly filesRead: string[];
@@ -44,7 +46,8 @@ export function createFakeCodeHost(): FakeCodeHost {
   let count = 0;
   let isFailing = false;
   let isCommentFailing = false;
-  let nextRead: 'answer' | 'hold' | 'fail' = 'answer';
+  let isNextReadFailing = false;
+  let heldRead: Promise<void> | null = null;
 
   const answer = <T>(value: T): T => {
     if (isFailing) {
@@ -120,25 +123,30 @@ export function createFakeCodeHost(): FakeCodeHost {
         : { kind: 'commit-not-in-ref' as const };
     }),
     holdNextRead: () => {
-      nextRead = 'hold';
+      const release = Promise.withResolvers<void>();
+
+      heldRead = release.promise;
+
+      return () => {
+        release.resolve();
+      };
     },
     failNextRead: () => {
-      nextRead = 'fail';
+      isNextReadFailing = true;
     },
     readFile: async (input) => {
       filesRead.push(`${input.commit} ${input.path}`);
 
-      const planned = nextRead;
-
-      nextRead = 'answer';
-
-      if (planned === 'fail') {
+      if (isNextReadFailing) {
+        isNextReadFailing = false;
         throw new Error('the code host connection dropped');
       }
 
-      if (planned === 'hold') {
-        await new Promise<never>(() => {});
-      }
+      const held = heldRead;
+
+      heldRead = null;
+
+      await held;
 
       return answer(files.get(input.commit)?.[input.path] ?? null);
     },

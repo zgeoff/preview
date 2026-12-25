@@ -497,6 +497,37 @@ test('it fails a deploy whose machine host never answers within the queue limit'
   expect(record).toMatchObject({ work: null, failure: { step: 'start-machine' } });
 });
 
+test('it asks the machine host for nothing once a slow read has used up the queue limit', async () => {
+  const ctx = createTestPreviews();
+
+  const seeded = await seedPreview(ctx);
+
+  const release = ctx.codeHost.holdNextRead();
+
+  await ctx.previews.redeploy({ previewID: seeded.id });
+
+  await waitFor(() => {
+    expect(ctx.codeHost.filesRead).toHaveLength(3);
+  });
+
+  ctx.clock.advance(15 * 60_000);
+
+  release();
+
+  await ctx.previews.wait(seeded.id);
+
+  const record = await ctx.store.read(seeded.id);
+
+  expect({ failure: record?.failure, ensures: ctx.machines.specs.length }).toStrictEqual({
+    failure: {
+      commit: seeded.commit,
+      step: 'start-machine',
+      message: 'The deploy had no machine after 15 minutes in the queue.',
+    },
+    ensures: 1,
+  });
+});
+
 test('it stops while the machine host has not answered', async () => {
   const ctx = createTestPreviews();
 

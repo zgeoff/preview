@@ -131,6 +131,10 @@ async function runMachineSteps(run: Run, app: ComposeApp): Promise<StepsOutcome>
     return buildFailure(run, message);
   }
 
+  if (ensured.kind === 'late') {
+    return buildFailure(run, 'The deploy had no machine after 15 minutes in the queue.');
+  }
+
   if (ensured.kind === 'unknown') {
     return buildFailure(run, 'The machine host did not say whether it made a machine.');
   }

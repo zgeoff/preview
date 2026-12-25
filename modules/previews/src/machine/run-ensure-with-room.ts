@@ -20,6 +20,9 @@ export type EnsureOutcome =
   | { kind: 'awake'; machine: Machine }
   | { kind: 'no-room'; of: 'memory' | 'disk' }
   | { kind: 'unknown' }
+
+  // The deadline had passed before the host was asked.
+  | { kind: 'late' }
   | { kind: 'stopped' };
 
 // Ensures a machine, putting the least recently used idle preview to sleep while the host has no
@@ -31,6 +34,10 @@ export async function runEnsureWithRoom(
   for (;;) {
     if (request.signal.aborted) {
       return { kind: 'stopped' };
+    }
+
+    if (ctx.clock.now() >= request.deadlineMs) {
+      return { kind: 'late' };
     }
 
     const result = await ensureBeforeDeadline(ctx, request);
