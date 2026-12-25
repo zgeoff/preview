@@ -278,6 +278,41 @@ test('it answers unknown when a create outlasts 60 seconds, and waits on for it 
   }).toStrictEqual({ first: { kind: 'unknown' }, second: 'awake', creates: 1, hasWaitedOn: true });
 });
 
+test('it waits on an imp that is still being made when impz no longer lists its create', async () => {
+  const ctx = await setupTest();
+
+  await ctx.machines.ensure(ctx.spec);
+
+  const imp = await ctx.impd.client.imps.get({ name: 'previews/greenhouse-k3f9x2' });
+
+  ctx.impd.fail(
+    'imps/get',
+    { status: 200, body: { json: { ...imp, state: 'creating' } } },
+    { times: 2 },
+  );
+
+  // newer operations have pushed the create out of the list
+  ctx.impd.fail('operations/list', { status: 200, body: { json: [] } });
+
+  const ensuring = ctx.machines.ensure(ctx.spec);
+
+  await waitFor(() => {
+    expect(ctx.clock.delays).toContain(500);
+  });
+
+  ctx.clock.advance(500);
+
+  await waitFor(() => {
+    expect(ctx.clock.delays.filter((delay) => delay === 500)).toHaveLength(2);
+  });
+
+  ctx.clock.advance(500);
+
+  const ensured = await ensuring;
+
+  expect(ensured.kind).toBe('awake');
+});
+
 test('it meets the first create after its answer was lost', async () => {
   const ctx = await setupTest();
 
