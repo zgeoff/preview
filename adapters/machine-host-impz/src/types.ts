@@ -33,8 +33,8 @@ export interface ImpzHostContext {
   readonly options: ImpzMachineHostOptions;
   readonly client: ImpClient;
 
-  // The retry key of each create that got no answer, by the create it belongs to.
-  readonly retryKeys: Map<string, string>;
+  // The retry key of each create that got no answer, by its machine's name.
+  readonly retryKeys: Map<string, { readonly port: number; readonly key: string }>;
 
   // The commands of each machine that may still run, because no stop reached them.
   readonly unstopped: Map<string, Set<string>>;

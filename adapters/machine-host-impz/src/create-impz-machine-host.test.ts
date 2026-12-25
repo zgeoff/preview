@@ -314,6 +314,35 @@ test('it sends the same retry key after a create that got no answer', async () =
   });
 });
 
+test('it makes a replacement for an imp whose create got no answer, once a later call met it', async () => {
+  const ctx = await setupTest();
+
+  ctx.lost.add('/rpc/imps/create');
+
+  await ctx.machines.ensure(ctx.spec);
+  await ctx.machines.ensure(ctx.spec);
+
+  // deleted by someone other than the adapter
+  await ctx.impd.client.imps.remove({ name: 'previews/greenhouse-k3f9x2' });
+
+  const replaced = await ctx.machines.ensure(ctx.spec);
+
+  expect(replaced.kind).toBe('awake');
+});
+
+test('it makes a replacement for an imp that it removed after its create got no answer', async () => {
+  const ctx = await setupTest();
+
+  ctx.lost.add('/rpc/imps/create');
+
+  await ctx.machines.ensure(ctx.spec);
+  await ctx.machines.remove(ctx.spec.name);
+
+  const replaced = await ctx.machines.ensure(ctx.spec);
+
+  expect(replaced.kind).toBe('awake');
+});
+
 test.each([
   ['RAM_BUDGET_EXCEEDED', 503, 'memory'],
   ['DISK_FULL', 507, 'disk'],

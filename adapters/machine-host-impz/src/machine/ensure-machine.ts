@@ -101,6 +101,11 @@ async function readBootedImp(ensure: Ensure, ref: string): Promise<Imp> {
 
   const found = await readImp(ctx.client, ref, ensure.signal);
 
+  // the create landed, and a kept key would replay it after someone deletes this imp
+  if (found !== null) {
+    ctx.retryKeys.delete(ensure.spec.name);
+  }
+
   if (found !== null && found.state !== 'creating') {
     return found;
   }

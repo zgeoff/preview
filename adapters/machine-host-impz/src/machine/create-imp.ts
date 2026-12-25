@@ -11,11 +11,11 @@ export async function createImp(
 ): Promise<void> {
   const options = ctx.options;
 
-  // a create with other input under one key is a conflict, so the port is part of what it names
-  const attempt = `${spec.name}:${spec.port}`;
-  const retryKey = ctx.retryKeys.get(attempt) ?? options.createID();
+  // a create with other input under one key is a conflict, so a kept key serves its own port alone
+  const kept = ctx.retryKeys.get(spec.name);
+  const retryKey = kept?.port === spec.port ? kept.key : options.createID();
 
-  ctx.retryKeys.set(attempt, retryKey);
+  ctx.retryKeys.set(spec.name, { port: spec.port, key: retryKey });
 
   try {
     const operation = await ctx.client.imps.create(
@@ -35,12 +35,12 @@ export async function createImp(
 
     // impz answered, and a later create is a new one: it keeps a key for a day, so a kept one
     // would replay a refusal that room has since cured
-    ctx.retryKeys.delete(attempt);
+    ctx.retryKeys.delete(spec.name);
 
     await waitForOperation(ctx.client, operation.id, { signal });
   } catch (error) {
     if (pickFailure(error).kind !== 'no-answer') {
-      ctx.retryKeys.delete(attempt);
+      ctx.retryKeys.delete(spec.name);
     }
 
     throw error;

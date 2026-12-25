@@ -29,5 +29,7 @@ export async function removeMachine(ctx: ImpzHostContext, name: string): Promise
     throw toImpzError(error, ctx.options.token);
   }
 
+  // a kept key would replay the create of the imp that is now gone
+  ctx.retryKeys.delete(name);
   ctx.unstopped.delete(name);
 }
