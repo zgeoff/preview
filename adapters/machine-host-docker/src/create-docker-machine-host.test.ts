@@ -231,7 +231,12 @@ test('it never moves a machine to another port, though something took its own', 
 
   const waking = ctx.machines.ensure(ctx.spec);
 
-  await expect(waking).rejects.toThrow('port is already allocated');
+  const settled = await toSettledResult(waking);
+
+  expect(settled).toMatchObject({
+    status: 'rejected',
+    reason: { message: expect.stringContaining('port is already allocated') },
+  });
 });
 
 test('it counts a machine that is starting toward maxAwake', async () => {
@@ -501,7 +506,12 @@ test.each(['data', 'source'])(
 
     const ensuring = ctx.machines.ensure(ctx.spec);
 
-    await expect(ensuring).rejects.toThrow(`the volume ${name} belongs to something else`);
+    const settled = await toSettledResult(ensuring);
+
+    expect(settled).toMatchObject({
+      status: 'rejected',
+      reason: { message: expect.stringContaining(`the volume ${name} belongs to something else`) },
+    });
   },
 );
 

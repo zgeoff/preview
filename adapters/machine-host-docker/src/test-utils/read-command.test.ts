@@ -1,5 +1,6 @@
 import { expect, test } from 'bun:test';
 import type { OutputChunk } from '@stickybeak/previews';
+import { toSettledResult } from '@zgeoff/std';
 import { readCommand } from './read-command.ts';
 
 test('it joins each stream and reads the exit code', async () => {
@@ -22,5 +23,10 @@ test('it joins each stream and reads the exit code', async () => {
 test('it throws for a machine that is not there', async () => {
   const reading = readCommand({ kind: 'not-found' });
 
-  await expect(reading).rejects.toThrow('there is no such machine');
+  const settled = await toSettledResult(reading);
+
+  expect(settled).toMatchObject({
+    status: 'rejected',
+    reason: { message: expect.stringContaining('there is no such machine') },
+  });
 });

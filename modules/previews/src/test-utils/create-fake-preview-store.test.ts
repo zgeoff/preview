@@ -1,4 +1,5 @@
 import { expect, test } from 'bun:test';
+import { toSettledResult } from '@zgeoff/std';
 import { createFakePreviewStore } from './create-fake-preview-store.ts';
 import { previewStoreContract } from './preview-store-contract.ts';
 
@@ -13,5 +14,10 @@ test('it throws from each update after its updates start to fail', async () => {
 
   const updating = store.update('pv_p00001', { lastUsedAtMs: 0 });
 
-  await expect(updating).rejects.toThrow('the disk is full');
+  const settled = await toSettledResult(updating);
+
+  expect(settled).toMatchObject({
+    status: 'rejected',
+    reason: { message: expect.stringContaining('the disk is full') },
+  });
 });

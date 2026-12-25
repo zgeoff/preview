@@ -2,7 +2,7 @@ import { expect, onTestFinished, test } from 'bun:test';
 import { join } from 'node:path';
 import type { MachineSpec } from '@stickybeak/previews';
 import { machineHostContract } from '@stickybeak/previews/test-utils';
-import { systemClock } from '@zgeoff/std';
+import { systemClock, toSettledResult } from '@zgeoff/std';
 import { createTempDir } from '@zgeoff/testing/fs';
 import invariant from 'tiny-invariant';
 import { readFreePort } from './cli/read-free-port.ts';
@@ -336,7 +336,12 @@ test('it ends a command whose input failed with that error', async () => {
 
   const read = readCommand(running);
 
-  await expect(read).rejects.toThrow('the download broke');
+  const settled = await toSettledResult(read);
+
+  expect(settled).toMatchObject({
+    status: 'rejected',
+    reason: { message: expect.stringContaining('the download broke') },
+  });
 
   const afterRunning = await ctx.machines.run(ctx.spec.name, { argv: ['ls', '/srv'] });
   const after = await readCommand(afterRunning);
@@ -461,5 +466,10 @@ test('it throws when the Docker daemon does not run', async () => {
 
   const listing = ctx.machines.list();
 
-  await expect(listing).rejects.toThrow('docker volume ls failed');
+  const settled = await toSettledResult(listing);
+
+  expect(settled).toMatchObject({
+    status: 'rejected',
+    reason: { message: expect.stringContaining('docker volume ls failed') },
+  });
 });

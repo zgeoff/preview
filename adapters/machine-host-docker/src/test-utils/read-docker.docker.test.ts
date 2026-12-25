@@ -1,4 +1,5 @@
 import { expect, test } from 'bun:test';
+import { toSettledResult } from '@zgeoff/std';
 import { readDocker } from './read-docker.ts';
 
 test('it gives what the command prints', async () => {
@@ -10,5 +11,12 @@ test('it gives what the command prints', async () => {
 test('it throws for a command that fails', async () => {
   const reading = readDocker(['volume', 'inspect', 'stickybeak.no-such-volume']);
 
-  await expect(reading).rejects.toThrow('docker volume inspect stickybeak.no-such-volume exited 1');
+  const settled = await toSettledResult(reading);
+
+  expect(settled).toMatchObject({
+    status: 'rejected',
+    reason: {
+      message: expect.stringContaining('docker volume inspect stickybeak.no-such-volume exited 1'),
+    },
+  });
 });
