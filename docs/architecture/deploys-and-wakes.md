@@ -16,7 +16,7 @@ Two people can open one link at the same moment, while a timer decides to put th
 The server takes decisions about one preview in turn, so two of them never both start work. A deploy
 or a wake goes on after the turn that started it, so a later caller can see it and join it. An open
 during either one starts nothing new. During a deploy, a command, a service log or a redeploy that
-the preview allows is refused as `busy` instead, because the stack it asks for is being replaced.
+the preview allows is refused as `busy`, because the stack it asks for is being replaced.
 
 The store holds the queue: a record's pending work is what makes it `queued` or `building`. The
 deploy itself runs in memory, so code that writes pending work must also start the deploy, or the
