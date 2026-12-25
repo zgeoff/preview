@@ -64,6 +64,20 @@ test('it refuses Docker machines behind a public URL', () => {
   expect(parsed).toStrictEqual({ kind: 'invalid', message: expect.stringContaining('loopback') });
 });
 
+test.each([
+  ['a webhook address with no port', 'webhook: { listen: localhost, secretFile: /s }', 'listen'],
+  ['a poll interval of nothing', 'pollEvery: 0m', 'pollEvery'],
+])('it refuses %s', (_title, line, field) => {
+  const text = buildConfigText('/var/lib/stickybeak.db').replace(
+    'appKeyFile: /run/secrets/app-key',
+    `appKeyFile: /run/secrets/app-key\n  ${line}`,
+  );
+
+  const parsed = parseServerConfig(text);
+
+  expect(parsed).toStrictEqual({ kind: 'invalid', message: expect.stringContaining(field) });
+});
+
 test('it refuses a file that is not YAML', () => {
   const parsed = parseServerConfig('repos: [');
 

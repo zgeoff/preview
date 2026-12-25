@@ -41,6 +41,7 @@ const started = await startServer({
   config: parsed.config,
   machines: createFakeMachineHost({ buildURL: () => app.url.origin }),
   codeHost,
+  fetch,
   clock,
   log: (message) => {
     process.stdout.write(`${message}\n`);

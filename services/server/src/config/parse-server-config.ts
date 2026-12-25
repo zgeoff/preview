@@ -23,13 +23,24 @@ const expirySchema = z.strictObject({
   cap: duration.default('7d'),
 });
 
-const webhookSchema = z.strictObject({ listen: z.string(), secretFile: z.string() });
+const listenAddress = z
+  .string()
+  .regex(
+    /^(?:\[[\da-f:]+\]|[^:[\]]+):\d{1,5}$/u,
+    'Give a host and a port, such as 127.0.0.1:8417.',
+  );
+
+const webhookSchema = z.strictObject({ listen: listenAddress, secretFile: z.string().min(1) });
+
+const pollInterval = duration.refine((text) => parseDuration(text) !== 0, {
+  error: 'Give a time longer than nothing.',
+});
 
 const githubSchema = z.strictObject({
   appClientID: z.string().min(1),
   appKeyFile: z.string().min(1),
   webhook: webhookSchema.optional(),
-  pollEvery: duration.optional(),
+  pollEvery: pollInterval.optional(),
 });
 
 const impzSecret = z.strictObject({ impzSecret: z.string().min(1) });
@@ -61,13 +72,7 @@ const machinesSchema = z.discriminatedUnion('kind', [impzSchema, dockerSchema]);
 const publicURL = z.url({ protocol: /^https?$/u });
 
 const configSchema = z.strictObject({
-  apiListen: z
-    .string()
-    .regex(
-      /^(?:\[[\da-f:]+\]|[^:[\]]+):\d{1,5}$/u,
-      'Give a host and a port, such as 127.0.0.1:8417.',
-    )
-    .default('127.0.0.1:8417'),
+  apiListen: listenAddress.default('127.0.0.1:8417'),
   publicURL,
   databasePath: z.string().min(1),
   tokens: z.array(tokenSchema),
