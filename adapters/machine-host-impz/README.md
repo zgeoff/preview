@@ -17,4 +17,4 @@ const machines = createImpzMachineHost({
 });
 ```
 
-[Machines](../../docs/design/previews/machines.md) says what a machine host does.
+Read [Machines](../../docs/design/previews/machines.md) for what a machine host does.

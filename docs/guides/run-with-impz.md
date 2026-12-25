@@ -43,7 +43,7 @@ machine.
 
 ## Build the machine image
 
-Build the image on the impz host, which gives each preview's machine Docker and Docker Compose:
+Build the image on the impz host. The image gives each preview's machine Docker and Docker Compose:
 
 ```sh
 impz images build images/machine --name stickybeak-machine
@@ -74,7 +74,7 @@ when you have none:
 ```
 
 The project holds every preview's machine, and stickybeak deletes each machine in it that it doesn't
-know. Give it to one server and nothing else.
+know. Give the project to one server and nothing else.
 
 ## Write the config
 
@@ -83,7 +83,7 @@ Save this as `stickybeak.yaml`, outside any repo, and replace each placeholder:
 ```yaml
 apiListen: 127.0.0.1:8417
 
-# the origin that starts every link. Use https for any host but loopback
+# this server's address, which starts each preview's linkURL. Use https unless it is loopback
 publicURL: http://127.0.0.1:8417
 
 # a full path: the server does not expand ~
@@ -114,8 +114,8 @@ machines:
       impzSecret: preview-mail
 ```
 
-A service in the repo's Compose file that uses a secret must also pass the proxy and its certificate
-into its container, as [Repo setup](../design/previews/repo.md) shows.
+In the repo's Compose file, also pass the proxy and its certificate into the container of each
+service that uses a secret, as [Repo setup](../design/previews/repo.md) shows.
 
 ## Start the server
 
