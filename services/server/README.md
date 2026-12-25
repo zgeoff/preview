@@ -7,5 +7,5 @@ It reads one YAML file, which `--config` names:
 bun services/server/src/main.ts --config stickybeak.yaml
 ```
 
-This version includes no adapter for a machine host or for GitHub, so it refuses to start and says
+The server includes no adapter for a machine host or for GitHub, so it refuses to start and says
 why.

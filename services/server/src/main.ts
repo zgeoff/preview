@@ -50,14 +50,20 @@ async function runServer(configPath: string | null): Promise<void> {
 
   process.stdout.write(`listening on ${started.server.url}\n`);
 
-  const handleSignal = async () => {
-    await started.server.stop();
+  const signalled = Promise.withResolvers<null>();
 
-    process.exit(0);
+  const handleSignal = () => {
+    signalled.resolve(null);
   };
 
   process.once('SIGINT', handleSignal);
   process.once('SIGTERM', handleSignal);
+
+  await signalled.promise;
+
+  await started.server.stop();
+
+  process.exit(0);
 }
 
 function writeRefusal(message: string): void {

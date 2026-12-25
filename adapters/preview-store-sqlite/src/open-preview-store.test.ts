@@ -53,6 +53,21 @@ test('it refuses a second open of a database in use', async () => {
   expect(second).toStrictEqual({ kind: 'locked' });
 });
 
+test('it holds the database after the caller drops its handle', async () => {
+  const ctx = setupTest();
+
+  await openPreviewStore(ctx.path);
+
+  // without a reference of its own, this collection closes the database and frees the lock
+  await Promise.resolve();
+
+  Bun.gc(true);
+
+  const second = await openPreviewStore(ctx.path);
+
+  expect(second).toStrictEqual({ kind: 'locked' });
+});
+
 test('it refuses an open from a second process', async () => {
   const ctx = setupTest();
 

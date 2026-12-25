@@ -1,4 +1,5 @@
 import { expect, test } from 'bun:test';
+import { previewSchema } from '@stickybeak/contract';
 import { resolveProgram } from '@zgeoff/rig/e2e';
 import { waitFor } from '@zgeoff/testing';
 import { createTempDir } from '@zgeoff/testing/fs';
@@ -23,8 +24,9 @@ async function setupTest() {
 
     const output = result.stdout.trim().split('\n').at(-1) ?? '';
     const text = output === '' ? result.stderr : output;
+    const json: unknown = JSON.parse(text);
 
-    return { ...result, json: JSON.parse(text) };
+    return { ...result, json };
   };
 
   return { server, runCLI };
@@ -34,7 +36,7 @@ test('it takes a preview from create through sleep and redeploy to its end', asy
   const ctx = await setupTest();
   const created = await ctx.runCLI('create', 'acme/greenhouse', '--ref', 'main');
 
-  const previewID = String(created.json.previewID);
+  const previewID = previewSchema.parse(created.json).previewID;
 
   const ready = await ctx.runCLI('wait', previewID);
 
@@ -79,7 +81,9 @@ test('it takes a preview from create through sleep and redeploy to its end', asy
   const ended = await ctx.runCLI('end', previewID);
   const afterEnd = await ctx.runCLI('run', previewID, 'web', '--', 'true');
 
-  expect({ status: ended.json.status, exitCode: afterEnd.exitCode }).toStrictEqual({
+  const endedStatus = previewSchema.parse(ended.json).status;
+
+  expect({ status: endedStatus, exitCode: afterEnd.exitCode }).toStrictEqual({
     status: 'ended',
     exitCode: 1,
   });

@@ -4,6 +4,15 @@
   "env": { "node": true, "es2024": true },
   "ignorePatterns": [".agents/**", ".claude/**", ".worktrees/**"],
   "rules": {
+    "zgeoff/file-named-for-export": [
+      "error",
+      {
+        "loaderFiles": [
+          // migrations run in the order of the number in each file name, so it can't match the export
+          { "files": ["adapters/preview-store-sqlite/src/migrations/*.ts"] }
+        ]
+      }
+    ],
     "zgeoff/import-zones": [
       "error",
       {

@@ -7,7 +7,7 @@ import { isRecord } from '@zgeoff/std';
 import { Kysely } from 'kysely';
 import { Migrator } from 'kysely/migration';
 import { createPreviewStore } from './create-preview-store.ts';
-import { previewsMigration } from './migrations/previews-migration.ts';
+import { previewsMigration } from './migrations/0001-previews-migration.ts';
 import type { StoreSchema } from './types.ts';
 
 export type OpenedPreviewStore =
@@ -16,6 +16,9 @@ export type OpenedPreviewStore =
 
 // Opens the database, takes it for this process until `close` or exit, and migrates it forward.
 // A second process gets `locked`.
+// Garbage collection closes an unreferenced database and drops its lock, so each one is held here.
+const heldDatabases = new Set<Database>();
+
 export async function openPreviewStore(path: string): Promise<OpenedPreviewStore> {
   mkdirSync(dirname(path), { recursive: true });
 
@@ -27,12 +30,15 @@ export async function openPreviewStore(path: string): Promise<OpenedPreviewStore
     return { kind: 'locked' };
   }
 
+  heldDatabases.add(sqlite);
+
   const db = new Kysely<StoreSchema>({ dialect: buildSQLiteDialect(sqlite) });
 
   const close = async () => {
     await db.destroy();
 
     sqlite.close();
+    heldDatabases.delete(sqlite);
   };
 
   const migrator = new Migrator({

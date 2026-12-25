@@ -8,9 +8,9 @@
 
 **stickybeak** is a self-hosted service for throwaway previews of pushed commits.
 
-It can't deploy a real preview yet. The preview rules, the API, the links and the `stickybeak`
-command are built and tested against in-memory stand-ins. The adapters for a machine host and for
-GitHub are not built, so the server refuses to start and says why.
+You can't deploy a real preview with it: the repo has no adapter for a machine host or for GitHub,
+so the server refuses to start and says why. The tests run the preview rules, the API, the links and
+the `stickybeak` command against in-memory stand-ins.
 
 ## Quick start
 
