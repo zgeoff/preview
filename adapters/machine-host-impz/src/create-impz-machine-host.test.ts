@@ -36,6 +36,9 @@ async function setupTest(options: Partial<ImpzMachineHostOptions> = {}) {
 
   let ids = 0;
 
+  // the next socket hears nothing from impz, such as that its command started
+  const mute = { next: false };
+
   const machines = createImpzMachineHost({
     createID: () => {
       ids += 1;
@@ -50,6 +53,14 @@ async function setupTest(options: Partial<ImpzMachineHostOptions> = {}) {
       const socket = new WebSocket(url);
 
       const write = socket.send.bind(socket);
+
+      if (mute.next) {
+        mute.next = false;
+
+        socket.addEventListener('message', (event) => {
+          event.stopImmediatePropagation();
+        });
+      }
 
       socket.send = (data) => {
         if (typeof data === 'string') {
@@ -75,7 +86,7 @@ async function setupTest(options: Partial<ImpzMachineHostOptions> = {}) {
 
   const spec = { name: 'greenhouse-k3f9x2', port: 8080, secrets: [] };
 
-  return { ...impz, machines, clock, spec, sent, lost };
+  return { ...impz, machines, clock, spec, sent, lost, mute };
 }
 
 test.each(machineHostContract)('it %s', async (_name, check) => {
@@ -704,6 +715,98 @@ test('it stops a command in the machine when its connection drops', async () => 
     read: { output: '', exitCode: null },
     stops: 1,
   });
+});
+
+test('it stops a command whose caller leaves before impz says it started', async () => {
+  const ctx = await setupTest();
+
+  await ctx.machines.ensure(ctx.spec);
+
+  const stop = new AbortController();
+
+  ctx.mute.next = true;
+
+  const opening = ctx.machines.run(ctx.spec.name, { argv: ['sleep', '60'], signal: stop.signal });
+
+  await waitFor(() => {
+    expect(ctx.guest.runs).toHaveLength(1);
+  });
+
+  stop.abort();
+
+  const running = await opening;
+  const read = await readRunning(running);
+
+  expect({ read, stops: ctx.guest.countStops() }).toStrictEqual({
+    read: { output: '', exitCode: null },
+    stops: 1,
+  });
+});
+
+test('it stops a command that impz never says it started', async () => {
+  const ctx = await setupTest();
+
+  await ctx.machines.ensure(ctx.spec);
+
+  ctx.mute.next = true;
+
+  const opening = toSettledResult(ctx.machines.run(ctx.spec.name, { argv: ['sleep', '60'] }));
+
+  await waitFor(() => {
+    expect(ctx.guest.runs).toHaveLength(1);
+  });
+
+  ctx.clock.advance(60_000);
+
+  const opened = await opening;
+
+  await waitFor(() => {
+    expect(ctx.guest.countStops()).toBe(1);
+  });
+
+  expect(opened.status).toBe('rejected');
+});
+
+test('it stops a command whose connection drops before impz says it started', async () => {
+  const ctx = await setupTest();
+
+  await ctx.machines.ensure(ctx.spec);
+
+  ctx.mute.next = true;
+
+  const opening = toSettledResult(ctx.machines.run(ctx.spec.name, { argv: ['vanish'] }));
+
+  const opened = await opening;
+
+  await waitFor(() => {
+    expect(ctx.guest.countStops()).toBe(1);
+  });
+
+  expect(opened.status).toBe('rejected');
+});
+
+test('it stops an unstarted command that no stop reached before it runs the next one', async () => {
+  const ctx = await setupTest();
+
+  await ctx.machines.ensure(ctx.spec);
+
+  ctx.guest.failStops(true);
+
+  ctx.mute.next = true;
+
+  const opening = toSettledResult(ctx.machines.run(ctx.spec.name, { argv: ['sleep', '60'] }));
+
+  await waitFor(() => {
+    expect(ctx.guest.runs).toHaveLength(1);
+  });
+
+  ctx.clock.advance(60_000);
+
+  await opening;
+
+  const refused = await toSettledResult(ctx.machines.run(ctx.spec.name, { argv: ['true'] }));
+
+  expect(refused).toMatchObject({ status: 'rejected', reason: { name: 'ImpzError' } });
 });
 
 test('it stops a command that no stop reached before it runs the next one', async () => {

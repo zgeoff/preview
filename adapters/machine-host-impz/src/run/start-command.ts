@@ -3,8 +3,8 @@ import type { MachineCommand, RunningCommand } from '@stickybeak/previews';
 import { ignoreRejection, toSettledResult } from '@zgeoff/std';
 import type { ImpzHostContext } from '../types.ts';
 import { createOutput } from './create-output.ts';
+import { stopCommand } from './stop-command.ts';
 import { writeInput } from './write-input.ts';
-import { writeStop } from './write-stop.ts';
 
 export interface CommandStart {
   readonly ctx: ImpzHostContext;
@@ -96,21 +96,6 @@ export function startCommand(start: CommandStart): RunningCommand {
     }),
     exitCode: readExitCode(),
   };
-}
-
-// Kills the command's processes in the machine, and then closes the connection, which alone sends
-// only a hangup.
-async function stopCommand(start: CommandStart): Promise<void> {
-  const isStopped = await writeStop(start.ctx, start.name, start.runID);
-
-  if (!isStopped) {
-    const unstopped = start.ctx.unstopped.get(start.name) ?? new Set();
-
-    start.ctx.unstopped.set(start.name, unstopped.add(start.runID));
-    start.handle.sendSignal('SIGKILL');
-  }
-
-  start.handle.close();
 }
 
 async function closeInput(handle: CommandStart['handle']): Promise<null> {
