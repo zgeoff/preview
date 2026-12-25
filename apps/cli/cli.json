@@ -1,0 +1,1076 @@
+{
+  "commands": {
+    "create": {
+      "flags": [
+        {
+          "description": "The repo, such as acme/greenhouse.",
+          "field": "repo",
+          "flag": "repo",
+          "fromFile": false,
+          "positional": true,
+          "repeated": false,
+          "required": true,
+          "type": "string"
+        },
+        {
+          "description": "A branch or a tag, resolved once. A branch wins over a tag of the same name.",
+          "field": "ref",
+          "flag": "ref",
+          "fromFile": false,
+          "positional": false,
+          "repeated": false,
+          "required": true,
+          "type": "string"
+        },
+        {
+          "description": "A full SHA in the ref's history, to deploy in place of the ref's newest.",
+          "field": "commit",
+          "flag": "commit",
+          "fromFile": false,
+          "positional": false,
+          "repeated": false,
+          "required": false,
+          "type": "string"
+        },
+        {
+          "description": "How long the preview lives, such as 3d.",
+          "field": "expiresIn",
+          "flag": "expires-in",
+          "fromFile": false,
+          "positional": false,
+          "repeated": false,
+          "required": false,
+          "type": "string"
+        }
+      ],
+      "output": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "additionalProperties": false,
+        "properties": {
+          "commit": {
+            "description": "What the next deploy runs.",
+            "type": "string"
+          },
+          "createdAt": {
+            "type": "string"
+          },
+          "deployedCommit": {
+            "description": "What the newest successful deploy ran.",
+            "type": ["string", "null"]
+          },
+          "expiresAt": {
+            "description": "Null for a pull request's preview.",
+            "type": ["string", "null"]
+          },
+          "failure": {
+            "anyOf": [
+              {
+                "additionalProperties": false,
+                "properties": {
+                  "message": {
+                    "type": "string"
+                  },
+                  "step": {
+                    "enum": [
+                      "read-compose",
+                      "start-machine",
+                      "send-source",
+                      "build",
+                      "health",
+                      "wake"
+                    ],
+                    "type": "string"
+                  }
+                },
+                "required": ["step", "message"],
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Null unless status is 'failed'."
+          },
+          "linkURL": {
+            "type": "string"
+          },
+          "previewID": {
+            "type": "string"
+          },
+          "repo": {
+            "type": "string"
+          },
+          "source": {
+            "oneOf": [
+              {
+                "additionalProperties": false,
+                "properties": {
+                  "kind": {
+                    "const": "pull-request",
+                    "type": "string"
+                  },
+                  "number": {
+                    "maximum": 9007199254740991,
+                    "minimum": -9007199254740991,
+                    "type": "integer"
+                  }
+                },
+                "required": ["kind", "number"],
+                "type": "object"
+              },
+              {
+                "additionalProperties": false,
+                "properties": {
+                  "kind": {
+                    "const": "ref",
+                    "type": "string"
+                  },
+                  "ref": {
+                    "type": "string"
+                  }
+                },
+                "required": ["kind", "ref"],
+                "type": "object"
+              }
+            ]
+          },
+          "status": {
+            "enum": ["waiting", "queued", "building", "ready", "asleep", "failed", "ended"],
+            "type": "string"
+          },
+          "url": {
+            "description": "The app's own origin. Null until a machine exists.",
+            "type": ["string", "null"]
+          }
+        },
+        "required": [
+          "previewID",
+          "repo",
+          "source",
+          "status",
+          "commit",
+          "deployedCommit",
+          "linkURL",
+          "url",
+          "failure",
+          "createdAt",
+          "expiresAt"
+        ],
+        "type": "object"
+      },
+      "path": "previews.create",
+      "usage": "stickybeak create <repo> --ref <string> [--commit <string>] [--expires-in <string>]"
+    },
+    "end": {
+      "flags": [
+        {
+          "description": "The preview, such as pv_k3f9x2.",
+          "field": "previewID",
+          "flag": "preview-i-d",
+          "fromFile": false,
+          "positional": true,
+          "repeated": false,
+          "required": true,
+          "type": "string"
+        }
+      ],
+      "output": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "additionalProperties": false,
+        "properties": {
+          "commit": {
+            "description": "What the next deploy runs.",
+            "type": "string"
+          },
+          "createdAt": {
+            "type": "string"
+          },
+          "deployedCommit": {
+            "description": "What the newest successful deploy ran.",
+            "type": ["string", "null"]
+          },
+          "expiresAt": {
+            "description": "Null for a pull request's preview.",
+            "type": ["string", "null"]
+          },
+          "failure": {
+            "anyOf": [
+              {
+                "additionalProperties": false,
+                "properties": {
+                  "message": {
+                    "type": "string"
+                  },
+                  "step": {
+                    "enum": [
+                      "read-compose",
+                      "start-machine",
+                      "send-source",
+                      "build",
+                      "health",
+                      "wake"
+                    ],
+                    "type": "string"
+                  }
+                },
+                "required": ["step", "message"],
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Null unless status is 'failed'."
+          },
+          "linkURL": {
+            "type": "string"
+          },
+          "previewID": {
+            "type": "string"
+          },
+          "repo": {
+            "type": "string"
+          },
+          "source": {
+            "oneOf": [
+              {
+                "additionalProperties": false,
+                "properties": {
+                  "kind": {
+                    "const": "pull-request",
+                    "type": "string"
+                  },
+                  "number": {
+                    "maximum": 9007199254740991,
+                    "minimum": -9007199254740991,
+                    "type": "integer"
+                  }
+                },
+                "required": ["kind", "number"],
+                "type": "object"
+              },
+              {
+                "additionalProperties": false,
+                "properties": {
+                  "kind": {
+                    "const": "ref",
+                    "type": "string"
+                  },
+                  "ref": {
+                    "type": "string"
+                  }
+                },
+                "required": ["kind", "ref"],
+                "type": "object"
+              }
+            ]
+          },
+          "status": {
+            "enum": ["waiting", "queued", "building", "ready", "asleep", "failed", "ended"],
+            "type": "string"
+          },
+          "url": {
+            "description": "The app's own origin. Null until a machine exists.",
+            "type": ["string", "null"]
+          }
+        },
+        "required": [
+          "previewID",
+          "repo",
+          "source",
+          "status",
+          "commit",
+          "deployedCommit",
+          "linkURL",
+          "url",
+          "failure",
+          "createdAt",
+          "expiresAt"
+        ],
+        "type": "object"
+      },
+      "path": "previews.end",
+      "usage": "stickybeak end <preview-i-d>"
+    },
+    "extend": {
+      "flags": [
+        {
+          "description": "The preview, such as pv_k3f9x2.",
+          "field": "previewID",
+          "flag": "preview-i-d",
+          "fromFile": false,
+          "positional": true,
+          "repeated": false,
+          "required": true,
+          "type": "string"
+        },
+        {
+          "description": "The preview then expires this long from now, such as 3d.",
+          "field": "expiresIn",
+          "flag": "expires-in",
+          "fromFile": false,
+          "positional": false,
+          "repeated": false,
+          "required": true,
+          "type": "string"
+        }
+      ],
+      "output": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "additionalProperties": false,
+        "properties": {
+          "commit": {
+            "description": "What the next deploy runs.",
+            "type": "string"
+          },
+          "createdAt": {
+            "type": "string"
+          },
+          "deployedCommit": {
+            "description": "What the newest successful deploy ran.",
+            "type": ["string", "null"]
+          },
+          "expiresAt": {
+            "description": "Null for a pull request's preview.",
+            "type": ["string", "null"]
+          },
+          "failure": {
+            "anyOf": [
+              {
+                "additionalProperties": false,
+                "properties": {
+                  "message": {
+                    "type": "string"
+                  },
+                  "step": {
+                    "enum": [
+                      "read-compose",
+                      "start-machine",
+                      "send-source",
+                      "build",
+                      "health",
+                      "wake"
+                    ],
+                    "type": "string"
+                  }
+                },
+                "required": ["step", "message"],
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Null unless status is 'failed'."
+          },
+          "linkURL": {
+            "type": "string"
+          },
+          "previewID": {
+            "type": "string"
+          },
+          "repo": {
+            "type": "string"
+          },
+          "source": {
+            "oneOf": [
+              {
+                "additionalProperties": false,
+                "properties": {
+                  "kind": {
+                    "const": "pull-request",
+                    "type": "string"
+                  },
+                  "number": {
+                    "maximum": 9007199254740991,
+                    "minimum": -9007199254740991,
+                    "type": "integer"
+                  }
+                },
+                "required": ["kind", "number"],
+                "type": "object"
+              },
+              {
+                "additionalProperties": false,
+                "properties": {
+                  "kind": {
+                    "const": "ref",
+                    "type": "string"
+                  },
+                  "ref": {
+                    "type": "string"
+                  }
+                },
+                "required": ["kind", "ref"],
+                "type": "object"
+              }
+            ]
+          },
+          "status": {
+            "enum": ["waiting", "queued", "building", "ready", "asleep", "failed", "ended"],
+            "type": "string"
+          },
+          "url": {
+            "description": "The app's own origin. Null until a machine exists.",
+            "type": ["string", "null"]
+          }
+        },
+        "required": [
+          "previewID",
+          "repo",
+          "source",
+          "status",
+          "commit",
+          "deployedCommit",
+          "linkURL",
+          "url",
+          "failure",
+          "createdAt",
+          "expiresAt"
+        ],
+        "type": "object"
+      },
+      "path": "previews.extend",
+      "usage": "stickybeak extend <preview-i-d> --expires-in <string>"
+    },
+    "get": {
+      "flags": [
+        {
+          "description": "The preview, such as pv_k3f9x2.",
+          "field": "previewID",
+          "flag": "preview-i-d",
+          "fromFile": false,
+          "positional": true,
+          "repeated": false,
+          "required": true,
+          "type": "string"
+        }
+      ],
+      "output": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "additionalProperties": false,
+        "properties": {
+          "commit": {
+            "description": "What the next deploy runs.",
+            "type": "string"
+          },
+          "createdAt": {
+            "type": "string"
+          },
+          "deployedCommit": {
+            "description": "What the newest successful deploy ran.",
+            "type": ["string", "null"]
+          },
+          "expiresAt": {
+            "description": "Null for a pull request's preview.",
+            "type": ["string", "null"]
+          },
+          "failure": {
+            "anyOf": [
+              {
+                "additionalProperties": false,
+                "properties": {
+                  "message": {
+                    "type": "string"
+                  },
+                  "step": {
+                    "enum": [
+                      "read-compose",
+                      "start-machine",
+                      "send-source",
+                      "build",
+                      "health",
+                      "wake"
+                    ],
+                    "type": "string"
+                  }
+                },
+                "required": ["step", "message"],
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Null unless status is 'failed'."
+          },
+          "linkURL": {
+            "type": "string"
+          },
+          "previewID": {
+            "type": "string"
+          },
+          "repo": {
+            "type": "string"
+          },
+          "source": {
+            "oneOf": [
+              {
+                "additionalProperties": false,
+                "properties": {
+                  "kind": {
+                    "const": "pull-request",
+                    "type": "string"
+                  },
+                  "number": {
+                    "maximum": 9007199254740991,
+                    "minimum": -9007199254740991,
+                    "type": "integer"
+                  }
+                },
+                "required": ["kind", "number"],
+                "type": "object"
+              },
+              {
+                "additionalProperties": false,
+                "properties": {
+                  "kind": {
+                    "const": "ref",
+                    "type": "string"
+                  },
+                  "ref": {
+                    "type": "string"
+                  }
+                },
+                "required": ["kind", "ref"],
+                "type": "object"
+              }
+            ]
+          },
+          "status": {
+            "enum": ["waiting", "queued", "building", "ready", "asleep", "failed", "ended"],
+            "type": "string"
+          },
+          "url": {
+            "description": "The app's own origin. Null until a machine exists.",
+            "type": ["string", "null"]
+          }
+        },
+        "required": [
+          "previewID",
+          "repo",
+          "source",
+          "status",
+          "commit",
+          "deployedCommit",
+          "linkURL",
+          "url",
+          "failure",
+          "createdAt",
+          "expiresAt"
+        ],
+        "type": "object"
+      },
+      "path": "previews.get",
+      "usage": "stickybeak get <preview-i-d>"
+    },
+    "list": {
+      "flags": [
+        {
+          "description": "The repo, such as acme/greenhouse.",
+          "field": "repo",
+          "flag": "repo",
+          "fromFile": false,
+          "positional": false,
+          "repeated": false,
+          "required": false,
+          "type": "string"
+        },
+        {
+          "field": "pullRequest",
+          "flag": "pull-request",
+          "fromFile": false,
+          "positional": false,
+          "repeated": false,
+          "required": false,
+          "type": "integer"
+        },
+        {
+          "field": "includeEnded",
+          "flag": "include-ended",
+          "fromFile": false,
+          "positional": false,
+          "repeated": false,
+          "required": false,
+          "type": "boolean"
+        }
+      ],
+      "output": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "items": {
+          "additionalProperties": false,
+          "properties": {
+            "commit": {
+              "description": "What the next deploy runs.",
+              "type": "string"
+            },
+            "createdAt": {
+              "type": "string"
+            },
+            "deployedCommit": {
+              "description": "What the newest successful deploy ran.",
+              "type": ["string", "null"]
+            },
+            "expiresAt": {
+              "description": "Null for a pull request's preview.",
+              "type": ["string", "null"]
+            },
+            "failure": {
+              "anyOf": [
+                {
+                  "additionalProperties": false,
+                  "properties": {
+                    "message": {
+                      "type": "string"
+                    },
+                    "step": {
+                      "enum": [
+                        "read-compose",
+                        "start-machine",
+                        "send-source",
+                        "build",
+                        "health",
+                        "wake"
+                      ],
+                      "type": "string"
+                    }
+                  },
+                  "required": ["step", "message"],
+                  "type": "object"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Null unless status is 'failed'."
+            },
+            "linkURL": {
+              "type": "string"
+            },
+            "previewID": {
+              "type": "string"
+            },
+            "repo": {
+              "type": "string"
+            },
+            "source": {
+              "oneOf": [
+                {
+                  "additionalProperties": false,
+                  "properties": {
+                    "kind": {
+                      "const": "pull-request",
+                      "type": "string"
+                    },
+                    "number": {
+                      "maximum": 9007199254740991,
+                      "minimum": -9007199254740991,
+                      "type": "integer"
+                    }
+                  },
+                  "required": ["kind", "number"],
+                  "type": "object"
+                },
+                {
+                  "additionalProperties": false,
+                  "properties": {
+                    "kind": {
+                      "const": "ref",
+                      "type": "string"
+                    },
+                    "ref": {
+                      "type": "string"
+                    }
+                  },
+                  "required": ["kind", "ref"],
+                  "type": "object"
+                }
+              ]
+            },
+            "status": {
+              "enum": ["waiting", "queued", "building", "ready", "asleep", "failed", "ended"],
+              "type": "string"
+            },
+            "url": {
+              "description": "The app's own origin. Null until a machine exists.",
+              "type": ["string", "null"]
+            }
+          },
+          "required": [
+            "previewID",
+            "repo",
+            "source",
+            "status",
+            "commit",
+            "deployedCommit",
+            "linkURL",
+            "url",
+            "failure",
+            "createdAt",
+            "expiresAt"
+          ],
+          "type": "object"
+        },
+        "type": "array"
+      },
+      "path": "previews.list",
+      "usage": "stickybeak list [--repo <string>] [--pull-request <integer>] [--include-ended | --no-include-ended]"
+    },
+    "logs": {
+      "usage": "stickybeak logs <previewID> [--service <string>] [--tail <number>] [--follow]"
+    },
+    "open": {
+      "flags": [
+        {
+          "description": "The preview, such as pv_k3f9x2.",
+          "field": "previewID",
+          "flag": "preview-i-d",
+          "fromFile": false,
+          "positional": true,
+          "repeated": false,
+          "required": true,
+          "type": "string"
+        }
+      ],
+      "output": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "additionalProperties": false,
+        "properties": {
+          "commit": {
+            "description": "What the next deploy runs.",
+            "type": "string"
+          },
+          "createdAt": {
+            "type": "string"
+          },
+          "deployedCommit": {
+            "description": "What the newest successful deploy ran.",
+            "type": ["string", "null"]
+          },
+          "expiresAt": {
+            "description": "Null for a pull request's preview.",
+            "type": ["string", "null"]
+          },
+          "failure": {
+            "anyOf": [
+              {
+                "additionalProperties": false,
+                "properties": {
+                  "message": {
+                    "type": "string"
+                  },
+                  "step": {
+                    "enum": [
+                      "read-compose",
+                      "start-machine",
+                      "send-source",
+                      "build",
+                      "health",
+                      "wake"
+                    ],
+                    "type": "string"
+                  }
+                },
+                "required": ["step", "message"],
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Null unless status is 'failed'."
+          },
+          "linkURL": {
+            "type": "string"
+          },
+          "previewID": {
+            "type": "string"
+          },
+          "repo": {
+            "type": "string"
+          },
+          "source": {
+            "oneOf": [
+              {
+                "additionalProperties": false,
+                "properties": {
+                  "kind": {
+                    "const": "pull-request",
+                    "type": "string"
+                  },
+                  "number": {
+                    "maximum": 9007199254740991,
+                    "minimum": -9007199254740991,
+                    "type": "integer"
+                  }
+                },
+                "required": ["kind", "number"],
+                "type": "object"
+              },
+              {
+                "additionalProperties": false,
+                "properties": {
+                  "kind": {
+                    "const": "ref",
+                    "type": "string"
+                  },
+                  "ref": {
+                    "type": "string"
+                  }
+                },
+                "required": ["kind", "ref"],
+                "type": "object"
+              }
+            ]
+          },
+          "status": {
+            "enum": ["waiting", "queued", "building", "ready", "asleep", "failed", "ended"],
+            "type": "string"
+          },
+          "url": {
+            "description": "The app's own origin. Null until a machine exists.",
+            "type": ["string", "null"]
+          }
+        },
+        "required": [
+          "previewID",
+          "repo",
+          "source",
+          "status",
+          "commit",
+          "deployedCommit",
+          "linkURL",
+          "url",
+          "failure",
+          "createdAt",
+          "expiresAt"
+        ],
+        "type": "object"
+      },
+      "path": "previews.open",
+      "usage": "stickybeak open <preview-i-d>"
+    },
+    "redeploy": {
+      "flags": [
+        {
+          "description": "The preview, such as pv_k3f9x2.",
+          "field": "previewID",
+          "flag": "preview-i-d",
+          "fromFile": false,
+          "positional": true,
+          "repeated": false,
+          "required": true,
+          "type": "string"
+        },
+        {
+          "description": "A branch or a tag, resolved once. A branch wins over a tag of the same name.",
+          "field": "ref",
+          "flag": "ref",
+          "fromFile": false,
+          "positional": false,
+          "repeated": false,
+          "required": false,
+          "type": "string"
+        },
+        {
+          "description": "A full SHA in the ref's history, to deploy in place of the ref's newest.",
+          "field": "commit",
+          "flag": "commit",
+          "fromFile": false,
+          "positional": false,
+          "repeated": false,
+          "required": false,
+          "type": "string"
+        }
+      ],
+      "output": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "additionalProperties": false,
+        "properties": {
+          "commit": {
+            "description": "What the next deploy runs.",
+            "type": "string"
+          },
+          "createdAt": {
+            "type": "string"
+          },
+          "deployedCommit": {
+            "description": "What the newest successful deploy ran.",
+            "type": ["string", "null"]
+          },
+          "expiresAt": {
+            "description": "Null for a pull request's preview.",
+            "type": ["string", "null"]
+          },
+          "failure": {
+            "anyOf": [
+              {
+                "additionalProperties": false,
+                "properties": {
+                  "message": {
+                    "type": "string"
+                  },
+                  "step": {
+                    "enum": [
+                      "read-compose",
+                      "start-machine",
+                      "send-source",
+                      "build",
+                      "health",
+                      "wake"
+                    ],
+                    "type": "string"
+                  }
+                },
+                "required": ["step", "message"],
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Null unless status is 'failed'."
+          },
+          "linkURL": {
+            "type": "string"
+          },
+          "previewID": {
+            "type": "string"
+          },
+          "repo": {
+            "type": "string"
+          },
+          "source": {
+            "oneOf": [
+              {
+                "additionalProperties": false,
+                "properties": {
+                  "kind": {
+                    "const": "pull-request",
+                    "type": "string"
+                  },
+                  "number": {
+                    "maximum": 9007199254740991,
+                    "minimum": -9007199254740991,
+                    "type": "integer"
+                  }
+                },
+                "required": ["kind", "number"],
+                "type": "object"
+              },
+              {
+                "additionalProperties": false,
+                "properties": {
+                  "kind": {
+                    "const": "ref",
+                    "type": "string"
+                  },
+                  "ref": {
+                    "type": "string"
+                  }
+                },
+                "required": ["kind", "ref"],
+                "type": "object"
+              }
+            ]
+          },
+          "status": {
+            "enum": ["waiting", "queued", "building", "ready", "asleep", "failed", "ended"],
+            "type": "string"
+          },
+          "url": {
+            "description": "The app's own origin. Null until a machine exists.",
+            "type": ["string", "null"]
+          }
+        },
+        "required": [
+          "previewID",
+          "repo",
+          "source",
+          "status",
+          "commit",
+          "deployedCommit",
+          "linkURL",
+          "url",
+          "failure",
+          "createdAt",
+          "expiresAt"
+        ],
+        "type": "object"
+      },
+      "path": "previews.redeploy",
+      "usage": "stickybeak redeploy <preview-i-d> [--ref <string>] [--commit <string>]"
+    },
+    "run": {
+      "flags": [
+        {
+          "description": "The preview, such as pv_k3f9x2.",
+          "field": "previewID",
+          "flag": "preview-i-d",
+          "fromFile": false,
+          "positional": true,
+          "repeated": false,
+          "required": true,
+          "type": "string"
+        },
+        {
+          "description": "A service of the Compose file.",
+          "field": "service",
+          "flag": "service",
+          "fromFile": false,
+          "positional": true,
+          "repeated": false,
+          "required": true,
+          "type": "string"
+        },
+        {
+          "description": "The command and its arguments.",
+          "field": "argv",
+          "flag": "argv",
+          "fromFile": false,
+          "positional": true,
+          "repeated": true,
+          "required": true,
+          "type": "string"
+        }
+      ],
+      "output": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "additionalProperties": false,
+        "properties": {
+          "exitCode": {
+            "maximum": 9007199254740991,
+            "minimum": -9007199254740991,
+            "type": "integer"
+          },
+          "isTruncated": {
+            "type": "boolean"
+          },
+          "stderr": {
+            "type": "string"
+          },
+          "stdout": {
+            "type": "string"
+          }
+        },
+        "required": ["exitCode", "stdout", "stderr", "isTruncated"],
+        "type": "object"
+      },
+      "path": "previews.run",
+      "usage": "stickybeak run <preview-i-d> <service> <argv>..."
+    },
+    "wait": {
+      "usage": "stickybeak wait <previewID>"
+    }
+  },
+  "skipped": [
+    {
+      "path": "previews.logs",
+      "reason": "event-iterator"
+    },
+    {
+      "path": "previews.wait",
+      "reason": "hidden"
+    }
+  ]
+}

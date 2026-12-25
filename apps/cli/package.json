@@ -1,0 +1,23 @@
+{
+  "name": "@stickybeak/cli",
+  "version": "0.0.1",
+  "private": true,
+  "description": "The stickybeak command",
+  "license": "MIT",
+  "bin": {
+    "stickybeak": "./src/main.ts"
+  },
+  "type": "module",
+  "scripts": {
+    "typecheck": "tsrs --fast"
+  },
+  "dependencies": {
+    "@orpc/client": "catalog:",
+    "@orpc/contract": "catalog:",
+    "@orpc/mcp": "catalog:",
+    "@stickybeak/contract": "workspace:*",
+    "@zgeoff/orpc-cli": "catalog:",
+    "@zgeoff/std": "catalog:",
+    "gunshi": "catalog:"
+  }
+}

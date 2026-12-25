@@ -1,0 +1,25 @@
+{
+  "name": "@stickybeak/preview-store-sqlite",
+  "version": "0.0.1",
+  "private": true,
+  "description": "The preview store on SQLite",
+  "license": "MIT",
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "scripts": {
+    "typecheck": "tsrs --fast"
+  },
+  "dependencies": {
+    "@stickybeak/previews": "workspace:*",
+    "@zgeoff/kysely-bun-sqlite": "catalog:",
+    "@zgeoff/std": "catalog:",
+    "kysely": "catalog:",
+    "tiny-invariant": "catalog:",
+    "zod": "catalog:"
+  },
+  "devDependencies": {
+    "@zgeoff/testing": "catalog:"
+  }
+}

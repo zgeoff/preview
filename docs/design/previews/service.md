@@ -119,7 +119,7 @@ type PreviewError =
   | { kind: 'expiry-over-cap'; cap: Duration } // create, extend
   | { kind: 'follows-pull-request' } // redeploy with a ref, and extend, on a pull request's preview
   | { kind: 'busy'; status: 'queued' | 'building' } // redeploy, run, and logs of a Compose service
-  | { kind: 'not-running' } // run and logs of a Compose service, when no deploy got past its build
+  | { kind: 'not-running' } // run and logs of a Compose service: no build yet, or their wake failed
   | { kind: 'service-not-found'; services: string[] } // run and logs
   | { kind: 'machine-no-room' } // open, run and logs, when a wake finds no room
   | { kind: 'github-unavailable' } // create, redeploy

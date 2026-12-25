@@ -1,0 +1,2323 @@
+{
+  "info": {
+    "title": "stickybeak",
+    "version": "1"
+  },
+  "openapi": "3.2.0",
+  "components": {
+    "schemas": {
+      "UndefinedError": {
+        "title": "UndefinedError",
+        "type": "object",
+        "properties": {
+          "defined": {
+            "const": false
+          },
+          "code": {
+            "type": "string"
+          },
+          "message": {
+            "type": "string"
+          },
+          "data": {}
+        },
+        "required": ["defined", "code", "message"]
+      },
+      "RepoNotAllowed": {
+        "title": "repo-not-allowed",
+        "type": "object",
+        "properties": {
+          "defined": {
+            "const": true
+          },
+          "code": {
+            "const": "repo-not-allowed"
+          },
+          "message": {
+            "type": "string"
+          },
+          "data": {
+            "type": "object",
+            "properties": {
+              "repo": {
+                "type": "string"
+              }
+            },
+            "required": ["repo"],
+            "additionalProperties": false
+          }
+        },
+        "required": ["defined", "code", "message", "data"]
+      },
+      "RefNotFound": {
+        "title": "ref-not-found",
+        "type": "object",
+        "properties": {
+          "defined": {
+            "const": true
+          },
+          "code": {
+            "const": "ref-not-found"
+          },
+          "message": {
+            "type": "string"
+          },
+          "data": {
+            "type": "object",
+            "properties": {
+              "ref": {
+                "type": "string"
+              }
+            },
+            "required": ["ref"],
+            "additionalProperties": false
+          }
+        },
+        "required": ["defined", "code", "message", "data"]
+      },
+      "CommitNotInRef": {
+        "title": "commit-not-in-ref",
+        "type": "object",
+        "properties": {
+          "defined": {
+            "const": true
+          },
+          "code": {
+            "const": "commit-not-in-ref"
+          },
+          "message": {
+            "type": "string"
+          },
+          "data": {
+            "type": "object",
+            "properties": {
+              "commit": {
+                "type": "string"
+              },
+              "ref": {
+                "type": "string"
+              }
+            },
+            "required": ["commit", "ref"],
+            "additionalProperties": false
+          }
+        },
+        "required": ["defined", "code", "message", "data"]
+      },
+      "ComposeFileMissing": {
+        "title": "compose-file-missing",
+        "type": "object",
+        "properties": {
+          "defined": {
+            "const": true
+          },
+          "code": {
+            "const": "compose-file-missing"
+          },
+          "message": {
+            "type": "string"
+          },
+          "data": {
+            "type": "object",
+            "properties": {
+              "commit": {
+                "type": "string"
+              }
+            },
+            "required": ["commit"],
+            "additionalProperties": false
+          }
+        },
+        "required": ["defined", "code", "message", "data"]
+      },
+      "ExpiryOverCap": {
+        "title": "expiry-over-cap",
+        "type": "object",
+        "properties": {
+          "defined": {
+            "const": true
+          },
+          "code": {
+            "const": "expiry-over-cap"
+          },
+          "message": {
+            "type": "string"
+          },
+          "data": {
+            "type": "object",
+            "properties": {
+              "cap": {
+                "type": "string",
+                "pattern": "^[1-9]\\d{0,5}[mhd]$"
+              }
+            },
+            "required": ["cap"],
+            "additionalProperties": false
+          }
+        },
+        "required": ["defined", "code", "message", "data"]
+      },
+      "GithubUnavailable": {
+        "title": "github-unavailable",
+        "type": "object",
+        "properties": {
+          "defined": {
+            "const": true
+          },
+          "code": {
+            "const": "github-unavailable"
+          },
+          "message": {
+            "type": "string"
+          },
+          "data": {}
+        },
+        "required": ["defined", "code", "message"]
+      },
+      "PreviewNotFound": {
+        "title": "preview-not-found",
+        "type": "object",
+        "properties": {
+          "defined": {
+            "const": true
+          },
+          "code": {
+            "const": "preview-not-found"
+          },
+          "message": {
+            "type": "string"
+          },
+          "data": {}
+        },
+        "required": ["defined", "code", "message"]
+      },
+      "PreviewEnded": {
+        "title": "preview-ended",
+        "type": "object",
+        "properties": {
+          "defined": {
+            "const": true
+          },
+          "code": {
+            "const": "preview-ended"
+          },
+          "message": {
+            "type": "string"
+          },
+          "data": {}
+        },
+        "required": ["defined", "code", "message"]
+      },
+      "MachineNoRoom": {
+        "title": "machine-no-room",
+        "type": "object",
+        "properties": {
+          "defined": {
+            "const": true
+          },
+          "code": {
+            "const": "machine-no-room"
+          },
+          "message": {
+            "type": "string"
+          },
+          "data": {}
+        },
+        "required": ["defined", "code", "message"]
+      },
+      "FollowsPullRequest": {
+        "title": "follows-pull-request",
+        "type": "object",
+        "properties": {
+          "defined": {
+            "const": true
+          },
+          "code": {
+            "const": "follows-pull-request"
+          },
+          "message": {
+            "type": "string"
+          },
+          "data": {}
+        },
+        "required": ["defined", "code", "message"]
+      },
+      "Busy": {
+        "title": "busy",
+        "type": "object",
+        "properties": {
+          "defined": {
+            "const": true
+          },
+          "code": {
+            "const": "busy"
+          },
+          "message": {
+            "type": "string"
+          },
+          "data": {
+            "type": "object",
+            "properties": {
+              "status": {
+                "type": "string",
+                "enum": ["queued", "building"]
+              }
+            },
+            "required": ["status"],
+            "additionalProperties": false
+          }
+        },
+        "required": ["defined", "code", "message", "data"]
+      },
+      "ServiceNotFound": {
+        "title": "service-not-found",
+        "type": "object",
+        "properties": {
+          "defined": {
+            "const": true
+          },
+          "code": {
+            "const": "service-not-found"
+          },
+          "message": {
+            "type": "string"
+          },
+          "data": {
+            "type": "object",
+            "properties": {
+              "services": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              }
+            },
+            "required": ["services"],
+            "additionalProperties": false
+          }
+        },
+        "required": ["defined", "code", "message", "data"]
+      },
+      "NotRunning": {
+        "title": "not-running",
+        "type": "object",
+        "properties": {
+          "defined": {
+            "const": true
+          },
+          "code": {
+            "const": "not-running"
+          },
+          "message": {
+            "type": "string"
+          },
+          "data": {}
+        },
+        "required": ["defined", "code", "message"]
+      },
+      "RunInterrupted": {
+        "title": "run-interrupted",
+        "type": "object",
+        "properties": {
+          "defined": {
+            "const": true
+          },
+          "code": {
+            "const": "run-interrupted"
+          },
+          "message": {
+            "type": "string"
+          },
+          "data": {}
+        },
+        "required": ["defined", "code", "message"]
+      }
+    }
+  },
+  "paths": {
+    "/previews/create": {
+      "post": {
+        "operationId": "previews.create",
+        "description": "Makes a preview of a branch or a tag of an allowed repo and starts its first deploy.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "repo": {
+                    "type": "string",
+                    "pattern": "^[\\w.-]+\\/[\\w.-]+$",
+                    "description": "The repo, such as acme/greenhouse."
+                  },
+                  "ref": {
+                    "type": "string",
+                    "minLength": 1,
+                    "description": "A branch or a tag, resolved once. A branch wins over a tag of the same name."
+                  },
+                  "commit": {
+                    "type": "string",
+                    "pattern": "^[\\da-f]{40}$",
+                    "description": "A full SHA in the ref's history, to deploy in place of the ref's newest."
+                  },
+                  "expiresIn": {
+                    "description": "How long the preview lives, such as 3d.",
+                    "type": "string",
+                    "pattern": "^[1-9]\\d{0,5}[mhd]$"
+                  }
+                },
+                "required": ["repo", "ref"]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "previewID": {
+                      "type": "string"
+                    },
+                    "repo": {
+                      "type": "string"
+                    },
+                    "source": {
+                      "oneOf": [
+                        {
+                          "type": "object",
+                          "properties": {
+                            "kind": {
+                              "type": "string",
+                              "const": "pull-request"
+                            },
+                            "number": {
+                              "type": "integer",
+                              "minimum": -9007199254740991,
+                              "maximum": 9007199254740991
+                            }
+                          },
+                          "required": ["kind", "number"],
+                          "additionalProperties": false
+                        },
+                        {
+                          "type": "object",
+                          "properties": {
+                            "kind": {
+                              "type": "string",
+                              "const": "ref"
+                            },
+                            "ref": {
+                              "type": "string"
+                            }
+                          },
+                          "required": ["kind", "ref"],
+                          "additionalProperties": false
+                        }
+                      ]
+                    },
+                    "status": {
+                      "type": "string",
+                      "enum": [
+                        "waiting",
+                        "queued",
+                        "building",
+                        "ready",
+                        "asleep",
+                        "failed",
+                        "ended"
+                      ]
+                    },
+                    "commit": {
+                      "type": "string",
+                      "description": "What the next deploy runs."
+                    },
+                    "deployedCommit": {
+                      "description": "What the newest successful deploy ran.",
+                      "type": ["string", "null"]
+                    },
+                    "linkURL": {
+                      "type": "string"
+                    },
+                    "url": {
+                      "description": "The app's own origin. Null until a machine exists.",
+                      "type": ["string", "null"]
+                    },
+                    "failure": {
+                      "anyOf": [
+                        {
+                          "type": "object",
+                          "properties": {
+                            "step": {
+                              "type": "string",
+                              "enum": [
+                                "read-compose",
+                                "start-machine",
+                                "send-source",
+                                "build",
+                                "health",
+                                "wake"
+                              ]
+                            },
+                            "message": {
+                              "type": "string"
+                            }
+                          },
+                          "required": ["step", "message"],
+                          "additionalProperties": false
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ],
+                      "description": "Null unless status is 'failed'."
+                    },
+                    "createdAt": {
+                      "type": "string"
+                    },
+                    "expiresAt": {
+                      "description": "Null for a pull request's preview.",
+                      "type": ["string", "null"]
+                    }
+                  },
+                  "required": [
+                    "previewID",
+                    "repo",
+                    "source",
+                    "status",
+                    "commit",
+                    "deployedCommit",
+                    "linkURL",
+                    "url",
+                    "failure",
+                    "createdAt",
+                    "expiresAt"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "The server's config does not allow that repo.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "oneOf": [
+                    {
+                      "$ref": "#/components/schemas/RepoNotAllowed"
+                    },
+                    {
+                      "$ref": "#/components/schemas/UndefinedError"
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "The repo has no branch or tag of that name.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "oneOf": [
+                    {
+                      "$ref": "#/components/schemas/RefNotFound"
+                    },
+                    {
+                      "$ref": "#/components/schemas/UndefinedError"
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "The commit is not in the ref's history., The commit has no preview/compose.yaml., The expiry is longer than the cap.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "oneOf": [
+                    {
+                      "$ref": "#/components/schemas/CommitNotInRef"
+                    },
+                    {
+                      "$ref": "#/components/schemas/ComposeFileMissing"
+                    },
+                    {
+                      "$ref": "#/components/schemas/ExpiryOverCap"
+                    },
+                    {
+                      "$ref": "#/components/schemas/UndefinedError"
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "GitHub did not answer. Try again.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "oneOf": [
+                    {
+                      "$ref": "#/components/schemas/GithubUnavailable"
+                    },
+                    {
+                      "$ref": "#/components/schemas/UndefinedError"
+                    }
+                  ]
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/previews/get": {
+      "post": {
+        "operationId": "previews.get",
+        "description": "Returns one preview.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "previewID": {
+                    "type": "string",
+                    "minLength": 1,
+                    "description": "The preview, such as pv_k3f9x2."
+                  }
+                },
+                "required": ["previewID"]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "previewID": {
+                      "type": "string"
+                    },
+                    "repo": {
+                      "type": "string"
+                    },
+                    "source": {
+                      "oneOf": [
+                        {
+                          "type": "object",
+                          "properties": {
+                            "kind": {
+                              "type": "string",
+                              "const": "pull-request"
+                            },
+                            "number": {
+                              "type": "integer",
+                              "minimum": -9007199254740991,
+                              "maximum": 9007199254740991
+                            }
+                          },
+                          "required": ["kind", "number"],
+                          "additionalProperties": false
+                        },
+                        {
+                          "type": "object",
+                          "properties": {
+                            "kind": {
+                              "type": "string",
+                              "const": "ref"
+                            },
+                            "ref": {
+                              "type": "string"
+                            }
+                          },
+                          "required": ["kind", "ref"],
+                          "additionalProperties": false
+                        }
+                      ]
+                    },
+                    "status": {
+                      "type": "string",
+                      "enum": [
+                        "waiting",
+                        "queued",
+                        "building",
+                        "ready",
+                        "asleep",
+                        "failed",
+                        "ended"
+                      ]
+                    },
+                    "commit": {
+                      "type": "string",
+                      "description": "What the next deploy runs."
+                    },
+                    "deployedCommit": {
+                      "description": "What the newest successful deploy ran.",
+                      "type": ["string", "null"]
+                    },
+                    "linkURL": {
+                      "type": "string"
+                    },
+                    "url": {
+                      "description": "The app's own origin. Null until a machine exists.",
+                      "type": ["string", "null"]
+                    },
+                    "failure": {
+                      "anyOf": [
+                        {
+                          "type": "object",
+                          "properties": {
+                            "step": {
+                              "type": "string",
+                              "enum": [
+                                "read-compose",
+                                "start-machine",
+                                "send-source",
+                                "build",
+                                "health",
+                                "wake"
+                              ]
+                            },
+                            "message": {
+                              "type": "string"
+                            }
+                          },
+                          "required": ["step", "message"],
+                          "additionalProperties": false
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ],
+                      "description": "Null unless status is 'failed'."
+                    },
+                    "createdAt": {
+                      "type": "string"
+                    },
+                    "expiresAt": {
+                      "description": "Null for a pull request's preview.",
+                      "type": ["string", "null"]
+                    }
+                  },
+                  "required": [
+                    "previewID",
+                    "repo",
+                    "source",
+                    "status",
+                    "commit",
+                    "deployedCommit",
+                    "linkURL",
+                    "url",
+                    "failure",
+                    "createdAt",
+                    "expiresAt"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No preview has that ID.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "oneOf": [
+                    {
+                      "$ref": "#/components/schemas/PreviewNotFound"
+                    },
+                    {
+                      "$ref": "#/components/schemas/UndefinedError"
+                    }
+                  ]
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/previews/list": {
+      "post": {
+        "operationId": "previews.list",
+        "description": "Lists previews, newest first. Ended previews are left out unless asked for.",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "default": {},
+                "type": "object",
+                "properties": {
+                  "repo": {
+                    "type": "string",
+                    "pattern": "^[\\w.-]+\\/[\\w.-]+$",
+                    "description": "The repo, such as acme/greenhouse."
+                  },
+                  "pullRequest": {
+                    "type": "integer",
+                    "exclusiveMinimum": 0,
+                    "maximum": 9007199254740991
+                  },
+                  "includeEnded": {
+                    "type": "boolean"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "properties": {
+                      "previewID": {
+                        "type": "string"
+                      },
+                      "repo": {
+                        "type": "string"
+                      },
+                      "source": {
+                        "oneOf": [
+                          {
+                            "type": "object",
+                            "properties": {
+                              "kind": {
+                                "type": "string",
+                                "const": "pull-request"
+                              },
+                              "number": {
+                                "type": "integer",
+                                "minimum": -9007199254740991,
+                                "maximum": 9007199254740991
+                              }
+                            },
+                            "required": ["kind", "number"],
+                            "additionalProperties": false
+                          },
+                          {
+                            "type": "object",
+                            "properties": {
+                              "kind": {
+                                "type": "string",
+                                "const": "ref"
+                              },
+                              "ref": {
+                                "type": "string"
+                              }
+                            },
+                            "required": ["kind", "ref"],
+                            "additionalProperties": false
+                          }
+                        ]
+                      },
+                      "status": {
+                        "type": "string",
+                        "enum": [
+                          "waiting",
+                          "queued",
+                          "building",
+                          "ready",
+                          "asleep",
+                          "failed",
+                          "ended"
+                        ]
+                      },
+                      "commit": {
+                        "type": "string",
+                        "description": "What the next deploy runs."
+                      },
+                      "deployedCommit": {
+                        "description": "What the newest successful deploy ran.",
+                        "type": ["string", "null"]
+                      },
+                      "linkURL": {
+                        "type": "string"
+                      },
+                      "url": {
+                        "description": "The app's own origin. Null until a machine exists.",
+                        "type": ["string", "null"]
+                      },
+                      "failure": {
+                        "anyOf": [
+                          {
+                            "type": "object",
+                            "properties": {
+                              "step": {
+                                "type": "string",
+                                "enum": [
+                                  "read-compose",
+                                  "start-machine",
+                                  "send-source",
+                                  "build",
+                                  "health",
+                                  "wake"
+                                ]
+                              },
+                              "message": {
+                                "type": "string"
+                              }
+                            },
+                            "required": ["step", "message"],
+                            "additionalProperties": false
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ],
+                        "description": "Null unless status is 'failed'."
+                      },
+                      "createdAt": {
+                        "type": "string"
+                      },
+                      "expiresAt": {
+                        "description": "Null for a pull request's preview.",
+                        "type": ["string", "null"]
+                      }
+                    },
+                    "required": [
+                      "previewID",
+                      "repo",
+                      "source",
+                      "status",
+                      "commit",
+                      "deployedCommit",
+                      "linkURL",
+                      "url",
+                      "failure",
+                      "createdAt",
+                      "expiresAt"
+                    ],
+                    "additionalProperties": false
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/previews/open": {
+      "post": {
+        "operationId": "previews.open",
+        "description": "Makes a preview run its commit: deploys it, wakes it, or retries the deploy or wake that failed.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "previewID": {
+                    "type": "string",
+                    "minLength": 1,
+                    "description": "The preview, such as pv_k3f9x2."
+                  }
+                },
+                "required": ["previewID"]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "previewID": {
+                      "type": "string"
+                    },
+                    "repo": {
+                      "type": "string"
+                    },
+                    "source": {
+                      "oneOf": [
+                        {
+                          "type": "object",
+                          "properties": {
+                            "kind": {
+                              "type": "string",
+                              "const": "pull-request"
+                            },
+                            "number": {
+                              "type": "integer",
+                              "minimum": -9007199254740991,
+                              "maximum": 9007199254740991
+                            }
+                          },
+                          "required": ["kind", "number"],
+                          "additionalProperties": false
+                        },
+                        {
+                          "type": "object",
+                          "properties": {
+                            "kind": {
+                              "type": "string",
+                              "const": "ref"
+                            },
+                            "ref": {
+                              "type": "string"
+                            }
+                          },
+                          "required": ["kind", "ref"],
+                          "additionalProperties": false
+                        }
+                      ]
+                    },
+                    "status": {
+                      "type": "string",
+                      "enum": [
+                        "waiting",
+                        "queued",
+                        "building",
+                        "ready",
+                        "asleep",
+                        "failed",
+                        "ended"
+                      ]
+                    },
+                    "commit": {
+                      "type": "string",
+                      "description": "What the next deploy runs."
+                    },
+                    "deployedCommit": {
+                      "description": "What the newest successful deploy ran.",
+                      "type": ["string", "null"]
+                    },
+                    "linkURL": {
+                      "type": "string"
+                    },
+                    "url": {
+                      "description": "The app's own origin. Null until a machine exists.",
+                      "type": ["string", "null"]
+                    },
+                    "failure": {
+                      "anyOf": [
+                        {
+                          "type": "object",
+                          "properties": {
+                            "step": {
+                              "type": "string",
+                              "enum": [
+                                "read-compose",
+                                "start-machine",
+                                "send-source",
+                                "build",
+                                "health",
+                                "wake"
+                              ]
+                            },
+                            "message": {
+                              "type": "string"
+                            }
+                          },
+                          "required": ["step", "message"],
+                          "additionalProperties": false
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ],
+                      "description": "Null unless status is 'failed'."
+                    },
+                    "createdAt": {
+                      "type": "string"
+                    },
+                    "expiresAt": {
+                      "description": "Null for a pull request's preview.",
+                      "type": ["string", "null"]
+                    }
+                  },
+                  "required": [
+                    "previewID",
+                    "repo",
+                    "source",
+                    "status",
+                    "commit",
+                    "deployedCommit",
+                    "linkURL",
+                    "url",
+                    "failure",
+                    "createdAt",
+                    "expiresAt"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No preview has that ID.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "oneOf": [
+                    {
+                      "$ref": "#/components/schemas/PreviewNotFound"
+                    },
+                    {
+                      "$ref": "#/components/schemas/UndefinedError"
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "410": {
+            "description": "The preview has ended.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "oneOf": [
+                    {
+                      "$ref": "#/components/schemas/PreviewEnded"
+                    },
+                    {
+                      "$ref": "#/components/schemas/UndefinedError"
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "The machine host has no room to wake the preview.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "oneOf": [
+                    {
+                      "$ref": "#/components/schemas/MachineNoRoom"
+                    },
+                    {
+                      "$ref": "#/components/schemas/UndefinedError"
+                    }
+                  ]
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/previews/wait": {
+      "post": {
+        "operationId": "previews.wait",
+        "description": "Returns when a preview is neither queued nor building, or after 60 seconds as it is then.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "previewID": {
+                    "type": "string",
+                    "minLength": 1,
+                    "description": "The preview, such as pv_k3f9x2."
+                  }
+                },
+                "required": ["previewID"]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "previewID": {
+                      "type": "string"
+                    },
+                    "repo": {
+                      "type": "string"
+                    },
+                    "source": {
+                      "oneOf": [
+                        {
+                          "type": "object",
+                          "properties": {
+                            "kind": {
+                              "type": "string",
+                              "const": "pull-request"
+                            },
+                            "number": {
+                              "type": "integer",
+                              "minimum": -9007199254740991,
+                              "maximum": 9007199254740991
+                            }
+                          },
+                          "required": ["kind", "number"],
+                          "additionalProperties": false
+                        },
+                        {
+                          "type": "object",
+                          "properties": {
+                            "kind": {
+                              "type": "string",
+                              "const": "ref"
+                            },
+                            "ref": {
+                              "type": "string"
+                            }
+                          },
+                          "required": ["kind", "ref"],
+                          "additionalProperties": false
+                        }
+                      ]
+                    },
+                    "status": {
+                      "type": "string",
+                      "enum": [
+                        "waiting",
+                        "queued",
+                        "building",
+                        "ready",
+                        "asleep",
+                        "failed",
+                        "ended"
+                      ]
+                    },
+                    "commit": {
+                      "type": "string",
+                      "description": "What the next deploy runs."
+                    },
+                    "deployedCommit": {
+                      "description": "What the newest successful deploy ran.",
+                      "type": ["string", "null"]
+                    },
+                    "linkURL": {
+                      "type": "string"
+                    },
+                    "url": {
+                      "description": "The app's own origin. Null until a machine exists.",
+                      "type": ["string", "null"]
+                    },
+                    "failure": {
+                      "anyOf": [
+                        {
+                          "type": "object",
+                          "properties": {
+                            "step": {
+                              "type": "string",
+                              "enum": [
+                                "read-compose",
+                                "start-machine",
+                                "send-source",
+                                "build",
+                                "health",
+                                "wake"
+                              ]
+                            },
+                            "message": {
+                              "type": "string"
+                            }
+                          },
+                          "required": ["step", "message"],
+                          "additionalProperties": false
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ],
+                      "description": "Null unless status is 'failed'."
+                    },
+                    "createdAt": {
+                      "type": "string"
+                    },
+                    "expiresAt": {
+                      "description": "Null for a pull request's preview.",
+                      "type": ["string", "null"]
+                    }
+                  },
+                  "required": [
+                    "previewID",
+                    "repo",
+                    "source",
+                    "status",
+                    "commit",
+                    "deployedCommit",
+                    "linkURL",
+                    "url",
+                    "failure",
+                    "createdAt",
+                    "expiresAt"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No preview has that ID.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "oneOf": [
+                    {
+                      "$ref": "#/components/schemas/PreviewNotFound"
+                    },
+                    {
+                      "$ref": "#/components/schemas/UndefinedError"
+                    }
+                  ]
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/previews/redeploy": {
+      "post": {
+        "operationId": "previews.redeploy",
+        "description": "Deploys again with empty volumes. A ref first moves a preview that has no pull request.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "previewID": {
+                    "type": "string",
+                    "minLength": 1,
+                    "description": "The preview, such as pv_k3f9x2."
+                  },
+                  "ref": {
+                    "type": "string",
+                    "minLength": 1,
+                    "description": "A branch or a tag, resolved once. A branch wins over a tag of the same name."
+                  },
+                  "commit": {
+                    "type": "string",
+                    "pattern": "^[\\da-f]{40}$",
+                    "description": "A full SHA in the ref's history, to deploy in place of the ref's newest."
+                  }
+                },
+                "required": ["previewID"]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "previewID": {
+                      "type": "string"
+                    },
+                    "repo": {
+                      "type": "string"
+                    },
+                    "source": {
+                      "oneOf": [
+                        {
+                          "type": "object",
+                          "properties": {
+                            "kind": {
+                              "type": "string",
+                              "const": "pull-request"
+                            },
+                            "number": {
+                              "type": "integer",
+                              "minimum": -9007199254740991,
+                              "maximum": 9007199254740991
+                            }
+                          },
+                          "required": ["kind", "number"],
+                          "additionalProperties": false
+                        },
+                        {
+                          "type": "object",
+                          "properties": {
+                            "kind": {
+                              "type": "string",
+                              "const": "ref"
+                            },
+                            "ref": {
+                              "type": "string"
+                            }
+                          },
+                          "required": ["kind", "ref"],
+                          "additionalProperties": false
+                        }
+                      ]
+                    },
+                    "status": {
+                      "type": "string",
+                      "enum": [
+                        "waiting",
+                        "queued",
+                        "building",
+                        "ready",
+                        "asleep",
+                        "failed",
+                        "ended"
+                      ]
+                    },
+                    "commit": {
+                      "type": "string",
+                      "description": "What the next deploy runs."
+                    },
+                    "deployedCommit": {
+                      "description": "What the newest successful deploy ran.",
+                      "type": ["string", "null"]
+                    },
+                    "linkURL": {
+                      "type": "string"
+                    },
+                    "url": {
+                      "description": "The app's own origin. Null until a machine exists.",
+                      "type": ["string", "null"]
+                    },
+                    "failure": {
+                      "anyOf": [
+                        {
+                          "type": "object",
+                          "properties": {
+                            "step": {
+                              "type": "string",
+                              "enum": [
+                                "read-compose",
+                                "start-machine",
+                                "send-source",
+                                "build",
+                                "health",
+                                "wake"
+                              ]
+                            },
+                            "message": {
+                              "type": "string"
+                            }
+                          },
+                          "required": ["step", "message"],
+                          "additionalProperties": false
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ],
+                      "description": "Null unless status is 'failed'."
+                    },
+                    "createdAt": {
+                      "type": "string"
+                    },
+                    "expiresAt": {
+                      "description": "Null for a pull request's preview.",
+                      "type": ["string", "null"]
+                    }
+                  },
+                  "required": [
+                    "previewID",
+                    "repo",
+                    "source",
+                    "status",
+                    "commit",
+                    "deployedCommit",
+                    "linkURL",
+                    "url",
+                    "failure",
+                    "createdAt",
+                    "expiresAt"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No preview has that ID., The repo has no branch or tag of that name.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "oneOf": [
+                    {
+                      "$ref": "#/components/schemas/PreviewNotFound"
+                    },
+                    {
+                      "$ref": "#/components/schemas/RefNotFound"
+                    },
+                    {
+                      "$ref": "#/components/schemas/UndefinedError"
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "The preview follows its pull request, so it takes no ref and no expiry., A deploy is queued or running. Wait for it, then try again.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "oneOf": [
+                    {
+                      "$ref": "#/components/schemas/FollowsPullRequest"
+                    },
+                    {
+                      "$ref": "#/components/schemas/Busy"
+                    },
+                    {
+                      "$ref": "#/components/schemas/UndefinedError"
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "410": {
+            "description": "The preview has ended.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "oneOf": [
+                    {
+                      "$ref": "#/components/schemas/PreviewEnded"
+                    },
+                    {
+                      "$ref": "#/components/schemas/UndefinedError"
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "The commit is not in the ref's history., The commit has no preview/compose.yaml.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "oneOf": [
+                    {
+                      "$ref": "#/components/schemas/CommitNotInRef"
+                    },
+                    {
+                      "$ref": "#/components/schemas/ComposeFileMissing"
+                    },
+                    {
+                      "$ref": "#/components/schemas/UndefinedError"
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "GitHub did not answer. Try again.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "oneOf": [
+                    {
+                      "$ref": "#/components/schemas/GithubUnavailable"
+                    },
+                    {
+                      "$ref": "#/components/schemas/UndefinedError"
+                    }
+                  ]
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/previews/extend": {
+      "post": {
+        "operationId": "previews.extend",
+        "description": "Sets a preview's expiry from now, at most the cap.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "previewID": {
+                    "type": "string",
+                    "minLength": 1,
+                    "description": "The preview, such as pv_k3f9x2."
+                  },
+                  "expiresIn": {
+                    "type": "string",
+                    "pattern": "^[1-9]\\d{0,5}[mhd]$",
+                    "description": "The preview then expires this long from now, such as 3d."
+                  }
+                },
+                "required": ["previewID", "expiresIn"]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "previewID": {
+                      "type": "string"
+                    },
+                    "repo": {
+                      "type": "string"
+                    },
+                    "source": {
+                      "oneOf": [
+                        {
+                          "type": "object",
+                          "properties": {
+                            "kind": {
+                              "type": "string",
+                              "const": "pull-request"
+                            },
+                            "number": {
+                              "type": "integer",
+                              "minimum": -9007199254740991,
+                              "maximum": 9007199254740991
+                            }
+                          },
+                          "required": ["kind", "number"],
+                          "additionalProperties": false
+                        },
+                        {
+                          "type": "object",
+                          "properties": {
+                            "kind": {
+                              "type": "string",
+                              "const": "ref"
+                            },
+                            "ref": {
+                              "type": "string"
+                            }
+                          },
+                          "required": ["kind", "ref"],
+                          "additionalProperties": false
+                        }
+                      ]
+                    },
+                    "status": {
+                      "type": "string",
+                      "enum": [
+                        "waiting",
+                        "queued",
+                        "building",
+                        "ready",
+                        "asleep",
+                        "failed",
+                        "ended"
+                      ]
+                    },
+                    "commit": {
+                      "type": "string",
+                      "description": "What the next deploy runs."
+                    },
+                    "deployedCommit": {
+                      "description": "What the newest successful deploy ran.",
+                      "type": ["string", "null"]
+                    },
+                    "linkURL": {
+                      "type": "string"
+                    },
+                    "url": {
+                      "description": "The app's own origin. Null until a machine exists.",
+                      "type": ["string", "null"]
+                    },
+                    "failure": {
+                      "anyOf": [
+                        {
+                          "type": "object",
+                          "properties": {
+                            "step": {
+                              "type": "string",
+                              "enum": [
+                                "read-compose",
+                                "start-machine",
+                                "send-source",
+                                "build",
+                                "health",
+                                "wake"
+                              ]
+                            },
+                            "message": {
+                              "type": "string"
+                            }
+                          },
+                          "required": ["step", "message"],
+                          "additionalProperties": false
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ],
+                      "description": "Null unless status is 'failed'."
+                    },
+                    "createdAt": {
+                      "type": "string"
+                    },
+                    "expiresAt": {
+                      "description": "Null for a pull request's preview.",
+                      "type": ["string", "null"]
+                    }
+                  },
+                  "required": [
+                    "previewID",
+                    "repo",
+                    "source",
+                    "status",
+                    "commit",
+                    "deployedCommit",
+                    "linkURL",
+                    "url",
+                    "failure",
+                    "createdAt",
+                    "expiresAt"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No preview has that ID.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "oneOf": [
+                    {
+                      "$ref": "#/components/schemas/PreviewNotFound"
+                    },
+                    {
+                      "$ref": "#/components/schemas/UndefinedError"
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "The preview follows its pull request, so it takes no ref and no expiry.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "oneOf": [
+                    {
+                      "$ref": "#/components/schemas/FollowsPullRequest"
+                    },
+                    {
+                      "$ref": "#/components/schemas/UndefinedError"
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "410": {
+            "description": "The preview has ended.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "oneOf": [
+                    {
+                      "$ref": "#/components/schemas/PreviewEnded"
+                    },
+                    {
+                      "$ref": "#/components/schemas/UndefinedError"
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "The expiry is longer than the cap.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "oneOf": [
+                    {
+                      "$ref": "#/components/schemas/ExpiryOverCap"
+                    },
+                    {
+                      "$ref": "#/components/schemas/UndefinedError"
+                    }
+                  ]
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/previews/end": {
+      "post": {
+        "operationId": "previews.end",
+        "description": "Ends a preview and deletes its machine.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "previewID": {
+                    "type": "string",
+                    "minLength": 1,
+                    "description": "The preview, such as pv_k3f9x2."
+                  }
+                },
+                "required": ["previewID"]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "previewID": {
+                      "type": "string"
+                    },
+                    "repo": {
+                      "type": "string"
+                    },
+                    "source": {
+                      "oneOf": [
+                        {
+                          "type": "object",
+                          "properties": {
+                            "kind": {
+                              "type": "string",
+                              "const": "pull-request"
+                            },
+                            "number": {
+                              "type": "integer",
+                              "minimum": -9007199254740991,
+                              "maximum": 9007199254740991
+                            }
+                          },
+                          "required": ["kind", "number"],
+                          "additionalProperties": false
+                        },
+                        {
+                          "type": "object",
+                          "properties": {
+                            "kind": {
+                              "type": "string",
+                              "const": "ref"
+                            },
+                            "ref": {
+                              "type": "string"
+                            }
+                          },
+                          "required": ["kind", "ref"],
+                          "additionalProperties": false
+                        }
+                      ]
+                    },
+                    "status": {
+                      "type": "string",
+                      "enum": [
+                        "waiting",
+                        "queued",
+                        "building",
+                        "ready",
+                        "asleep",
+                        "failed",
+                        "ended"
+                      ]
+                    },
+                    "commit": {
+                      "type": "string",
+                      "description": "What the next deploy runs."
+                    },
+                    "deployedCommit": {
+                      "description": "What the newest successful deploy ran.",
+                      "type": ["string", "null"]
+                    },
+                    "linkURL": {
+                      "type": "string"
+                    },
+                    "url": {
+                      "description": "The app's own origin. Null until a machine exists.",
+                      "type": ["string", "null"]
+                    },
+                    "failure": {
+                      "anyOf": [
+                        {
+                          "type": "object",
+                          "properties": {
+                            "step": {
+                              "type": "string",
+                              "enum": [
+                                "read-compose",
+                                "start-machine",
+                                "send-source",
+                                "build",
+                                "health",
+                                "wake"
+                              ]
+                            },
+                            "message": {
+                              "type": "string"
+                            }
+                          },
+                          "required": ["step", "message"],
+                          "additionalProperties": false
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ],
+                      "description": "Null unless status is 'failed'."
+                    },
+                    "createdAt": {
+                      "type": "string"
+                    },
+                    "expiresAt": {
+                      "description": "Null for a pull request's preview.",
+                      "type": ["string", "null"]
+                    }
+                  },
+                  "required": [
+                    "previewID",
+                    "repo",
+                    "source",
+                    "status",
+                    "commit",
+                    "deployedCommit",
+                    "linkURL",
+                    "url",
+                    "failure",
+                    "createdAt",
+                    "expiresAt"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No preview has that ID.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "oneOf": [
+                    {
+                      "$ref": "#/components/schemas/PreviewNotFound"
+                    },
+                    {
+                      "$ref": "#/components/schemas/UndefinedError"
+                    }
+                  ]
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/previews/logs": {
+      "post": {
+        "operationId": "previews.logs",
+        "description": "Streams the newest deploy's build output, or one Compose service's log.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "previewID": {
+                    "type": "string",
+                    "minLength": 1,
+                    "description": "The preview, such as pv_k3f9x2."
+                  },
+                  "source": {
+                    "oneOf": [
+                      {
+                        "type": "object",
+                        "properties": {
+                          "kind": {
+                            "type": "string",
+                            "const": "build"
+                          }
+                        },
+                        "required": ["kind"]
+                      },
+                      {
+                        "type": "object",
+                        "properties": {
+                          "kind": {
+                            "type": "string",
+                            "const": "service"
+                          },
+                          "service": {
+                            "type": "string",
+                            "minLength": 1
+                          }
+                        },
+                        "required": ["kind", "service"]
+                      }
+                    ]
+                  },
+                  "tail": {
+                    "description": "Lines to start from. Default 200.",
+                    "type": "integer",
+                    "minimum": 1,
+                    "maximum": 5000
+                  },
+                  "follow": {
+                    "type": "boolean"
+                  }
+                },
+                "required": ["previewID", "source"]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "text/event-stream": {
+                "schema": {
+                  "oneOf": [
+                    {
+                      "type": "object",
+                      "properties": {
+                        "event": {
+                          "const": "message"
+                        },
+                        "data": {
+                          "type": "object",
+                          "properties": {
+                            "at": {
+                              "type": "string"
+                            },
+                            "text": {
+                              "type": "string"
+                            }
+                          },
+                          "required": ["at", "text"],
+                          "additionalProperties": false
+                        },
+                        "id": {
+                          "type": "string"
+                        },
+                        "retry": {
+                          "type": "number"
+                        }
+                      },
+                      "required": ["event", "data"]
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "event": {
+                          "const": "close"
+                        },
+                        "data": {},
+                        "id": {
+                          "type": "string"
+                        },
+                        "retry": {
+                          "type": "number"
+                        }
+                      },
+                      "required": ["event"]
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "event": {
+                          "const": "error"
+                        },
+                        "data": {},
+                        "id": {
+                          "type": "string"
+                        },
+                        "retry": {
+                          "type": "number"
+                        }
+                      },
+                      "required": ["event"]
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No preview has that ID., The Compose file has no service of that name.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "oneOf": [
+                    {
+                      "$ref": "#/components/schemas/PreviewNotFound"
+                    },
+                    {
+                      "$ref": "#/components/schemas/ServiceNotFound"
+                    },
+                    {
+                      "$ref": "#/components/schemas/UndefinedError"
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "A deploy is queued or running. Wait for it, then try again., No deploy of this preview got past its build, or the wake for this call failed.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "oneOf": [
+                    {
+                      "$ref": "#/components/schemas/Busy"
+                    },
+                    {
+                      "$ref": "#/components/schemas/NotRunning"
+                    },
+                    {
+                      "$ref": "#/components/schemas/UndefinedError"
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "410": {
+            "description": "The preview has ended.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "oneOf": [
+                    {
+                      "$ref": "#/components/schemas/PreviewEnded"
+                    },
+                    {
+                      "$ref": "#/components/schemas/UndefinedError"
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "The machine host has no room to wake the preview.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "oneOf": [
+                    {
+                      "$ref": "#/components/schemas/MachineNoRoom"
+                    },
+                    {
+                      "$ref": "#/components/schemas/UndefinedError"
+                    }
+                  ]
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/previews/run": {
+      "post": {
+        "operationId": "previews.run",
+        "description": "Runs a command in a running container of one Compose service, for up to 10 minutes.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "previewID": {
+                    "type": "string",
+                    "minLength": 1,
+                    "description": "The preview, such as pv_k3f9x2."
+                  },
+                  "service": {
+                    "type": "string",
+                    "minLength": 1,
+                    "description": "A service of the Compose file."
+                  },
+                  "argv": {
+                    "minItems": 1,
+                    "type": "array",
+                    "items": {
+                      "type": "string"
+                    },
+                    "description": "The command and its arguments."
+                  }
+                },
+                "required": ["previewID", "service", "argv"]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "exitCode": {
+                      "type": "integer",
+                      "minimum": -9007199254740991,
+                      "maximum": 9007199254740991
+                    },
+                    "stdout": {
+                      "type": "string"
+                    },
+                    "stderr": {
+                      "type": "string"
+                    },
+                    "isTruncated": {
+                      "type": "boolean"
+                    }
+                  },
+                  "required": ["exitCode", "stdout", "stderr", "isTruncated"],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No preview has that ID., The Compose file has no service of that name.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "oneOf": [
+                    {
+                      "$ref": "#/components/schemas/PreviewNotFound"
+                    },
+                    {
+                      "$ref": "#/components/schemas/ServiceNotFound"
+                    },
+                    {
+                      "$ref": "#/components/schemas/UndefinedError"
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "A deploy is queued or running. Wait for it, then try again., No deploy of this preview got past its build, or the wake for this call failed.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "oneOf": [
+                    {
+                      "$ref": "#/components/schemas/Busy"
+                    },
+                    {
+                      "$ref": "#/components/schemas/NotRunning"
+                    },
+                    {
+                      "$ref": "#/components/schemas/UndefinedError"
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "410": {
+            "description": "The preview has ended.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "oneOf": [
+                    {
+                      "$ref": "#/components/schemas/PreviewEnded"
+                    },
+                    {
+                      "$ref": "#/components/schemas/UndefinedError"
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "The machine host has no room to wake the preview.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "oneOf": [
+                    {
+                      "$ref": "#/components/schemas/MachineNoRoom"
+                    },
+                    {
+                      "$ref": "#/components/schemas/UndefinedError"
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "504": {
+            "description": "The command reached its 10 minute limit, or its connection dropped.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "oneOf": [
+                    {
+                      "$ref": "#/components/schemas/RunInterrupted"
+                    },
+                    {
+                      "$ref": "#/components/schemas/UndefinedError"
+                    }
+                  ]
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+}

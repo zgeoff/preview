@@ -1,7 +1,8 @@
 # Agent Guidelines
 
 This repo is stickybeak, a self-hosted service that deploys a pushed commit of a repo as a throwaway
-preview. The service is not built yet. Hand back a pull request into `main` with green CI.
+preview. The repo has no adapter for a machine host or for GitHub, so the server refuses to start
+outside a test. Hand back a pull request into `main` with green CI.
 
 ## Vision
 
@@ -28,6 +29,7 @@ shared skills come from your agent's own install.
 | ----------------- | --------------------------------------------------------------------------- |
 | `code-style`      | writing, reviewing, or renaming any TypeScript                              |
 | `testing`         | designing, writing, or reviewing tests                                      |
+| `architecture`    | adding a package, a dependency between packages, a table or a loop          |
 | `docs-writing`    | writing or editing any committed prose: `docs/`, READMEs, this file, skills |
 | `ci-design`       | adding, changing, or reviewing a workflow, a job or a step                  |
 | `skill-writing`   | writing or editing a skill                                                  |
@@ -47,12 +49,23 @@ When you write or edit a skill of this repo's own, such as a project skill:
 
 ## Repo structure
 
-stickybeak is one Bun workspace.
+stickybeak is one Bun workspace. Every package takes the name `@stickybeak/<folder>`.
 
 ```text
-services/        the deployed programs
-  server/        the preview service, which holds only a start-up message so far
+apps/              programs a person or an agent runs
+  cli/             the stickybeak command, with its snapshot in cli.json
+services/          the deployed programs
+  server/          the preview service: config, API, links, loops
+modules/           domain rules, with no I/O
+  previews/        every preview rule, and the ports it reaches other systems through
+adapters/          one outside system each
+  preview-store-sqlite/   the preview records in SQLite
+libs/              shared code that belongs to no domain
+  contract/        the API contract, with its snapshot in openapi.json
 ```
+
+The `zgeoff/import-zones` rule in `.oxlintrc.json` refuses an import that crosses these folders the
+wrong way.
 
 ## Packages
 
@@ -68,6 +81,10 @@ services/        the deployed programs
   suites to CI, because on a small host they are slow and can time out tests your change didn't
   break.
 - `bun run format` fixes formatting.
+- After a change to the contract or the CLI config, run `bun scripts/write-openapi-snapshot.ts` and
+  `bun scripts/write-cli-snapshot.ts`, then commit both files.
+- After a change to a migration, run `bun scripts/write-store-types.ts`, then commit `types.ts`.
+- Run the end-to-end test with `bun run test:e2e services/server/e2e/journey-preview.test.ts`.
 - lefthook fixes the staged files before a commit. Before a push, it runs the chex baseline, which
   lints the files you changed, typechecks, runs their related tests and runs the docs checks. Fix
   what it reports. Run the docs checks when a skill you load says to.

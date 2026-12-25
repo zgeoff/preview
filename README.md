@@ -8,13 +8,15 @@
 
 **stickybeak** is the start of a self-hosted service for throwaway previews of pushed commits.
 
-The service is not built yet. This repo holds its workspace, its checks and an empty server.
+You can't deploy a real preview with it: the repo has no adapter for a machine host or for GitHub,
+so the server refuses to start and says why. The tests run the preview rules, the API, the links and
+the `stickybeak` command against in-memory stand-ins.
 
 ## Quick start
 
 ```sh
 bun install
-bun services/server/src/main.ts
+bun run test:e2e services/server/e2e/journey-preview.test.ts
 ```
 
 ## Checks
@@ -26,9 +28,14 @@ bun run format:check
 bun run lint:full
 bun run typecheck
 bun run test
+bun run test:e2e services/server/e2e/journey-preview.test.ts
 bun run check:docs
 ```
 
 ## Layout
 
-- `services/`: the deployed programs. `services/server/` is the preview service.
+- `apps/cli/`: the `stickybeak` command.
+- `services/server/`: the preview service.
+- `modules/previews/`: the preview rules.
+- `adapters/preview-store-sqlite/`: the preview records.
+- `libs/contract/`: the API contract.

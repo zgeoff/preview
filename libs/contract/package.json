@@ -1,0 +1,22 @@
+{
+  "name": "@stickybeak/contract",
+  "version": "0.0.1",
+  "private": true,
+  "description": "The oRPC contract of stickybeak's API",
+  "license": "MIT",
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "scripts": {
+    "typecheck": "tsrs --fast"
+  },
+  "dependencies": {
+    "@orpc/contract": "catalog:",
+    "@orpc/openapi": "catalog:",
+    "@orpc/zod": "catalog:",
+    "@zgeoff/std": "catalog:",
+    "zod": "catalog:"
+  },
+  "devDependencies": {}
+}

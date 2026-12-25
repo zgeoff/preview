@@ -123,6 +123,8 @@ Every adapter:
   that disk, so the next deploy can take down the stack that the last one started.
 - The server refuses to start when a repo's config names a secret that the `machines` section
   doesn't define, and the message names both.
+- `ensure`, `list`, `sleep` and `remove` each answer or throw within 60 seconds, and so does the start
+  of `run`. A host that goes silent then holds up no other work on the preview.
 - One contract test suite runs against the fake and both adapters. CI runs it for impz against the
   test server in `@impz/testing`, and for Docker in a test lane of its own. The builder also runs
   the released server image once against a real impz host, checks the 2 timings under impz and a
