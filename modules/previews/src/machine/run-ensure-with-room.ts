@@ -1,6 +1,7 @@
 import { queueRetryMs, roomIdleMs, unknownRetryMs } from '../constants.ts';
 import type { PreviewsContext } from '../core/create-context.ts';
-import type { Machine, MachineSpec } from '../types.ts';
+import { createDeadline } from '../core/create-deadline.ts';
+import type { EnsureResult, Machine, MachineSpec } from '../types.ts';
 import { collectIdlePreviews } from './collect-idle-previews.ts';
 import { sleepPreview } from './sleep-preview.ts';
 
@@ -32,9 +33,17 @@ export async function runEnsureWithRoom(
       return { kind: 'stopped' };
     }
 
-    const result = await ctx.machines.ensure(request.spec);
+    const result = await ensureBeforeDeadline(ctx, request);
+
+    if (request.signal.aborted) {
+      return { kind: 'stopped' };
+    }
 
     if (result.kind === 'awake' || (result.kind === 'no-room' && result.of === 'disk')) {
+      return result;
+    }
+
+    if (result.kind === 'unknown' && ctx.clock.now() >= request.deadlineMs) {
       return result;
     }
 
@@ -59,6 +68,29 @@ export async function runEnsureWithRoom(
     if (ctx.clock.now() >= request.deadlineMs) {
       return result;
     }
+  }
+}
+
+// The port takes no signal, so a host that never answers is left behind at the deadline or on abort,
+// with an outcome it may still reach. A machine it makes late is reused or swept like any other.
+async function ensureBeforeDeadline(
+  ctx: PreviewsContext,
+  request: EnsureRequest,
+): Promise<EnsureResult> {
+  const deadline = createDeadline(ctx.clock, request.deadlineMs - ctx.clock.now(), request.signal);
+  const gaveUp = Promise.withResolvers<EnsureResult>();
+
+  const giveUp = () => {
+    gaveUp.resolve({ kind: 'unknown' });
+  };
+
+  deadline.signal.addEventListener('abort', giveUp, { once: true });
+
+  try {
+    return await Promise.race([ctx.machines.ensure(request.spec), gaveUp.promise]);
+  } finally {
+    deadline.cancel();
+    deadline.signal.removeEventListener('abort', giveUp);
   }
 }
 

@@ -38,7 +38,7 @@ async function runDeploy(
     if (outcome.kind === 'interrupted' && !work.isInterrupted) {
       ctx.log(`deploy of ${id} was interrupted at ${outcome.step}, and runs once more`);
 
-      work = buildRetry(work);
+      work = buildRetry(work, ctx.clock.now());
 
       await ctx.store.update(id, { work });
 
@@ -51,9 +51,10 @@ async function runDeploy(
   }
 }
 
-// The same deploy from its first step, with its one retry used up.
-function buildRetry(work: DeployWork): DeployWork {
-  return { ...work, step: 'read-compose', phase: 'queued', isInterrupted: true };
+// The same deploy from its first step, with its one retry used up. It queues anew, so a long first
+// attempt leaves it a full wait for a machine.
+function buildRetry(work: DeployWork, nowMs: number): DeployWork {
+  return { ...work, step: 'read-compose', phase: 'queued', isInterrupted: true, queuedAtMs: nowMs };
 }
 
 // Records how a deploy ended, and cleans up after one that lost its preview.

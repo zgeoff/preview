@@ -1,7 +1,7 @@
 import { expect, test } from 'bun:test';
 import { waitFor } from '@zgeoff/testing';
 import { runClockUntil } from '@zgeoff/testing/clock';
-import { createTestPreviews } from '../test-utils/create-test-previews.ts';
+import { createTestPreviews, testStartMs } from '../test-utils/create-test-previews.ts';
 import type { TestPreviews } from '../test-utils/create-test-previews.ts';
 import { seedCreatedPreview } from '../test-utils/seed-created-preview.ts';
 import { composeText, seedPreview } from '../test-utils/seed-preview.ts';
@@ -475,4 +475,71 @@ test('it leaves a deploy for the next start when the service stops', async () =>
   const record = await ctx.store.read(created);
 
   expect(record).toMatchObject({ work: { step: 'build', isInterrupted: false }, failure: null });
+});
+
+test('it fails a deploy whose machine host never answers within the queue limit', async () => {
+  const ctx = createTestPreviews();
+
+  ctx.machines.holdNextEnsure();
+
+  const created = await seedCreatedPreview(ctx);
+
+  await waitFor(() => {
+    expect(ctx.machines.specs).toHaveLength(1);
+  });
+
+  ctx.clock.advance(15 * 60_000);
+
+  await ctx.previews.wait(created);
+
+  const record = await ctx.store.read(created);
+
+  expect(record).toMatchObject({ work: null, failure: { step: 'start-machine' } });
+});
+
+test('it stops while the machine host has not answered', async () => {
+  const ctx = createTestPreviews();
+
+  ctx.machines.holdNextEnsure();
+
+  const created = await seedCreatedPreview(ctx);
+
+  await waitFor(() => {
+    expect(ctx.machines.specs).toHaveLength(1);
+  });
+
+  await ctx.previews.stop();
+
+  const record = await ctx.store.read(created);
+
+  expect(record).toMatchObject({ work: { step: 'start-machine' }, failure: null });
+});
+
+test('it gives the retry of a long deploy a full wait for a machine', async () => {
+  const ctx = createTestPreviews();
+
+  // the first attempt loses its connection 14 minutes in, and the retry stays at the machine host
+  ctx.machines.setBehaviour((run) => {
+    if (!run.argv.includes('up')) {
+      return;
+    }
+
+    ctx.clock.advance(14 * 60_000);
+    ctx.machines.holdNextEnsure();
+
+    return { exitCode: null };
+  });
+
+  const created = await seedCreatedPreview(ctx);
+
+  await waitFor(() => {
+    expect(ctx.machines.specs).toHaveLength(2);
+  });
+
+  const record = await ctx.store.read(created);
+
+  expect(record?.work).toMatchObject({
+    isInterrupted: true,
+    queuedAtMs: testStartMs + 14 * 60_000,
+  });
 });
