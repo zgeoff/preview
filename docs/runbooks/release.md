@@ -74,7 +74,8 @@ that, replace each expired publisher, as
 ## When a release stops halfway
 
 Rerun jobs rather than building or uploading anything by hand. A rerun keeps each image that the
-registry already holds under the version, so no published digest changes.
+registry already holds under the version and that was built from the release's commit, so no
+published digest changes.
 
 - **A job of the release run failed,** such as `release-images` on a base registry that was down, or
   `publish`: fix the cause, and rerun the failed jobs of that run.
@@ -90,6 +91,10 @@ registry already holds under the version, so no published digest changes.
   GitHub refuses a rerun of a run older than 30 days. Then, or when the commit has no run, ship the
   next release.
 
+- **`release-images` says that an image is published from another commit:** someone pushed that
+  version by hand, or the tag moved. The job leaves the image alone and attaches no `release.json`.
+  Delete that version of the package on GitHub, and rerun the failed job. A host that already pulled
+  it keeps the other build until you move it to the released digest.
 - **The release pull request stays open:** its checks failed, or ran longer than the release job
   waits. Fix a failed check. The next push run tries the merge again.
 - **`publish` fails with `ENEEDAUTH`:** the trusted publisher expired or names another workflow or

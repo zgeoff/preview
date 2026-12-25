@@ -53,12 +53,14 @@ export async function runImageRelease(dependencies: ImageReleaseDependencies): P
     ref: `${imageRepositories.server}:${version}`,
     dockerfile: join(dependencies.root, 'services/server/Dockerfile'),
     context: dependencies.root,
+    revision: dependencies.commit,
   });
 
   const machineImage = await writeMissingImage(dependencies, {
     ref: `${imageRepositories.machine}:${version}`,
     dockerfile: join(dependencies.root, 'images/machine/Dockerfile'),
     context: join(dependencies.root, 'images/machine'),
+    revision: dependencies.commit,
   });
 
   const manifest = buildReleaseManifest({
@@ -79,28 +81,35 @@ export async function runImageRelease(dependencies: ImageReleaseDependencies): P
 }
 
 // The image by digest, built and pushed only when the registry lacks its tag, so a published digest
-// never changes.
+// never changes. A published image must name the release's commit, since release.json claims that
+// commit for it.
 async function writeMissingImage(
   dependencies: ImageReleaseDependencies,
   image: ImageBuild,
 ): Promise<string> {
-  const published = await dependencies.registry.readDigest(image.ref);
+  const published = await dependencies.registry.readImage(image.ref);
 
   if (published !== null) {
-    dependencies.log(`${image.ref} is published at ${published}`);
+    if (published.revision !== image.revision) {
+      throw new Error(
+        `${image.ref} is published from ${published.revision ?? 'an unnamed commit'}, not ${image.revision}; delete that version of the package on GitHub, then rerun this job`,
+      );
+    }
 
-    return `${image.ref}@${published}`;
+    dependencies.log(`${image.ref} is published at ${published.digest}`);
+
+    return `${image.ref}@${published.digest}`;
   }
 
   await dependencies.registry.writeImage(image);
 
-  const digest = await dependencies.registry.readDigest(image.ref);
+  const written = await dependencies.registry.readImage(image.ref);
 
-  invariant(digest !== null, `${image.ref} is missing after its push`);
+  invariant(written !== null, `${image.ref} is missing after its push`);
 
-  dependencies.log(`pushed ${image.ref} at ${digest}`);
+  dependencies.log(`pushed ${image.ref} at ${written.digest}`);
 
-  return `${image.ref}@${digest}`;
+  return `${image.ref}@${written.digest}`;
 }
 
 if (import.meta.main) {

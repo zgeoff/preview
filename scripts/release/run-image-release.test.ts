@@ -14,7 +14,7 @@ async function setupTest() {
   const commit = repo.commits[0] ?? '';
   const outDir = createTempDir('release-out').path;
 
-  const tags = new Map<string, string>();
+  const tags = new Map<string, { digest: string; revision: string | null }>();
 
   const pushed: string[] = [];
   const assets: string[] = [];
@@ -26,14 +26,17 @@ async function setupTest() {
     commit,
     outDir,
     registry: {
-      readDigest: (ref: string) => Promise.resolve(tags.get(ref) ?? null),
+      readImage: (ref: string) => Promise.resolve(tags.get(ref) ?? null),
       writeImage: (image: ImageBuild) => {
         if (failing.has(image.ref)) {
           return Promise.reject(new Error('the base registry is down'));
         }
 
         pushed.push(image.ref);
-        tags.set(image.ref, `sha256:${String(pushed.length).repeat(64)}`);
+
+        const digest = `sha256:${String(pushed.length).repeat(64)}`;
+
+        tags.set(image.ref, { digest, revision: image.revision });
 
         return Promise.resolve();
       },
@@ -105,6 +108,28 @@ test('it finishes a release that stopped halfway and keeps the published digest'
       },
     },
   });
+});
+
+test.each([
+  { title: 'another commit', revision: 'b'.repeat(40) },
+  { title: 'no commit', revision: null },
+])('it refuses a published image that names $title, and attaches nothing', async (row) => {
+  const ctx = await setupTest();
+
+  await ctx.tag();
+
+  const published = { digest: `sha256:${'9'.repeat(64)}`, revision: row.revision };
+
+  ctx.tags.set('ghcr.io/zgeoff/stickybeak:0.1.0', published);
+
+  const stopped = await toSettledResult(runImageRelease(ctx.dependencies));
+
+  expect({
+    status: stopped.status,
+    pushed: ctx.pushed,
+    assets: ctx.assets,
+    published: ctx.tags.get('ghcr.io/zgeoff/stickybeak:0.1.0'),
+  }).toStrictEqual({ status: 'rejected', pushed: [], assets: [], published });
 });
 
 test('it changes nothing once the release holds release.json', async () => {

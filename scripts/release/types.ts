@@ -3,9 +3,16 @@ export interface Migration {
   readonly name: string;
 }
 
+export interface PublishedImage {
+  readonly digest: string;
+
+  // The commit that the image's label names, or null when it names none.
+  readonly revision: string | null;
+}
+
 export interface ImageRegistry {
   // Null when the registry has no such tag.
-  readonly readDigest: (ref: string) => Promise<string | null>;
+  readonly readImage: (ref: string) => Promise<PublishedImage | null>;
   readonly writeImage: (image: ImageBuild) => Promise<void>;
 }
 
@@ -13,6 +20,9 @@ export interface ImageBuild {
   readonly ref: string;
   readonly dockerfile: string;
   readonly context: string;
+
+  // The commit that the image is built from, which its label names.
+  readonly revision: string;
 }
 
 export interface ReleaseStore {
