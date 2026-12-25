@@ -32,9 +32,8 @@ function wrapInput(sink: Bun.FileSink | number | undefined): ProcessInput | null
 
   return {
     write: async (bytes) => {
-      sink.write(bytes);
-
-      await sink.flush();
+      // together, because a write to a full pipe settles only once the flush drains it
+      await Promise.all([sink.write(bytes), sink.flush()]);
     },
     close: async () => {
       await sink.end();
