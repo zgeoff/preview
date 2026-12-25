@@ -32,35 +32,28 @@ Start the server with its YAML config file:
 stickybeak-server --config stickybeak.yaml
 ```
 
-To run it as a container, use the image, and give it an [impz](https://github.com/zgeoff/impz) host
-in the config. The image can't make Docker machines, because a container has no Docker. Set
-`apiListen` to `0.0.0.0:8417` and `databasePath` to a file in `/data`, and let user 1000 read the
-config and the files it names:
-
-```sh
-docker run --detach --publish 127.0.0.1:8417:8417 --volume stickybeak-data:/data \
-  --volume "$PWD/config:/etc/stickybeak:ro" ghcr.io/zgeoff/stickybeak:<version> \
-  --config /etc/stickybeak/stickybeak.yaml
-```
-
-The image is amd64 only. On another architecture, run the server from npm.
+The image `ghcr.io/zgeoff/stickybeak` holds the server too. Use it
+[with an impz host](../../docs/guides/run-with-impz.md#run-it-as-a-container): it can't make Docker
+machines, because it holds no Docker client.
 
 ## Features
 
-- **[Previews of pushed commits](../../docs/design/previews/service.md):** the API under `/rpc`,
-  each preview's link, `GET /health` and the background loops.
+- **[Previews of pushed commits](../../docs/architecture/overview.md):** a link for each preview,
+  which deploys it or wakes it.
 - **[Docker machines](../../docs/guides/run-with-docker.md):** each preview on the Docker of one
   computer.
 - **[impz machines](../../docs/guides/run-with-impz.md):** each preview at an HTTPS link, and the
   preview sleeps when idle.
-- **[GitHub pull requests](../../docs/guides/github-app.md):** a preview for each pull request,
-  through your own GitHub App.
+- **[GitHub pull requests](../../docs/guides/github-app.md):** a preview for each open pull request
+  from the repo itself that has the Compose file.
 
 ## Configuration
 
-Put the whole config in one YAML file, and name it with `--config`. Copy one from the setup guide
-for [Docker](../../docs/guides/run-with-docker.md#write-the-config) or
-[impz](../../docs/guides/run-with-impz.md#write-the-config).
+Put the whole config in one YAML file. Copy one from the setup guide for
+[Docker](../../docs/guides/run-with-docker.md#write-the-config) or
+[impz](../../docs/guides/run-with-impz.md#write-the-config), and change it with
+[Configure the server](../../docs/guides/configure-the-server.md). Find every key in
+[the schema](./src/config/parse-server-config.ts).
 
 ## Documentation
 

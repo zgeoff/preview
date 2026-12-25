@@ -12,19 +12,20 @@ would run the repo's code on this computer anyway.
 - A Linux computer with Docker Engine 28.0.0 or later, where your user can run `docker ps`. Older
   releases let other computers on the same network segment reach a preview's port.
 - A Linux kernel 5.14 or later with cgroup v2, which stopping a command needs.
-- [Bun](https://bun.sh), at the version in this repo's `.bun-version` file.
+- [Bun](https://bun.sh) 1.5.0 or later.
 - A GitHub App installed on the repo. Follow [Create the GitHub App](./github-app.md), and note its
   client ID and the path of its private key.
 
 ## Install
 
-1. Get the code and its dependencies:
+1. Install the server and the CLI:
 
    ```sh
-   git clone https://github.com/zgeoff/stickybeak.git
-   cd stickybeak
-   bun install
+   bun add --global @stickybeak/server @stickybeak/cli
    ```
+
+   Expect `stickybeak --version` to print a version. If your shell can't find the command, add the
+   folder that `bun pm bin --global` prints to your `PATH`.
 
 2. Make a folder for the database:
 
@@ -76,8 +77,8 @@ machines:
   maxAwake: 2
 ```
 
-To give a repo's previews a secret, write its value to a file that only your user can read. Then
-name it under `machines.secrets` and in the repo's entry:
+To give a repo's previews a secret, write its value to a file that only your user can read. The
+preview's code can read the value too. Then add the 2 `secrets` keys below to the sections you have:
 
 ```yaml
 repos:
@@ -85,21 +86,17 @@ repos:
     secrets: [mail]
 
 machines:
-  kind: docker
-  deployment: home
-  allowPrivileged: true
+  # keep the other keys of this section
   secrets:
     mail:
       variable: MAIL_API_KEY
       valueFile: <path_to_value_file>
 ```
 
-The preview's code can read the value.
-
 ## Start the server
 
 ```sh
-bun services/server/src/main.ts --config <path_to_config>
+stickybeak-server --config <path_to_config>
 ```
 
 Expect: `listening on http://127.0.0.1:8417`. The server stays in this terminal. Its first preview
@@ -107,8 +104,8 @@ downloads the machine image, so that one takes longer.
 
 ## Make the first preview
 
-1. In the repo that gets previews, commit `preview/compose.yaml` and push it. This one serves a
-   container's port 3000:
+1. In the repo that gets previews, commit `preview/compose.yaml` and push it. This one builds the
+   Dockerfile at the root of the repo and serves the app on its port 3000, which must answer at `/`:
 
    ```yaml
    x-preview:
@@ -121,9 +118,10 @@ downloads the machine image, so that one takes longer.
        ports: ['8080:3000']
    ```
 
-   See [Repo setup](../design/previews/repo.md) for what the file can read.
+   For another app, or for a health path, the app's own URL or a secret, see
+   [Set up a repo for previews](./set-up-a-repo.md).
 
-2. In a second terminal, in the `stickybeak` folder, set the token and the server's address:
+2. In a second terminal, set the token and the server's address:
 
    ```sh
    export STICKYBEAK_URL=http://127.0.0.1:8417
@@ -133,23 +131,25 @@ downloads the machine image, so that one takes longer.
 3. Create the preview, and wait for its deploy:
 
    ```sh
-   bun apps/cli/src/main.ts create <owner>/<repo> --ref main
-   bun apps/cli/src/main.ts wait <preview_id>
+   stickybeak create <owner>/<repo> --ref main
+   stickybeak wait <preview_id>
    ```
 
    Expect: `"status":"ready"`, and a `url` such as `http://<name>.localhost:<port>`.
 
-4. Open the `url` in a browser on the same computer.
+4. Open the `url` in a browser on the same computer. Expect: your app.
 
 ## Use the preview
 
 ```sh
-bun apps/cli/src/main.ts logs <preview_id>                  # the build log
-bun apps/cli/src/main.ts logs <preview_id> --service web    # one service's log
-bun apps/cli/src/main.ts run <preview_id> web -- ls         # a command in a service
-bun apps/cli/src/main.ts end <preview_id>                   # deletes the machine and its disk
+stickybeak logs <preview_id>                  # the build log
+stickybeak logs <preview_id> --service web    # one service's log
+stickybeak run <preview_id> web -- ls         # a command in a service
+stickybeak end <preview_id>                   # deletes the machine and its disk
 ```
 
-A preview that nobody uses for 30 minutes goes to sleep and keeps its data. The server can't see the
-requests that reach the app, so a preview can fall asleep while you use it. Open its `linkURL` to
-wake it.
+Unless you change the time, a preview goes to sleep soon after 30 minutes without use, and keeps its
+data. When `maxAwake` previews are awake and another starts, the server can put one to sleep after 5
+minutes without use. The server can't see the requests that reach the app, so a preview can fall
+asleep while you use it. Open its `linkURL` to wake it. To change that time, or to allow more repos,
+see [Configure the server](./configure-the-server.md).

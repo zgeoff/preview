@@ -41,9 +41,9 @@ stickybeak wait <preview_id>
 
 ## Features
 
-- **[Previews](../../docs/design/previews/service.md):** create, open, redeploy, extend and end a
+- **[Previews](../../docs/architecture/previews.md):** create, open, redeploy, extend and end a
   preview, and read its logs or run a command in it.
-- **Output for agents:** each command prints JSON, or text with `--human`.
+- **Output for agents:** each command prints JSON, or readable text when you ask for it.
 
 ## Configuration
 

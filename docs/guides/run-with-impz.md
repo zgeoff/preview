@@ -1,30 +1,34 @@
 # Run stickybeak with impz
 
-Run the server against an [impz](https://github.com/zgeoff/impz) host, and each preview opens at an
-HTTPS link, sleeps when idle and wakes on any request. A secret you give a preview never enters its
-machine.
+Run the server against an [impz](https://github.com/zgeoff/impz) host, and each preview's app opens
+at an HTTPS address, sleeps when idle and wakes on any request. A secret you give a preview never
+enters its machine.
 
 ## Before you start
 
 - An impz host on version 9 or later, on a tailnet, that
-  [serves HTTPS](https://github.com/zgeoff/impz/blob/main/docs/guides/https.md) there. This guide
-  calls its API `https://impz.example.com`.
+  [serves HTTPS](https://github.com/zgeoff/impz/blob/main/docs/guides/https.md) there. This guide's
+  `impz` commands match version 9.0.0-rc.12. The server refuses a host that can't enforce an egress
+  policy, which `impz info` reports, or that lacks a feature it needs, as
+  [When the server refuses to start](#when-the-server-refuses-to-start) shows. This guide calls its
+  API `https://impz.example.com`.
 - The `impz` command, signed in to that host as its owner.
-- A computer on that tailnet that runs the server, with [Bun](https://bun.sh) at the version in this
-  repo's `.bun-version` file. Put each browser that opens a preview on the tailnet too: stickybeak
-  doesn't make a preview public, so its link doesn't answer from the internet.
+- A computer on that tailnet that runs the server, with [Bun](https://bun.sh) 1.5.0 or later. Put
+  each browser that opens a preview on the tailnet too: stickybeak doesn't make a preview public, so
+  its link doesn't answer from the internet.
 - A GitHub App installed on the repo. Follow [Create the GitHub App](./github-app.md), and note its
   client ID and the path of its private key.
 
 ## Install
 
-1. Get the code and its dependencies:
+1. Install the server and the CLI:
 
    ```sh
-   git clone https://github.com/zgeoff/stickybeak.git
-   cd stickybeak
-   bun install
+   bun add --global @stickybeak/server @stickybeak/cli
    ```
+
+   Expect `stickybeak --version` to print a version. If your shell can't find the command, add the
+   folder that `bun pm bin --global` prints to your `PATH`.
 
 2. Make a folder for the database and the impz token:
 
@@ -41,17 +45,26 @@ machine.
 
    The variable lasts as long as the shell. Store the token where you keep your other secrets.
 
-## Build the machine image
+## Add the machine image
 
-Build the image on the impz host. The image gives each preview's machine Docker and Docker Compose:
+Add the released image to the impz host. It gives each preview's machine Docker and Docker Compose.
+For `<version>`, use the version that `stickybeak --version` prints:
 
 ```sh
-impz images build images/machine --name stickybeak-machine
+impz images add ghcr.io/zgeoff/stickybeak-machine:<version> --name stickybeak-machine
 impz images pin stickybeak-machine
 ```
 
-Expect `stickybeak-machine` in `impz images list`. The pin keeps the host from evicting the image
-while no preview uses it.
+Expect `impz images list` to show `stickybeak-machine` as pinned. The pin keeps the host from
+evicting the image while no preview uses it.
+
+The released image is amd64 only. For an arm64 host, or to change what a machine holds, build the
+image in place of the first command:
+
+```sh
+git clone https://github.com/zgeoff/stickybeak.git
+impz images build stickybeak/images/machine --name stickybeak-machine
+```
 
 ## Add the secrets
 
@@ -114,21 +127,55 @@ machines:
       impzSecret: preview-mail
 ```
 
-In the repo's Compose file, also pass the proxy and its certificate into the container of each
-service that uses a secret, as [Repo setup](../design/previews/repo.md) shows.
+The `linkURL` above opens only on the server's own computer. Before you share a pull request's link,
+serve port 8417 at an HTTPS address on the tailnet, such as with `tailscale serve --bg 8417`, and
+set `publicURL` to that address.
+
+When a service uses a secret, pass the proxy and its certificate into its container, as
+[Set up a repo for previews](./set-up-a-repo.md#use-a-secret) shows. For more repos, or another idle
+time or expiry, see [Configure the server](./configure-the-server.md).
 
 ## Start the server
 
+Start it from npm here, or from its image as [Run it as a container](#run-it-as-a-container) shows.
+
 ```sh
-bun services/server/src/main.ts --config <path_to_config>
+stickybeak-server --config <path_to_config>
 ```
 
 Expect: `listening on http://127.0.0.1:8417`. The server stays in this terminal.
 
+### Run it as a container
+
+The released image is amd64 only. Put the config and each file it names in one folder, `config`,
+that user 1000 can read. In the config, change these keys:
+
+```yaml
+apiListen: 0.0.0.0:8417
+databasePath: /data/stickybeak.db
+github:
+  appClientID: <client_id>
+  appKeyFile: /etc/stickybeak/<pem_file>
+machines:
+  tokenFile: /etc/stickybeak/impz-token # keep the other keys of this section
+```
+
+Then start the container. For `<version>`, use the version that `stickybeak --version` prints:
+
+```sh
+docker run --detach --publish 127.0.0.1:8417:8417 --volume stickybeak-data:/data \
+  --volume "$PWD/config:/etc/stickybeak:ro" ghcr.io/zgeoff/stickybeak:<version> \
+  --config /etc/stickybeak/stickybeak.yaml
+```
+
+Expect `curl http://127.0.0.1:8417/health` to print `ok`. It prints an error while the impz host
+doesn't answer.
+
 ## Deploy one preview
 
-1. In the repo that gets previews, commit `preview/compose.yaml` and push it. This one serves a
-   container's port 3000:
+1. In the repo that gets previews, commit `preview/compose.yaml` and push it. This one builds the
+   Dockerfile at the root of the repo and serves the app on its port 3000, which must answer at `/`.
+   For another app, see [Set up a repo for previews](./set-up-a-repo.md):
 
    ```yaml
    x-preview:
@@ -141,7 +188,7 @@ Expect: `listening on http://127.0.0.1:8417`. The server stays in this terminal.
        ports: ['8080:3000']
    ```
 
-2. In a second terminal, in the `stickybeak` folder, set the token and the server's address:
+2. In a second terminal, set the token and the server's address:
 
    ```sh
    export STICKYBEAK_URL=http://127.0.0.1:8417
@@ -151,13 +198,13 @@ Expect: `listening on http://127.0.0.1:8417`. The server stays in this terminal.
 3. Create the preview, and wait for its deploy:
 
    ```sh
-   bun apps/cli/src/main.ts create <owner>/<repo> --ref main
-   bun apps/cli/src/main.ts wait <preview_id>
+   stickybeak create <owner>/<repo> --ref main
+   stickybeak wait <preview_id>
    ```
 
    Expect: `"status":"ready"`, and a `url` such as `https://<name>--previews.impz.example.com`.
 
-4. Open the `url` in a browser on the host's tailnet.
+4. Open the `url` in a browser on the host's tailnet. Expect: your app.
 
 impz puts an idle preview's machine to sleep, and wakes it on the next request. A crawler's request
 wakes it too.
@@ -183,7 +230,7 @@ A preview's `failure.message` holds what impz refused:
   config names, or someone rebound the secret since you made the token. As the host's owner, run
   `impz tokens update stickybeak --grantable preview-mail`. Name every secret in the list, because
   impz removes the grants of one you leave out.
-- **`NOT_FOUND: image ... not found`:** [build the image](#build-the-machine-image), or fix
+- **`NOT_FOUND: image ... not found`:** [add the image](#add-the-machine-image), or fix
   `machines.image`.
 - **`The machine host had no room for 15 minutes`:** end a preview, or give impz a larger RAM
   budget.
