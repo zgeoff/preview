@@ -34,7 +34,14 @@ async function setupTest(options: Partial<ImpzMachineHostOptions> = {}) {
     return answer;
   };
 
+  let ids = 0;
+
   const machines = createImpzMachineHost({
+    createID: () => {
+      ids += 1;
+
+      return `id-${ids}`;
+    },
     url: impz.impd.url,
     token: impz.token,
     fetch: send,
@@ -92,6 +99,24 @@ test('it makes a machine as a public imp of the project with no backup and no ne
     policy: { mode: 'public' },
     backup: false,
     retryKey: expect.any(String),
+  });
+});
+
+test('it takes the key of a create and the ID of a command from its ID source', async () => {
+  const ctx = await setupTest();
+
+  await ctx.machines.ensure(ctx.spec);
+
+  const running = await ctx.machines.run(ctx.spec.name, { argv: ['true'] });
+
+  await readRunning(running);
+
+  const created = ctx.impd.calls.find((call) => call.procedure === 'imps/create');
+  const started = ctx.sent.findLast((message) => message.includes('"type":"start"'));
+
+  expect({ created: created?.input, started }).toMatchObject({
+    created: { retryKey: 'id-1' },
+    started: expect.stringMatching(/"sh","id-\d+","true"\]/u),
   });
 });
 

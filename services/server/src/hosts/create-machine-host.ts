@@ -22,6 +22,9 @@ export interface MachineHostDependencies {
   // The impz adapter's way out, for its calls and for the commands it runs.
   readonly fetch: Fetch;
   readonly openSocket: OpenSocket;
+
+  // The impz adapter's ID source.
+  readonly createID: () => string;
 }
 
 // The machine host that the `machines` section asks for. A refusal names the field to fix.
@@ -100,6 +103,7 @@ async function createImpzHost(
       machines: createImpzMachineHost({
         ...connection,
         openSocket: dependencies.openSocket,
+        createID: dependencies.createID,
         project: config.project,
         image: config.image,
         memoryMiB: config.memoryMiB,

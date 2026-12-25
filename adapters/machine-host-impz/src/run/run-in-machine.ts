@@ -15,7 +15,7 @@ export async function runInMachine(
   name: string,
   command: MachineCommand,
 ): ReturnType<MachineHost['run']> {
-  const runID = crypto.randomUUID();
+  const runID = ctx.options.createID();
 
   try {
     const handle = await withTimeLimit(ctx.options.clock, answerLimitMs, async (signal) => {

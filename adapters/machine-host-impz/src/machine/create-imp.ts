@@ -13,7 +13,7 @@ export async function createImp(
 
   // a create with other input under one key is a conflict, so the port is part of what it names
   const attempt = `${spec.name}:${spec.port}`;
-  const retryKey = ctx.retryKeys.get(attempt) ?? crypto.randomUUID();
+  const retryKey = ctx.retryKeys.get(attempt) ?? options.createID();
 
   ctx.retryKeys.set(attempt, retryKey);
 

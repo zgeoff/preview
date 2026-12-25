@@ -59,6 +59,7 @@ export async function startServer(dependencies: ServerDependencies): Promise<Sta
           clock,
           fetch: dependencies.fetch,
           openSocket: dependencies.openSocket,
+          createID: () => crypto.randomUUID(),
         })
       : { kind: 'ok' as const, machines: dependencies.machines };
 

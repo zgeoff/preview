@@ -16,6 +16,9 @@ export interface ImpzConnection {
 export interface ImpzMachineHostOptions extends ImpzConnection {
   readonly openSocket: OpenSocket;
 
+  // A new unique ID on each call, for the retry key of a create and the name of a command's cgroup.
+  readonly createID: () => string;
+
   // The impz project that holds every machine, and nothing else.
   readonly project: string;
   readonly image: string;
