@@ -9,6 +9,8 @@
 A caller names a branch or a tag to deploy. A caller can add a commit's SHA, and the server deploys
 it only when it is in the history of that branch or tag. The server refuses a SHA on its own.
 
+[Access](../architecture/access.md) covers how the server carries this out.
+
 ## Why
 
 - GitHub serves a fork's commits through the parent repo by their SHA (checked 2026-12). A SHA alone

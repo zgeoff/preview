@@ -55,8 +55,9 @@ fails at once, because it would fail again.
 
 ## A full machine host
 
-The server doesn't count machines, because the host knows its own room and a second count would
-drift from it. The host answers that it has no room, and says whether memory or disk ran out:
+Only the machine host decides whether there is room for a machine, because a count kept beside it
+would drift from it. On Docker that is the adapter's own limit, and on impz it is the host's. The
+host answers that it has no room, and says whether memory or disk ran out:
 
 - **Memory:** the server puts the least recently used idle preview to sleep and asks again. When no
   preview is idle, a deploy stays queued until its time in the queue runs out. A wake answers

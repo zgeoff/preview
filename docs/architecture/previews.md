@@ -5,7 +5,8 @@ should run, and its machine holds what it does run. The two can differ, so the s
 preview's status each time from the record and the machine, and stores no status.
 
 A preview comes from one of two sources. A caller makes one from a branch or a tag, and it has an
-expiry. An open pull request gets one by itself, and it lasts as long as the pull request is open.
+expiry. An open pull request gets one by itself, with no expiry, and it goes when the pull request
+closes.
 
 [Deploys and wakes](./deploys-and-wakes.md) owns how the machine comes to run the commit.
 [Pull requests](./pull-requests.md) owns when a pull request gets a preview.
@@ -26,8 +27,8 @@ flowchart LR
 ```
 
 The record separates the commit that the preview should run from the commit that its stack runs now.
-A push to a pull request changes only the first, so the preview is `waiting` while the old stack
-keeps running, and the next open deploys the new commit. A push starts no deploy, because most
+A push that keeps the Compose file changes only the first, so the preview is `waiting` while the old
+stack keeps running, and the next open deploys the new commit. A push starts no deploy, because most
 previews are never opened: people opened 2 in a sample of 31 pull requests (2026-12).
 
 A failure belongs to the commit it happened on. When the preview moves to another commit, the

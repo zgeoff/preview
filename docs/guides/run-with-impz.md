@@ -1,8 +1,8 @@
 # Run stickybeak with impz
 
-Run the server against an [impz](https://github.com/zgeoff/impz) host, and each preview opens at an
-HTTPS link, sleeps when idle and wakes on any request. A secret you give a preview never enters its
-machine.
+Run the server against an [impz](https://github.com/zgeoff/impz) host, and each preview's app opens
+at an HTTPS address, sleeps when idle and wakes on any request. A secret you give a preview never
+enters its machine.
 
 ## Before you start
 

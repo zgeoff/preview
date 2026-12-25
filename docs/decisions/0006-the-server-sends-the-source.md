@@ -9,6 +9,8 @@
 The server downloads a commit's files from GitHub and streams them into the machine. The files hold
 no `.git` folder, and the machine gets no GitHub credential.
 
+[Access](../architecture/access.md) covers how the server carries this out.
+
 ## Why
 
 - A preview's code can read everything in its machine, so a credential there would belong to the code

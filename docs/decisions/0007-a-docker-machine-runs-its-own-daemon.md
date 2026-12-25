@@ -10,6 +10,8 @@ On Docker, each preview gets a privileged container that runs a Docker daemon of
 refuses to use Docker until the operator's config accepts that a preview's code can take over the
 computer.
 
+[Machines](../architecture/machines.md) covers how the server carries this out.
+
 ## Why
 
 - Two previews of one repo use the same container names and ports, and a daemon each keeps them apart.

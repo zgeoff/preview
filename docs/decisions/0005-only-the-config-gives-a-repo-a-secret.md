@@ -9,6 +9,8 @@
 The server's config lists the secrets that each repo's previews get. Nothing in a repo can name a
 secret that it wants.
 
+[Access](../architecture/access.md) covers how the server carries this out.
+
 ## Why
 
 - The operator owns the secrets, and a preview runs code from any branch. A list in the repo would let
