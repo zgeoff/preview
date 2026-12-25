@@ -1,10 +1,10 @@
 import { expect, test } from 'bun:test';
 import { symlink } from 'node:fs/promises';
 import { join } from 'node:path';
+import { toSettledResult } from '@zgeoff/std';
 import { createTempDir } from '@zgeoff/testing/fs';
 import { createGitRepo, readGitEnv, runGit } from '@zgeoff/testing/git';
 import { buildTarArchive } from '../test-utils/build-tar-archive.ts';
-import { ArchiveError } from './archive-error.ts';
 import { createCheckedArchive } from './create-checked-archive.ts';
 
 test.each([
@@ -29,7 +29,12 @@ test.each([
   const source = new Blob([buildTarArchive(entries)]).stream();
   const read = new Response(createCheckedArchive(source)).arrayBuffer();
 
-  await expect(read).rejects.toThrow('the source archive');
+  const settled = await toSettledResult(read);
+
+  expect(settled).toMatchObject({
+    status: 'rejected',
+    reason: { message: expect.stringContaining('the source archive') },
+  });
 });
 
 test.each([
@@ -85,7 +90,12 @@ test.each([
   const source = new Blob([buildTarArchive(entries)]).stream();
   const read = new Response(createCheckedArchive(source)).arrayBuffer();
 
-  await expect(read).rejects.toThrowWithMessage(Error, new RegExp(`^${message}$`, 'u'));
+  const settled = await toSettledResult(read);
+
+  expect(settled).toMatchObject({
+    status: 'rejected',
+    reason: { message: expect.stringMatching(new RegExp(`^${message}$`, 'u')) },
+  });
 });
 
 test.each([
@@ -100,10 +110,12 @@ test.each([
 
   const read = new Response(createCheckedArchive(new Blob([bytes]).stream())).arrayBuffer();
 
-  await expect(read).rejects.toThrowWithMessage(
-    ArchiveError,
-    'the source archive holds a description that is not of a tar',
-  );
+  const settled = await toSettledResult(read);
+
+  expect(settled).toMatchObject({
+    status: 'rejected',
+    reason: { message: 'the source archive holds a description that is not of a tar' },
+  });
 });
 
 test('it passes an archive whose pax size is a whole number', async () => {
@@ -123,14 +135,24 @@ test('it passes on no byte of a chunk that holds a bad entry', async () => {
   const bytes = buildTarArchive([{ name: '/etc/passwd' }]);
   const reader = createCheckedArchive(new Blob([bytes]).stream()).getReader();
 
-  await expect(reader.read()).rejects.toThrow('a path that leaves the repo');
+  const settled = await toSettledResult(reader.read());
+
+  expect(settled).toMatchObject({
+    status: 'rejected',
+    reason: { message: expect.stringContaining('a path that leaves the repo') },
+  });
 });
 
 test('it passes on no byte of an archive whose one link leaves the repo', async () => {
   const bytes = buildTarArchive([{ name: 'top/a', type: '2', target: '/etc/passwd' }]);
   const reader = createCheckedArchive(new Blob([bytes]).stream()).getReader();
 
-  await expect(reader.read()).rejects.toThrow('a symbolic link that leaves the repo');
+  const settled = await toSettledResult(reader.read());
+
+  expect(settled).toMatchObject({
+    status: 'rejected',
+    reason: { message: expect.stringContaining('a symbolic link that leaves the repo') },
+  });
 });
 
 test('it passes on no last chunk before the links that go through each other are checked', async () => {
@@ -141,7 +163,12 @@ test('it passes on no last chunk before the links that go through each other are
 
   const reader = createCheckedArchive(new Blob([bytes]).stream()).getReader();
 
-  await expect(reader.read()).rejects.toThrow('a symbolic link that leaves the repo');
+  const settled = await toSettledResult(reader.read());
+
+  expect(settled).toMatchObject({
+    status: 'rejected',
+    reason: { message: expect.stringContaining('a symbolic link that leaves the repo') },
+  });
 });
 
 test('it fails the read of a tar that ends inside its gzip', async () => {
@@ -150,7 +177,12 @@ test('it fails the read of a tar that ends inside its gzip', async () => {
   const source = new Blob([bytes.subarray(0, -12)]).stream();
   const read = new Response(createCheckedArchive(source)).arrayBuffer();
 
-  await expect(read).rejects.toThrow('the source archive');
+  const settled = await toSettledResult(read);
+
+  expect(settled).toMatchObject({
+    status: 'rejected',
+    reason: { message: expect.stringContaining('the source archive') },
+  });
 });
 
 test('it passes through unchanged what git writes, with long names and links that stay inside', async () => {

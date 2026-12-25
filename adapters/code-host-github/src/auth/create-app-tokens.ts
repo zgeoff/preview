@@ -74,7 +74,9 @@ export function createAppTokens(dependencies: AppTokensDependencies): AppTokens 
     let pending = minting.get(key);
 
     if (pending === undefined) {
-      pending = runMint(mint, () => minting.delete(key));
+      pending = runMint(mint, () => {
+        minting.delete(key);
+      });
 
       minting.set(key, pending);
     }

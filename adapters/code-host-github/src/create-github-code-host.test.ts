@@ -163,10 +163,12 @@ test('it lists the pull requests of every page and leaves out those from forks',
 
 test('it fails the list of pull requests of a repo it cannot see', async () => {
   const ctx = await setupTest();
+  const settled = await toSettledResult(ctx.codeHost.listPullRequests('acme/kiln'));
 
-  await expect(ctx.codeHost.listPullRequests('acme/kiln')).rejects.toThrow(
-    'the App is not installed on acme/kiln',
-  );
+  expect(settled).toMatchObject({
+    status: 'rejected',
+    reason: { message: expect.stringContaining('the App is not installed on acme/kiln') },
+  });
 });
 
 test("it lists the config's repos that the App is installed on", async () => {
@@ -387,10 +389,12 @@ test.each([
       }),
   );
 
-  await expect(ctx.codeHost.listPullRequests('acme/greenhouse')).rejects.toThrowWithMessage(
-    Error,
-    "GitHub's rate limit refused GET /repos/acme/greenhouse/installation",
-  );
+  const settled = await toSettledResult(ctx.codeHost.listPullRequests('acme/greenhouse'));
+
+  expect(settled).toMatchObject({
+    status: 'rejected',
+    reason: { message: "GitHub's rate limit refused GET /repos/acme/greenhouse/installation" },
+  });
 });
 
 test('it gives up on a request after 30 seconds', async () => {
@@ -425,12 +429,18 @@ test('it names neither the body nor the address of a failed download in its erro
       : answer(),
   );
 
-  await expect(
+  const settled = await toSettledResult(
     ctx.codeHost.readSource({ repo: 'acme/greenhouse', commit: ctx.head }),
-  ).rejects.toThrowWithMessage(
-    Error,
-    /^GitHub answered 500 to the archive of GET \/repos\/acme\/greenhouse\/tarball\/[\da-f]{40}$/u,
   );
+
+  expect(settled).toMatchObject({
+    status: 'rejected',
+    reason: {
+      message: expect.stringMatching(
+        /^GitHub answered 500 to the archive of GET \/repos\/acme\/greenhouse\/tarball\/[\da-f]{40}$/u,
+      ),
+    },
+  });
 });
 
 test.each([
@@ -447,12 +457,17 @@ test.each([
 
     ctx.github.intercept(() => new Response('Not Found', { status: 404 }));
 
-    const read =
+    const read: Promise<unknown> =
       kind === 'pulls'
         ? ctx.codeHost.isPullRequestOpen({ repo, number: 1 })
         : ctx.codeHost.readFile({ repo, commit: ctx.head, path: 'preview/compose.yaml' });
 
-    await expect(read).rejects.toThrow('GitHub answered 404');
+    const settled = await toSettledResult(read);
+
+    expect(settled).toMatchObject({
+      status: 'rejected',
+      reason: { message: expect.stringContaining('GitHub answered 404') },
+    });
   },
 );
 
@@ -613,9 +628,18 @@ test.each([
       return isArchive ? new Response('a secondary rate limit', { status: 403 }) : answer();
     });
 
-    await expect(
+    const settled = await toSettledResult(
       ctx.codeHost.readSource({ repo: 'acme/greenhouse', commit: ctx.head }),
-    ).rejects.toThrow(`GitHub's rate limit refused ${prefix}GET /repos/acme/greenhouse/tarball/`);
+    );
+
+    expect(settled).toMatchObject({
+      status: 'rejected',
+      reason: {
+        message: expect.stringContaining(
+          `GitHub's rate limit refused ${prefix}GET /repos/acme/greenhouse/tarball/`,
+        ),
+      },
+    });
   },
 );
 
