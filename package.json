@@ -62,7 +62,8 @@
     "test": "rig unit",
     "check:docs": "chex prose length links readmes skill",
     "test:related": "rig related",
-    "test:e2e": "rig e2e"
+    "test:e2e": "rig e2e",
+    "test:docker": "rig docker"
   },
   "devDependencies": {
     "@commitlint/cli": "catalog:",

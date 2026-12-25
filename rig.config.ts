@@ -1,7 +1,10 @@
 import { defineRig } from '@zgeoff/rig';
 
 export default defineRig({
-  lanes: {},
+  lanes: {
+    // a test makes real machines, and the journey builds a Compose app in one
+    docker: { limit: '300s' },
+  },
   programs: {
     stickybeak: {
       package: 'apps/cli',
