@@ -1,6 +1,7 @@
 import { recordKeepMs } from '../constants.ts';
 import type { PreviewsContext } from '../core/create-context.ts';
 import { findRepoConfig } from '../find-repo-config.ts';
+import { formatErrorName } from '../format-error-name.ts';
 import type { PreviewRecord } from '../types.ts';
 
 // Deletes the record of a preview that ended 30 days ago, once its pull request is closed.
@@ -37,7 +38,7 @@ async function probeOpenPullRequest(ctx: PreviewsContext, record: PreviewRecord)
       number: record.source.number,
     });
   } catch (error) {
-    ctx.log(`could not read the pull request of ${record.id}: ${String(error)}`);
+    ctx.log(`could not read the pull request of ${record.id}: ${formatErrorName(error)}`);
 
     return true;
   }

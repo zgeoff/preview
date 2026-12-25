@@ -1,5 +1,5 @@
 import { openPreviewStore } from '@stickybeak/preview-store-sqlite';
-import { createPreviews, parseDuration } from '@stickybeak/previews';
+import { createPreviews, parseDuration, formatErrorName } from '@stickybeak/previews';
 import type { CodeHost, MachineHost, Previews } from '@stickybeak/previews';
 import type { Clock } from '@zgeoff/std';
 import invariant from 'tiny-invariant';
@@ -86,6 +86,13 @@ export async function startServer(dependencies: ServerDependencies): Promise<Sta
         server.timeout(request, 0);
 
         return handleRequest(request);
+      },
+
+      // Bun's own handler prints the whole error, which can carry a command's output
+      error: (error) => {
+        log(`a request failed: ${formatErrorName(error)}`);
+
+        return new Response('Internal error', { status: 500 });
       },
     });
 

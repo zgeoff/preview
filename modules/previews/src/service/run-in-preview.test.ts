@@ -205,3 +205,15 @@ test('it lets a preview sleep after a command that could not read its machine', 
 
   expect(read).toMatchObject({ preview: { status: 'asleep' } });
 });
+
+test('it logs an interrupted command without the text of its error', async () => {
+  const ctx = createTestPreviews();
+
+  const seeded = await seedPreview(ctx);
+
+  ctx.machines.setBehaviourOnce('exec', { throws: 'example command output' });
+
+  await ctx.previews.run({ previewID: seeded.id, service: 'web', argv: ['true'] });
+
+  expect(ctx.log.at(-1)).toBe(`command in ${seeded.id} was interrupted: Error`);
+});

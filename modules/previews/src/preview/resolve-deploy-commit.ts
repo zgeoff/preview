@@ -1,5 +1,6 @@
 import { composeFilePath } from '../constants.ts';
 import type { PreviewsContext } from '../core/create-context.ts';
+import { formatErrorName } from '../format-error-name.ts';
 import type { CommitQuery, PreviewError } from '../types.ts';
 
 export type DeployCommit = { kind: 'found'; commit: string } | PreviewError;
@@ -39,7 +40,7 @@ export async function resolveDeployCommit(
 
     return file === null ? { kind: 'compose-file-missing', commit: resolved.commit } : resolved;
   } catch (error) {
-    ctx.log(`GitHub did not answer for ${query.repo}: ${String(error)}`);
+    ctx.log(`GitHub did not answer for ${query.repo}: ${formatErrorName(error)}`);
 
     return { kind: 'github-unavailable' };
   }

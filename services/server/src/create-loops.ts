@@ -1,4 +1,5 @@
 import type { Previews } from '@stickybeak/previews';
+import { formatErrorName } from '@stickybeak/previews';
 import { createBackgroundWork } from '@zgeoff/std';
 import type { Clock } from '@zgeoff/std';
 
@@ -31,7 +32,7 @@ export function createLoops(dependencies: LoopsDependencies): Loops {
   const work = createBackgroundWork({
     clock: dependencies.clock,
     onError: (error, label) => {
-      dependencies.log(`the ${label} loop stopped: ${String(error)}`);
+      dependencies.log(`the ${label} loop stopped: ${formatErrorName(error)}`);
     },
   });
 
@@ -47,7 +48,7 @@ export function createLoops(dependencies: LoopsDependencies): Loops {
         try {
           await loop.pass();
         } catch (error) {
-          dependencies.log(`a ${loop.name} pass failed: ${String(error)}`);
+          dependencies.log(`a ${loop.name} pass failed: ${formatErrorName(error)}`);
         }
       }
     });

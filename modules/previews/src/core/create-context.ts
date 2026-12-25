@@ -1,5 +1,6 @@
 import { createBackgroundWork } from '@zgeoff/std';
 import type { BackgroundWork } from '@zgeoff/std';
+import { formatErrorName } from '../format-error-name.ts';
 import type { PreviewsDependencies } from '../types.ts';
 import { createChanges } from './create-changes.ts';
 import type { Changes } from './create-changes.ts';
@@ -24,7 +25,7 @@ export function createContext(dependencies: PreviewsDependencies): PreviewsConte
     background: createBackgroundWork({
       clock: dependencies.clock,
       onError: (error, label) => {
-        dependencies.log(`${label} failed: ${String(error)}`);
+        dependencies.log(`${label} failed: ${formatErrorName(error)}`);
       },
     }),
   };

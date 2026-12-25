@@ -1,6 +1,7 @@
 import type { PreviewsContext } from '../core/create-context.ts';
 import { startDeploy } from '../deploy/start-deploy.ts';
 import { findRepoConfig } from '../find-repo-config.ts';
+import { formatErrorName } from '../format-error-name.ts';
 import { endPreview } from '../preview/end-preview.ts';
 import type { PreviewRecord } from '../types.ts';
 import { applyChangedSecrets } from './apply-changed-secrets.ts';
@@ -15,7 +16,7 @@ export async function runRecovery(ctx: PreviewsContext): Promise<void> {
     try {
       await runRecordRecovery(ctx, record);
     } catch (error) {
-      ctx.log(`could not recover ${record.id}: ${String(error)}`);
+      ctx.log(`could not recover ${record.id}: ${formatErrorName(error)}`);
     }
   }
 
@@ -25,7 +26,7 @@ export async function runRecovery(ctx: PreviewsContext): Promise<void> {
   try {
     await removeOrphanMachines(ctx);
   } catch (error) {
-    ctx.log(`could not delete orphan machines: ${String(error)}`);
+    ctx.log(`could not delete orphan machines: ${formatErrorName(error)}`);
   }
 }
 

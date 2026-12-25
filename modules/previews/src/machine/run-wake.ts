@@ -2,6 +2,7 @@ import { wakeLimitMs } from '../constants.ts';
 import type { PreviewsContext } from '../core/create-context.ts';
 import { createDeadline } from '../core/create-deadline.ts';
 import { findRepoConfig } from '../find-repo-config.ts';
+import { formatErrorName } from '../format-error-name.ts';
 import type { PreviewRecord, WakeOutcome } from '../types.ts';
 import { removeMachine } from './remove-machine.ts';
 import { runCompose } from './run-compose.ts';
@@ -88,7 +89,7 @@ async function runWakeSteps(
 
     return isHealthy ? 'done' : 'failed';
   } catch (error) {
-    ctx.log(`wake of ${record.id} failed: ${String(error)}`);
+    ctx.log(`wake of ${record.id} failed: ${formatErrorName(error)}`);
 
     return 'failed';
   }

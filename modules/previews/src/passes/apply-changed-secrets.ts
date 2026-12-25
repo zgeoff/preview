@@ -1,6 +1,7 @@
 import { wakeLimitMs } from '../constants.ts';
 import type { PreviewsContext } from '../core/create-context.ts';
 import { findRepoConfig } from '../find-repo-config.ts';
+import { formatErrorName } from '../format-error-name.ts';
 import { runEnsureWithRoom } from '../machine/run-ensure-with-room.ts';
 import type { PreviewRecord } from '../types.ts';
 
@@ -14,7 +15,7 @@ export async function applyChangedSecrets(ctx: PreviewsContext): Promise<void> {
     try {
       await applySecretsTo(ctx, record.id);
     } catch (error) {
-      ctx.log(`could not change the secrets of ${record.id}: ${String(error)}`);
+      ctx.log(`could not change the secrets of ${record.id}: ${formatErrorName(error)}`);
     }
   }
 }

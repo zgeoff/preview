@@ -3,6 +3,7 @@ import { buildMachineName } from '../build-machine-name.ts';
 import { composeFilePath } from '../constants.ts';
 import type { PreviewsContext } from '../core/create-context.ts';
 import { findRepoConfig } from '../find-repo-config.ts';
+import { formatErrorName } from '../format-error-name.ts';
 import { endPreview } from '../preview/end-preview.ts';
 import type { PreviewRecord, PullRequest } from '../types.ts';
 import { collectHeadsToRead, collectPullRequestChanges } from './collect-pull-request-changes.ts';
@@ -39,7 +40,7 @@ async function readRepoFacts(ctx: PreviewsContext, repo: string): Promise<RepoFa
 
     return { pullRequests, records, hasComposeFile, closed };
   } catch (error) {
-    ctx.log(`could not read the pull requests of ${repo}: ${String(error)}`);
+    ctx.log(`could not read the pull requests of ${repo}: ${formatErrorName(error)}`);
 
     return null;
   }
@@ -212,7 +213,7 @@ async function writeComment(
   try {
     await ctx.codeHost.writeComment({ repo: record.repo, pullRequest: number, body });
   } catch (error) {
-    ctx.log(`could not write the comment of ${record.repo}#${number}: ${String(error)}`);
+    ctx.log(`could not write the comment of ${record.repo}#${number}: ${formatErrorName(error)}`);
 
     return;
   }

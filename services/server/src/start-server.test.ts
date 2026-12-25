@@ -70,3 +70,17 @@ test('it ends an expired preview on its expiry loop', async () => {
     expect(read.status).toBe('ended');
   });
 });
+
+test('it logs a failed request without the text of its error', async () => {
+  const server = await startTestServer();
+  const previewID = await createReadyPreview(server);
+
+  server.machines.failNextList();
+
+  const response = await fetch(`${server.url}/open/${previewID}`);
+
+  expect({ status: response.status, log: server.log.at(-1) }).toStrictEqual({
+    status: 500,
+    log: 'a request failed: Error',
+  });
+});

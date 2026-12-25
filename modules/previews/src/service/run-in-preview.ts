@@ -1,6 +1,7 @@
 import { outputLimitBytes, runLimitMs } from '../constants.ts';
 import type { PreviewsContext } from '../core/create-context.ts';
 import { createDeadline } from '../core/create-deadline.ts';
+import { formatErrorName } from '../format-error-name.ts';
 import { buildComposeCommand, runMachineCommand } from '../machine/run-compose.ts';
 import type { CommandResult, OutputChunk } from '../types.ts';
 import { openService } from './open-service.ts';
@@ -89,7 +90,7 @@ async function runServiceCommand(
       },
     };
   } catch (error) {
-    ctx.log(`command in ${target.record.id} was interrupted: ${String(error)}`);
+    ctx.log(`command in ${target.record.id} was interrupted: ${formatErrorName(error)}`);
 
     return { kind: 'run-interrupted' };
   } finally {
