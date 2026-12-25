@@ -121,6 +121,27 @@ test('it lists no imp of another project that the token can see', async () => {
   expect(listed.map((machine) => machine.name)).toStrictEqual(['greenhouse-k3f9x2']);
 });
 
+test('it gives the time of the last request to a machine', async () => {
+  const ctx = await setupTest();
+
+  await ctx.machines.ensure(ctx.spec);
+
+  const imp = await ctx.impd.client.imps.get({ name: 'previews/greenhouse-k3f9x2' });
+
+  // the pair after the data says which field holds a date
+  ctx.impd.fail('imps/list', {
+    status: 200,
+    body: {
+      json: [{ ...imp, lastRequestAt: '2026-01-05T09:00:00.000Z' }],
+      meta: [['date', 0, 'lastRequestAt']],
+    },
+  });
+
+  const [listed] = await ctx.machines.list();
+
+  expect(listed?.lastRequestAt).toBe('2026-01-05T09:00:00.000Z');
+});
+
 test('it moves an imp to another port and keeps the imp and its URL', async () => {
   const ctx = await setupTest();
   const first = await ctx.machines.ensure(ctx.spec);
@@ -284,26 +305,41 @@ test.each([
   },
 );
 
-test.each([
-  ['RAM_BUDGET_EXCEEDED', 'memory'],
-  ['DISK_FULL', 'disk'],
-] as const)(
-  'it says there is no room when the create of an imp fails with %s',
-  async (code, of) => {
-    const ctx = await setupTest();
+test('it says there is no room when the create of an imp fails for want of RAM', async () => {
+  // more than the whole RAM budget of the host, which impz finds at the boot
+  const ctx = await setupTest({ memoryMiB: 8192, maxMemoryMiB: 8192 });
+  const ensured = await ctx.machines.ensure(ctx.spec);
 
-    ctx.impd.fail('operations/wait', {
-      status: 200,
-      body: {
-        json: { id: 'op-1', state: 'failed', revision: 1, steps: [], error: { code, message: '' } },
-      },
-    });
+  expect(ensured).toStrictEqual({ kind: 'no-room', of: 'memory' });
+});
 
-    const ensured = await ctx.machines.ensure(ctx.spec);
+test('it says there is no room when the create of an imp fails for want of disk', async () => {
+  const ctx = await setupTest();
 
-    expect(ensured).toStrictEqual({ kind: 'no-room', of });
-  },
-);
+  const error = { code: 'DISK_FULL', message: '' };
+
+  ctx.impd.fail('operations/wait', {
+    status: 200,
+    body: { json: { id: 'op-1', state: 'failed', revision: 1, steps: [], error } },
+  });
+
+  const ensured = await ctx.machines.ensure(ctx.spec);
+
+  expect(ensured).toStrictEqual({ kind: 'no-room', of: 'disk' });
+});
+
+test('it throws what it finds wrong after a change, rather than answer unknown', async () => {
+  const ctx = await setupTest();
+
+  const urls = { local: 'http://kiln.imp.localhost', https: null };
+
+  ctx.impd.fail('imps/url', { status: 200, body: { json: urls } });
+
+  await expect(ctx.machines.ensure(ctx.spec)).rejects.toThrowWithMessage(
+    Error,
+    /^impz has no HTTPS address/u,
+  );
+});
 
 test('it makes a new create after impz refused one', async () => {
   const ctx = await setupTest();

@@ -35,6 +35,11 @@ export async function ensureMachine(
       return { kind: 'awake' as const, machine };
     });
   } catch (error) {
+    // the adapter's own finding, which no retry would change
+    if (error instanceof ImpzError) {
+      throw error;
+    }
+
     return match(pickFailure(error))
       .returnType<Awaited<ReturnType<MachineHost['ensure']>>>()
       .with({ kind: 'no-room' }, (full) => full)
