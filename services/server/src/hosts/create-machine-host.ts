@@ -119,6 +119,10 @@ async function createImpzHost(
       kind: 'refused',
       message: `machines.url: the impz host at ${config.url} has no HTTPS domain, so a preview's link would not work as a secure context. Set up HTTPS on that host.`,
     }))
+    .with({ kind: 'no-egress' }, () => ({
+      kind: 'refused',
+      message: `machines.url: the impz host at ${config.url} can't enforce an egress policy, so it would refuse every preview. Fix the host's firewall, until \`impz info\` reports the egress policies enforced.`,
+    }))
     .with({ kind: 'missing-features' }, (missing) => ({
       kind: 'refused',
       message: `machines.url: the impz host at ${config.url} lacks ${missing.features.join(', ')}. Upgrade it to impz 9 or later.`,

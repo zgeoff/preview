@@ -10,6 +10,7 @@ export type ImpzCheck =
   | { kind: 'ok' }
   | { kind: 'unauthorized' }
   | { kind: 'no-https' }
+  | { kind: 'no-egress' }
   | { kind: 'missing-features'; features: readonly string[] }
   | { kind: 'failed'; message: string };
 
@@ -35,6 +36,11 @@ export async function checkImpzHost(connection: ImpzConnection): Promise<ImpzChe
 
       if (missing.length > 0) {
         return { kind: 'missing-features' as const, features: missing };
+      }
+
+      // every machine is made under the public policy, which needs the host's firewall
+      if (info.egress?.isEnforced === false) {
+        return { kind: 'no-egress' as const };
       }
 
       return info.https === undefined || info.https === null

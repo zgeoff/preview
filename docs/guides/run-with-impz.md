@@ -170,6 +170,7 @@ wakes it too.
 | `machines.tokenFile: impz answered 401`     | Remove the token with `impz tokens remove stickybeak`, and make a new one.                 |
 | `machines.url: ... has no HTTPS domain`     | [Set up HTTPS](https://github.com/zgeoff/impz/blob/main/docs/guides/https.md) on the host. |
 | `machines.url: ... lacks`                   | Upgrade the impz host to version 9 or later.                                               |
+| `machines.url: ... can't enforce`           | Fix the host's firewall, until `impz info` reports the egress policies enforced.           |
 | `machines.url: the server can't use`        | Check the URL, and that this computer reaches the host's API.                              |
 | `names the secret ... does not define`      | Define the secret under `machines.secrets`, or drop it from the repo.                      |
 

@@ -40,6 +40,20 @@ test('it says a host with no HTTPS domain has none', async () => {
   expect(checked).toStrictEqual({ kind: 'no-https' });
 });
 
+test('it says a host that cannot enforce an egress policy has none enforced', async () => {
+  const ctx = await setupTest();
+  const info = await ctx.impd.client.system.info();
+
+  ctx.impd.fail('system/info', {
+    status: 200,
+    body: { json: { ...info, egress: { isEnforced: false } } },
+  });
+
+  const checked = await checkImpzHost(ctx.connection);
+
+  expect(checked).toStrictEqual({ kind: 'no-egress' });
+});
+
 test('it names each feature that the host lacks', async () => {
   const ctx = await setupTest({ features: { projects: false, destroyIdCheck: false } });
   const checked = await checkImpzHost(ctx.connection);

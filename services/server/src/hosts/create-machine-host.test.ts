@@ -107,6 +107,26 @@ test.each([
   expect(started).toStrictEqual({ kind: 'refused', message: expect.stringContaining(message) });
 });
 
+test('it refuses to start on an impz host that cannot enforce an egress policy', async () => {
+  const ctx = await setupTest();
+
+  await Bun.write(ctx.tokenFile, ctx.token);
+
+  const info = await ctx.impd.client.system.info();
+
+  ctx.impd.fail('system/info', {
+    status: 200,
+    body: { json: { ...info, egress: { isEnforced: false } } },
+  });
+
+  const started = await ctx.start();
+
+  expect(started).toStrictEqual({
+    kind: 'refused',
+    message: expect.stringContaining("can't enforce an egress policy"),
+  });
+});
+
 test('it refuses to start when the impz host gives no usable answer', async () => {
   const ctx = await setupTest();
 
