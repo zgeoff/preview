@@ -7,8 +7,8 @@
 A person or an agent gives the service a pushed commit of a repo, and gets back a URL where that
 commit runs. The service starts the repo's Compose stack in a machine of its own, puts the machine
 to sleep when nobody uses it, and removes it when its pull request closes or its time runs out. A
-repo that the operator allows joins by adding one Compose file, and `preview create acme/greenhouse
---ref main` deploys it.
+repo that the operator allows joins by adding one Compose file, and `stickybeak create
+acme/greenhouse --ref main` deploys it.
 
 ## Shape
 
@@ -43,12 +43,16 @@ A machine is an isolated Linux computer with its own Docker daemon. A deployment
   one. [0003](../../decisions/0003-a-preview-runs-a-commit.md)
 - **A preview with no pull request expires.** It has a default, the caller can override it, and the
   config caps it.
+- **The project is called stickybeak.**
 
 ## Designer's calls and assumptions
 
 - **The first release has a Docker adapter beside the impz one.** With one adapter, nothing shows
   that the port is free of impz. A newcomer with only Docker can also try the service. Leaving
   Docker for later would save an adapter, and leave the port untested.
+- **A repo's side of the contract says `preview`, and everything else says `stickybeak`.** The
+  folder, `x-preview` and the `PREVIEW_` variables name what the repo gets, so its own scripts read
+  plainly. The packages are `@stickybeak/<folder>`, and the CLI's command is `stickybeak`.
 - **The code has one package per part:** `services/server`, `apps/cli`, `libs/contract`,
   `modules/previews`, `adapters/machine-host-impz`, `adapters/machine-host-docker`,
   `adapters/code-host-github` and `adapters/preview-store-sqlite`. The `previews` module owns every
@@ -64,8 +68,3 @@ A machine is an isolated Linux computer with its own Docker daemon. A deployment
 - **Previews open to the internet.** The operator puts the service on a private network.
 - **MCP tools.** An agent with a shell uses the CLI.
 - **A web dashboard.** The CLI lists previews.
-
-## Open questions
-
-- **For the owner: what is the project called?** Until then the repo, the packages, the CLI command
-  and the `preview/` folder all say `preview`.

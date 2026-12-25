@@ -24,12 +24,12 @@ flowchart LR
 ## Contracts
 
 ```sh
-preview create acme/greenhouse --ref main --expires-in 3d
+stickybeak create acme/greenhouse --ref main --expires-in 3d
 # → { "previewID": "pv_k3f9x2", "status": "queued", "linkURL": "https://…/open/pv_k3f9x2", … }
-preview wait pv_k3f9x2
+stickybeak wait pv_k3f9x2
 # → { "previewID": "pv_k3f9x2", "status": "ready", "url": "https://greenhouse-k3f9x2.…", … }
-preview logs pv_k3f9x2 --service web --tail 50
-preview run pv_k3f9x2 db -- psql -U app -c 'select count(*) from plants'
+stickybeak logs pv_k3f9x2 --service web --tail 50
+stickybeak run pv_k3f9x2 db -- psql -U app -c 'select count(*) from plants'
 # → { "exitCode": 0, "stdout": "…", "stderr": "", "isTruncated": false }
 ```
 
