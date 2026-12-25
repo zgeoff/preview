@@ -166,7 +166,7 @@
         {
           "description": "The preview, such as pv_k3f9x2.",
           "field": "previewID",
-          "flag": "preview-i-d",
+          "flag": "preview-id",
           "fromFile": false,
           "positional": true,
           "repeated": false,
@@ -290,14 +290,14 @@
         "type": "object"
       },
       "path": "previews.end",
-      "usage": "stickybeak end <preview-i-d>"
+      "usage": "stickybeak end <preview-id>"
     },
     "extend": {
       "flags": [
         {
           "description": "The preview, such as pv_k3f9x2.",
           "field": "previewID",
-          "flag": "preview-i-d",
+          "flag": "preview-id",
           "fromFile": false,
           "positional": true,
           "repeated": false,
@@ -431,14 +431,14 @@
         "type": "object"
       },
       "path": "previews.extend",
-      "usage": "stickybeak extend <preview-i-d> --expires-in <string>"
+      "usage": "stickybeak extend <preview-id> --expires-in <string>"
     },
     "get": {
       "flags": [
         {
           "description": "The preview, such as pv_k3f9x2.",
           "field": "previewID",
-          "flag": "preview-i-d",
+          "flag": "preview-id",
           "fromFile": false,
           "positional": true,
           "repeated": false,
@@ -562,7 +562,7 @@
         "type": "object"
       },
       "path": "previews.get",
-      "usage": "stickybeak get <preview-i-d>"
+      "usage": "stickybeak get <preview-id>"
     },
     "list": {
       "flags": [
@@ -717,14 +717,14 @@
       "usage": "stickybeak list [--repo <string>] [--pull-request <integer>] [--include-ended | --no-include-ended]"
     },
     "logs": {
-      "usage": "stickybeak logs <previewID> [--service <string>] [--tail <number>] [--follow]"
+      "usage": "stickybeak logs <preview-id> [--service <string>] [--tail <number>] [--follow]"
     },
     "open": {
       "flags": [
         {
           "description": "The preview, such as pv_k3f9x2.",
           "field": "previewID",
-          "flag": "preview-i-d",
+          "flag": "preview-id",
           "fromFile": false,
           "positional": true,
           "repeated": false,
@@ -848,14 +848,14 @@
         "type": "object"
       },
       "path": "previews.open",
-      "usage": "stickybeak open <preview-i-d>"
+      "usage": "stickybeak open <preview-id>"
     },
     "redeploy": {
       "flags": [
         {
           "description": "The preview, such as pv_k3f9x2.",
           "field": "previewID",
-          "flag": "preview-i-d",
+          "flag": "preview-id",
           "fromFile": false,
           "positional": true,
           "repeated": false,
@@ -999,14 +999,14 @@
         "type": "object"
       },
       "path": "previews.redeploy",
-      "usage": "stickybeak redeploy <preview-i-d> [--ref <string>] [--commit <string>]"
+      "usage": "stickybeak redeploy <preview-id> [--ref <string>] [--commit <string>]"
     },
     "run": {
       "flags": [
         {
           "description": "The preview, such as pv_k3f9x2.",
           "field": "previewID",
-          "flag": "preview-i-d",
+          "flag": "preview-id",
           "fromFile": false,
           "positional": true,
           "repeated": false,
@@ -1057,10 +1057,10 @@
         "type": "object"
       },
       "path": "previews.run",
-      "usage": "stickybeak run <preview-i-d> <service> <argv>..."
+      "usage": "stickybeak run <preview-id> <service> <argv>..."
     },
     "wait": {
-      "usage": "stickybeak wait <previewID>"
+      "usage": "stickybeak wait <preview-id>"
     }
   },
   "skipped": [

@@ -9,7 +9,7 @@ export function createLogsCommand(
   return {
     description: "Prints a preview's build log, or with --service the log of one service.",
     args: {
-      previewID: { type: 'positional', description: 'The preview, such as pv_k3f9x2.' },
+      'preview-id': { type: 'positional', description: 'The preview, such as pv_k3f9x2.' },
       service: { type: 'string', description: 'A service of the Compose file.' },
       tail: { type: 'number', description: 'Lines to start from. Default 200.' },
       follow: { type: 'boolean', short: 'f', description: 'Keeps printing new lines.' },
@@ -20,7 +20,7 @@ export function createLogsCommand(
       const isHuman = context.values['human'] === true;
 
       const lines = await context.client.previews.logs({
-        previewID: String(context.values['previewID']),
+        previewID: String(context.values['preview-id']),
         source: typeof service === 'string' ? { kind: 'service', service } : { kind: 'build' },
         ...toExactOptional({
           tail: typeof tail === 'number' ? tail : undefined,
