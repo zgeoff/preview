@@ -11,3 +11,13 @@ test('it builds a gzipped tar that tar lists', async () => {
 
   expect(listed).toBe('top/a\ntop/b\n');
 });
+
+test('it gives an entry the content that tar reads back', async () => {
+  const folder = createTempDir('built-tar');
+  const bytes = buildTarArchive([{ name: 'top/a', content: 'glaze' }, { name: 'top/b' }]);
+  const tar = Bun.spawn(['tar', '-xzO'], { stdin: new Blob([bytes]), cwd: folder.path });
+
+  const content = await new Response(tar.stdout).text();
+
+  expect(content).toBe('glaze');
+});

@@ -4,6 +4,7 @@ import { join } from 'node:path';
 import { createTempDir } from '@zgeoff/testing/fs';
 import { createGitRepo, readGitEnv, runGit } from '@zgeoff/testing/git';
 import { buildTarArchive } from '../test-utils/build-tar-archive.ts';
+import { ArchiveError } from './archive-error.ts';
 import { createCheckedArchive } from './create-checked-archive.ts';
 
 test.each([
@@ -85,6 +86,37 @@ test.each([
   const read = new Response(createCheckedArchive(source)).arrayBuffer();
 
   await expect(read).rejects.toThrowWithMessage(Error, new RegExp(`^${message}$`, 'u'));
+});
+
+test.each([
+  ['a word', '12 size=abc\n'],
+  ['below zero', '14 size=-1024\n'],
+  ['a fraction', '12 size=1.5\n'],
+  ['empty', '8 size=\n'],
+  ['in another notation', '12 size=0x8\n'],
+  ['over the largest safe integer', '25 size=9007199254740992\n'],
+])('it fails the read of an archive whose pax size is %s', async (_title, content) => {
+  const bytes = buildTarArchive([{ name: 'pax', type: 'x', content }, { name: 'top/a' }]);
+
+  const read = new Response(createCheckedArchive(new Blob([bytes]).stream())).arrayBuffer();
+
+  await expect(read).rejects.toThrowWithMessage(
+    ArchiveError,
+    'the source archive holds a description that is not of a tar',
+  );
+});
+
+test('it passes an archive whose pax size is a whole number', async () => {
+  const bytes = buildTarArchive([
+    { name: 'pax', type: 'x', content: '10 size=5\n' },
+    { name: 'top/a', content: 'glaze' },
+  ]);
+
+  const checked = createCheckedArchive(new Blob([bytes]).stream());
+
+  const read = await new Response(checked).bytes();
+
+  expect(read).toStrictEqual(new Uint8Array(bytes));
 });
 
 test('it passes on no byte of a chunk that holds a bad entry', async () => {

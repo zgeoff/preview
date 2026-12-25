@@ -225,13 +225,24 @@ function parsePaxRecords(content: Uint8Array): Overrides {
     } else if (key === 'linkpath') {
       records.target = value;
     } else if (key === 'size') {
-      records.size = Number(value);
+      records.size = parsePaxSize(value);
     }
 
     start += length;
   }
 
   return records;
+}
+
+// A size that is not a whole number would send the checker backwards, or nowhere.
+function parsePaxSize(text: string): number {
+  const size = Number(text);
+
+  if (!/^\d+$/u.test(text) || !Number.isSafeInteger(size)) {
+    throw new ArchiveError('the source archive holds a description that is not of a tar');
+  }
+
+  return size;
 }
 
 const bodilessTypes = new Set(['1', '2', '5']);
