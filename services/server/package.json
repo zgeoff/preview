@@ -18,6 +18,7 @@
     "@stickybeak/code-host-github": "workspace:*",
     "@stickybeak/contract": "workspace:*",
     "@stickybeak/machine-host-docker": "workspace:*",
+    "@stickybeak/machine-host-impz": "workspace:*",
     "@stickybeak/preview-store-sqlite": "workspace:*",
     "@stickybeak/previews": "workspace:*",
     "@zgeoff/std": "catalog:",

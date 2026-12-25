@@ -62,6 +62,7 @@ export async function startTestServer(): Promise<TestServer> {
     machines,
     codeHost,
     fetch,
+    openSocket: (url) => new WebSocket(url),
     clock,
     log: (message) => {
       log.push(message);

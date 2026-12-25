@@ -55,6 +55,7 @@ async function setupTest() {
       config: parsed.config,
       machines,
       fetch: app.fetch,
+      openSocket: (url) => new WebSocket(url),
       clock: app.clock,
       log: (message) => {
         log.push(message);

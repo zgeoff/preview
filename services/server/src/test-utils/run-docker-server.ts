@@ -28,6 +28,7 @@ const started = await startServer({
     publicURL: `http://127.0.0.1:${port}`,
   },
   fetch: createGitHubFetch(githubURL),
+  openSocket: (url) => new WebSocket(url),
   clock: { ...systemClock, now: () => systemClock.now() + offsetMs },
   log: (message) => {
     process.stdout.write(`${message}\n`);

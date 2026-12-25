@@ -42,6 +42,7 @@ const started = await startServer({
   machines: createFakeMachineHost({ buildURL: () => app.url.origin }),
   codeHost,
   fetch,
+  openSocket: (url) => new WebSocket(url),
   clock,
   log: (message) => {
     process.stdout.write(`${message}\n`);

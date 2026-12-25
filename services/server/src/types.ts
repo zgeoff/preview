@@ -22,7 +22,7 @@ export interface ServerConfig {
   readonly machines: ImpzConfig | DockerConfig;
 }
 
-interface ImpzConfig {
+export interface ImpzConfig {
   readonly kind: 'impz';
   readonly url: string;
   readonly tokenFile: string;

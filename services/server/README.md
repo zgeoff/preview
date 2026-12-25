@@ -8,7 +8,8 @@ bun services/server/src/main.ts --config stickybeak.yaml
 ```
 
 It makes each preview's machine on Docker, as
-[Run stickybeak with Docker](../../docs/guides/run-with-docker.md) sets up.
+[Run stickybeak with Docker](../../docs/guides/run-with-docker.md) sets up, or on an impz host, as
+[Run stickybeak with impz](../../docs/guides/run-with-impz.md) sets up.
 
 It reads pull requests from GitHub as your own GitHub App, which
 [Create the GitHub App](../../docs/guides/github-app.md) sets up.

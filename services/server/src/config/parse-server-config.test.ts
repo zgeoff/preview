@@ -43,6 +43,18 @@ test.each([
     '- name: acme/greenhouse\n    secrets: [mail]',
     'acme/greenhouse names the secret mail',
   ],
+  [
+    'a memory limit below the memory',
+    'image: preview',
+    'image: preview\n  memoryMiB: 4096',
+    'machines.maxMemoryMiB: it is less than',
+  ],
+  [
+    'an impz URL that is no web address',
+    'url: https://impz.test',
+    'url: ssh://impz.test',
+    'machines.url',
+  ],
   ['a token hash that is not SHA-256', 'sha256: ', 'sha256: nope', 'tokens.0.sha256'],
   [
     'a deployment name that a container cannot carry',

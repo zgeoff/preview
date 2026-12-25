@@ -34,6 +34,7 @@ async function runServer(configPath: string | null): Promise<void> {
   const started = await startServer({
     config: parsed.config,
     fetch,
+    openSocket: (url) => new WebSocket(url),
     clock: systemClock,
     log: (message) => {
       process.stdout.write(`${message}\n`);
