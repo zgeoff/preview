@@ -1,4 +1,5 @@
 import type { PreviewsContext } from '../core/create-context.ts';
+import { hasChangedSecrets } from '../machine/has-changed-secrets.ts';
 import { readMachines } from '../machine/read-machines.ts';
 import { startWake } from '../machine/start-wake.ts';
 import type { Machine, PreviewError, PreviewRecord, WakeOutcome } from '../types.ts';
@@ -123,7 +124,8 @@ async function runServiceDecision(
   };
 }
 
-// The wake to await: the one that runs, or a new one for a sleeping machine.
+// The wake to await: the one that runs, or a new one for a sleeping machine or for secrets that
+// changed, which a wake applies.
 function startNeededWake(
   ctx: PreviewsContext,
   record: PreviewRecord,
@@ -135,5 +137,7 @@ function startNeededWake(
     return running;
   }
 
-  return machine.state === 'asleep' ? startWake(ctx, record) : undefined;
+  return machine.state === 'asleep' || hasChangedSecrets(ctx.config.repos, record)
+    ? startWake(ctx, record)
+    : undefined;
 }

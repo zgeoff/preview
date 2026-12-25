@@ -100,6 +100,55 @@ test('it wakes again, without a deploy, on the open after a failed wake', async 
   });
 });
 
+test('it applies changed secrets to a running stack before it answers', async () => {
+  const ctx = createTestPreviews();
+
+  const seeded = await seedPreview(ctx);
+
+  const restarted = ctx.createRestarted({ repos: [{ name: 'acme/greenhouse' }] });
+
+  const opened = await restarted.open(seeded.id);
+  const record = await ctx.store.read(seeded.id);
+
+  expect({
+    opened,
+    secrets: record?.secrets,
+    spec: ctx.machines.specs.at(-1),
+    last: ctx.machines.runs.at(-1)?.argv.slice(6),
+  }).toMatchObject({
+    opened: { preview: { status: 'ready' } },
+    secrets: [],
+    spec: { secrets: [] },
+    last: ['up', '--detach', '--wait'],
+  });
+});
+
+test('it fails at wake when the host does not confirm changed secrets', async () => {
+  const ctx = createTestPreviews();
+
+  const seeded = await seedPreview(ctx);
+
+  const restarted = ctx.createRestarted({ repos: [{ name: 'acme/greenhouse' }] });
+
+  ctx.machines.holdNextEnsure();
+
+  const opening = restarted.open(seeded.id);
+
+  await waitFor(() => {
+    expect(ctx.machines.specs).toHaveLength(2);
+  });
+
+  ctx.clock.advance(60_000);
+
+  const opened = await opening;
+  const record = await ctx.store.read(seeded.id);
+
+  expect({ opened, secrets: record?.secrets }).toMatchObject({
+    opened: { preview: { status: 'failed', failure: { step: 'wake' } } },
+    secrets: ['mail'],
+  });
+});
+
 test('it says that there is no room when a wake finds none', async () => {
   const ctx = createTestPreviews();
 

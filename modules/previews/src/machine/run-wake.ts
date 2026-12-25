@@ -64,6 +64,9 @@ async function runWakeSteps(
       return ensured.kind === 'no-room' ? 'no-room' : 'failed';
     }
 
+    // the host has confirmed the config's list, and the `up` below brings it to the stack
+    await ctx.store.update(record.id, { secrets });
+
     const exitCode = await runCompose(ctx.machines, {
       machineName: record.machineName,
       args: ['up', '--detach', '--wait'],

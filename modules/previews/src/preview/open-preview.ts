@@ -2,6 +2,7 @@ import { openProbeMs } from '../constants.ts';
 import type { PreviewsContext } from '../core/create-context.ts';
 import { createDeadline } from '../core/create-deadline.ts';
 import { startDeploy } from '../deploy/start-deploy.ts';
+import { hasChangedSecrets } from '../machine/has-changed-secrets.ts';
 import { probeHealth } from '../machine/probe-health.ts';
 import { readMachines } from '../machine/read-machines.ts';
 import { startWake } from '../machine/start-wake.ts';
@@ -75,7 +76,7 @@ async function runOpenDecision(ctx: PreviewsContext, id: string): Promise<Decisi
   }
 
   const machine = machines.find((candidate) => candidate.name === record.machineName);
-  const action = pickOpenAction(record, machine);
+  const action = pickOpenAction(record, machine, hasChangedSecrets(ctx.config.repos, record));
 
   if (action === 'deploy') {
     await writeDeploy(ctx, record);

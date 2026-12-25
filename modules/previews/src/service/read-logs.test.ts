@@ -387,6 +387,92 @@ test('it reads nothing when a deploy runs by the time the reading starts', async
   expect({ lines, runs: ctx.machines.runs.length }).toStrictEqual({ lines: [], runs: 5 });
 });
 
+test('it applies changed secrets before it reads a log', async () => {
+  const ctx = createTestPreviews();
+
+  const seeded = await seedPreview(ctx);
+
+  const restarted = ctx.createRestarted({ repos: [{ name: 'acme/greenhouse' }] });
+
+  const logs = await restarted.readLogs({
+    previewID: seeded.id,
+    source: { kind: 'service', service: 'web' },
+  });
+
+  invariant(logs.kind === 'ok');
+
+  await Array.fromAsync(logs.lines);
+
+  const record = await ctx.store.read(seeded.id);
+
+  expect({
+    secrets: record?.secrets,
+    commands: ctx.machines.runs.slice(2).map((run) => run.argv[6]),
+  }).toStrictEqual({ secrets: [], commands: ['up', 'logs'] });
+});
+
+test('it refuses the call while the host does not confirm changed secrets', async () => {
+  const ctx = createTestPreviews();
+
+  const seeded = await seedPreview(ctx);
+
+  const restarted = ctx.createRestarted({ repos: [{ name: 'acme/greenhouse' }] });
+
+  ctx.machines.holdNextEnsure();
+
+  const calling = restarted.readLogs({
+    previewID: seeded.id,
+    source: { kind: 'service', service: 'web' },
+  });
+
+  await waitFor(() => {
+    expect(ctx.machines.specs).toHaveLength(2);
+  });
+
+  ctx.clock.advance(60_000);
+
+  const result = await calling;
+
+  expect({ result, runs: ctx.machines.runs.length }).toStrictEqual({
+    result: { kind: 'not-running' },
+    runs: 2,
+  });
+});
+
+test('it leaves no changed secrets for a pass to skip while a log is followed', async () => {
+  const ctx = createTestPreviews();
+
+  const seeded = await seedPreview(ctx);
+
+  ctx.machines.setBehaviour((run) =>
+    run.argv.includes('logs') ? { stdout: 'listening\n', hangs: true } : undefined,
+  );
+
+  const restarted = ctx.createRestarted({ repos: [{ name: 'acme/greenhouse' }] });
+
+  const reader = new AbortController();
+
+  const logs = await restarted.readLogs(
+    { previewID: seeded.id, source: { kind: 'service', service: 'web' }, follow: true },
+    reader.signal,
+  );
+
+  invariant(logs.kind === 'ok');
+
+  const lines = logs.lines[Symbol.asyncIterator]();
+
+  await lines.next();
+  await restarted.applyChangedSecrets();
+
+  const record = await ctx.store.read(seeded.id);
+
+  reader.abort();
+
+  await lines.next();
+
+  expect(record?.secrets).toStrictEqual([]);
+});
+
 test('it refuses the call whose wake of a sleeping preview failed', async () => {
   const ctx = createTestPreviews();
 

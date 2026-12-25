@@ -218,6 +218,48 @@ test('it logs an interrupted command without the text of its error', async () =>
   expect(ctx.log.at(-1)).toBe(`command in ${seeded.id} was interrupted: Error`);
 });
 
+test('it applies changed secrets before it runs a command', async () => {
+  const ctx = createTestPreviews();
+
+  const seeded = await seedPreview(ctx);
+
+  const restarted = ctx.createRestarted({ repos: [{ name: 'acme/greenhouse' }] });
+
+  await restarted.run({ previewID: seeded.id, service: 'web', argv: ['true'] });
+
+  const record = await ctx.store.read(seeded.id);
+
+  expect({
+    secrets: record?.secrets,
+    commands: ctx.machines.runs.slice(2).map((run) => run.argv[6]),
+  }).toStrictEqual({ secrets: [], commands: ['up', 'exec'] });
+});
+
+test('it refuses the call while the host does not confirm changed secrets', async () => {
+  const ctx = createTestPreviews();
+
+  const seeded = await seedPreview(ctx);
+
+  const restarted = ctx.createRestarted({ repos: [{ name: 'acme/greenhouse' }] });
+
+  ctx.machines.holdNextEnsure();
+
+  const calling = restarted.run({ previewID: seeded.id, service: 'web', argv: ['true'] });
+
+  await waitFor(() => {
+    expect(ctx.machines.specs).toHaveLength(2);
+  });
+
+  ctx.clock.advance(60_000);
+
+  const result = await calling;
+
+  expect({ result, runs: ctx.machines.runs.length }).toStrictEqual({
+    result: { kind: 'not-running' },
+    runs: 2,
+  });
+});
+
 test('it refuses the call whose wake of a sleeping preview failed', async () => {
   const ctx = createTestPreviews();
 

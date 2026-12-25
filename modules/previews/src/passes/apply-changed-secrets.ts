@@ -2,6 +2,7 @@ import { wakeLimitMs } from '../constants.ts';
 import type { PreviewsContext } from '../core/create-context.ts';
 import { findRepoConfig } from '../find-repo-config.ts';
 import { formatErrorName } from '../format-error-name.ts';
+import { hasChangedSecrets } from '../machine/has-changed-secrets.ts';
 import { runEnsureWithRoom } from '../machine/run-ensure-with-room.ts';
 import type { PreviewRecord } from '../types.ts';
 
@@ -29,14 +30,14 @@ async function applySecretsTo(ctx: PreviewsContext, id: string): Promise<void> {
       return null;
     }
 
-    const secrets = findRepoConfig(ctx.config.repos, record.repo)?.secrets;
-
-    if (record.end !== null || isSameList(secrets ?? [], record.secrets)) {
+    if (record.end !== null || !hasChangedSecrets(ctx.config.repos, record)) {
       return null;
     }
 
+    const secrets = findRepoConfig(ctx.config.repos, record.repo)?.secrets ?? [];
+
     const done = ctx.operations.start(id, 'sleep', async (signal) => {
-      await writeSecrets(ctx, record, secrets ?? [], signal);
+      await writeSecrets(ctx, record, secrets, signal);
 
       return 'done';
     });
@@ -45,10 +46,6 @@ async function applySecretsTo(ctx: PreviewsContext, id: string): Promise<void> {
   });
 
   await started?.done;
-}
-
-function isSameList(left: readonly string[], right: readonly string[]): boolean {
-  return left.toSorted().join('\n') === right.toSorted().join('\n');
 }
 
 async function writeSecrets(
