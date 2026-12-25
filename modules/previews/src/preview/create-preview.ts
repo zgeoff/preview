@@ -43,9 +43,11 @@ export async function createPreview(
     commit: resolved.commit,
   });
 
-  const preview = await readPreviewView(ctx, record);
-
+  // the deploy starts first: the record already says it is queued, so a failed view must not leave
+  // it with nothing running
   startDeploy(ctx, record.id);
+
+  const preview = await readPreviewView(ctx, record);
 
   return { kind: 'ok', preview };
 }

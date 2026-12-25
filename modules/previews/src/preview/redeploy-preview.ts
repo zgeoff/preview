@@ -24,9 +24,11 @@ export async function redeployPreview(
     return result;
   }
 
-  const preview = await readPreviewView(ctx, result.record);
-
+  // the deploy starts first: the record already says it is queued, so a failed view must not leave
+  // it with nothing running
   startDeploy(ctx, result.record.id);
+
+  const preview = await readPreviewView(ctx, result.record);
 
   return { kind: 'ok', preview };
 }

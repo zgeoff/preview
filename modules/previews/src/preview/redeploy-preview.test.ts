@@ -77,3 +77,19 @@ test('it refuses a ref on the preview of a pull request', async () => {
     extended: { kind: 'follows-pull-request' },
   });
 });
+
+test('it redeploys when the machine host fails the read of the view', async () => {
+  const ctx = createTestPreviews();
+
+  const seeded = await seedPreview(ctx);
+
+  ctx.machines.failNextList();
+
+  await expect(ctx.previews.redeploy({ previewID: seeded.id })).toReject();
+
+  await ctx.previews.wait(seeded.id);
+
+  const record = await ctx.store.read(seeded.id);
+
+  expect(record?.work).toBeNull();
+});

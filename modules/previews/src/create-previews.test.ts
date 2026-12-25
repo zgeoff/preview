@@ -187,3 +187,23 @@ test('it keeps the build log of an ended preview readable', async () => {
 
   expect(lines).toStrictEqual([{ at: '2026-01-05T09:00:00.000Z', text: 'built' }]);
 });
+
+test('it deploys a new preview when the machine host fails the read of its view', async () => {
+  const ctx = createTestPreviews();
+
+  ctx.codeHost.addCommit({
+    repo: 'acme/greenhouse',
+    ref: 'main',
+    files: { 'preview/compose.yaml': composeText },
+  });
+
+  ctx.machines.failNextList();
+
+  await expect(ctx.previews.create({ repo: 'acme/greenhouse', ref: 'main' })).toReject();
+
+  await ctx.previews.wait('pv_p00001');
+
+  const read = await ctx.previews.read('pv_p00001');
+
+  expect(read).toMatchObject({ preview: { status: 'ready' } });
+});

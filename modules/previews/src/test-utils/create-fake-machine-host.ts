@@ -39,6 +39,9 @@ export interface FakeMachineHost extends MachineHost {
   readonly failNextEnsure: () => void;
   readonly setLastRequest: (name: string, at: string) => void;
 
+  // The next `list` throws.
+  readonly failNextList: () => void;
+
   // What the host does on its own, without being asked.
   readonly setState: (name: string, state: Machine['state']) => void;
 }
@@ -67,6 +70,7 @@ export function createFakeMachineHost(options: FakeMachineHostOptions = {}): Fak
   let unknownEnsures = 0;
   let isRemoveFailing = false;
   let nextEnsure: 'answer' | 'hold' | 'fail' = 'answer';
+  let isNextListFailing = false;
 
   const toMachine = (name: string, machine: FakeMachine): Machine => ({
     name,
@@ -119,6 +123,9 @@ export function createFakeMachineHost(options: FakeMachineHostOptions = {}): Fak
     failNextEnsure: () => {
       nextEnsure = 'fail';
     },
+    failNextList: () => {
+      isNextListFailing = true;
+    },
     ensure: async (spec) => {
       specs.push(spec);
 
@@ -158,7 +165,14 @@ export function createFakeMachineHost(options: FakeMachineHostOptions = {}): Fak
 
       return { kind: 'awake', machine: toMachine(spec.name, machine) };
     },
-    list: makeAsync(() => [...machines].map(([name, machine]) => toMachine(name, machine))),
+    list: makeAsync(() => {
+      if (isNextListFailing) {
+        isNextListFailing = false;
+        throw new Error('the host did not answer');
+      }
+
+      return [...machines].map(([name, machine]) => toMachine(name, machine));
+    }),
     sleep: makeAsync((name) => {
       const machine = machines.get(name);
 
