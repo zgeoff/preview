@@ -1,5 +1,6 @@
 {
   "name": "stickybeak",
+  "version": "0.0.1",
   "private": true,
   "workspaces": {
     "packages": [
@@ -33,9 +34,11 @@
       "@zgeoff/orpc-cli": "0.5.9",
       "@zgeoff/oxfmt-config": "0.1.2",
       "@zgeoff/oxlint-config": "0.16.25",
+      "@zgeoff/release-manifest": "0.1.1",
       "@zgeoff/rig": "0.4.1",
       "@zgeoff/std": "0.8.5",
       "@zgeoff/testing": "0.5.17",
+      "ajv": "8.20.0",
       "graphql": "17.1.0",
       "gunshi": "1.0.0-rc.13",
       "knip": "6.56.0",
@@ -65,7 +68,10 @@
     "check:docs": "chex prose length links readmes skill",
     "test:related": "rig related",
     "test:e2e": "rig e2e",
-    "test:docker": "rig docker"
+    "test:docker": "rig docker",
+    "ci:images:check": "bun services/server/src/test-utils/run-image-check.ts",
+    "ci:release:pack": "bun scripts/release/pack-packages.ts",
+    "ci:release:images": "bun scripts/release/run-image-release.ts"
   },
   "devDependencies": {
     "@commitlint/cli": "catalog:",
@@ -80,14 +86,19 @@
     "@zgeoff/format-codemod": "catalog:",
     "@zgeoff/oxfmt-config": "catalog:",
     "@zgeoff/oxlint-config": "catalog:",
+    "@zgeoff/release-manifest": "catalog:",
     "@zgeoff/rig": "catalog:",
+    "@zgeoff/std": "catalog:",
     "@zgeoff/testing": "catalog:",
+    "ajv": "catalog:",
     "knip": "catalog:",
     "lefthook": "catalog:",
     "oxfmt": "catalog:",
     "oxlint": "catalog:",
+    "tiny-invariant": "catalog:",
     "tsrs": "catalog:",
-    "typescript": "catalog:"
+    "typescript": "catalog:",
+    "zod": "catalog:"
   },
   "packageManager": "bun@1.5.0"
 }

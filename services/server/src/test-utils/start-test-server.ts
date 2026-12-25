@@ -26,7 +26,7 @@ export interface TestServer extends Server {
   readonly appURL: string;
 }
 
-export const testComposeText = `x-preview:
+const testComposeText = `x-preview:
   port: 8080
   health: /health
 services:

@@ -1,3 +1,4 @@
+#!/usr/bin/env bun
 import { parseArgs } from 'node:util';
 import { readOptionalText, systemClock } from '@zgeoff/std';
 import { parseServerConfig } from './config/parse-server-config.ts';

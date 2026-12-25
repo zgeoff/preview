@@ -1,0 +1,20 @@
+# the build reads the manifests, the lockfile and the sources that the server bundles
+**
+
+!package.json
+!bun.lock
+!bunfig.toml
+!tsconfig.base.json
+!LICENSE
+!adapters
+!apps
+!libs
+!modules
+!services
+!scripts/build
+
+**/node_modules
+**/dist
+**/e2e
+**/test-utils
+**/*.test.ts

@@ -1,18 +1,32 @@
 {
   "name": "@stickybeak/server",
   "version": "0.0.1",
-  "private": true,
   "description": "The preview service",
+  "homepage": "https://github.com/zgeoff/stickybeak#readme",
+  "bugs": "https://github.com/zgeoff/stickybeak/issues",
   "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/zgeoff/stickybeak.git",
+    "directory": "services/server"
+  },
+  "bin": {
+    "stickybeak-server": "./dist/stickybeak-server.js"
+  },
+  "files": [
+    "dist"
+  ],
   "type": "module",
-  "exports": {
-    ".": "./src/index.ts",
-    "./test-utils": "./src/test-utils/index.ts"
+  "publishConfig": {
+    "access": "public"
   },
   "scripts": {
+    "build": "bun ../../scripts/build/write-package-bundle.ts .",
     "typecheck": "tsrs --fast"
   },
-  "dependencies": {
+  "devDependencies": {
+    "@mswjs/interceptors": "catalog:",
+    "@orpc/client": "catalog:",
     "@orpc/contract": "catalog:",
     "@orpc/server": "catalog:",
     "@stickybeak/code-host-github": "workspace:*",
@@ -21,17 +35,16 @@
     "@stickybeak/machine-host-impz": "workspace:*",
     "@stickybeak/preview-store-sqlite": "workspace:*",
     "@stickybeak/previews": "workspace:*",
+    "@zgeoff/rig": "catalog:",
     "@zgeoff/std": "catalog:",
+    "@zgeoff/testing": "catalog:",
+    "graphql": "catalog:",
+    "msw": "catalog:",
     "tiny-invariant": "catalog:",
     "ts-pattern": "catalog:",
     "zod": "catalog:"
   },
-  "devDependencies": {
-    "@mswjs/interceptors": "catalog:",
-    "@orpc/client": "catalog:",
-    "@zgeoff/rig": "catalog:",
-    "@zgeoff/testing": "catalog:",
-    "graphql": "catalog:",
-    "msw": "catalog:"
+  "engines": {
+    "bun": ">=1.5.0"
   }
 }
