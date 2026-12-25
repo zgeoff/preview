@@ -1,0 +1,71 @@
+import { expect, test } from 'bun:test';
+import { buildConfigText } from '../test-utils/build-config-text.ts';
+import { parseServerConfig } from './parse-server-config.ts';
+
+test('it gives each optional field its default', () => {
+  const parsed = parseServerConfig(buildConfigText('/var/lib/stickybeak.db'));
+
+  expect(parsed).toMatchObject({
+    kind: 'ok',
+    config: { expiry: { default: '24h', cap: '7d' }, idleAfter: '30m' },
+  });
+});
+
+test.each([
+  [
+    'a public URL without https',
+    'publicURL: http://127.0.0.1:8417',
+    'publicURL: http://previews.test',
+    'publicURL: use https',
+  ],
+  [
+    'a public URL with a path',
+    'publicURL: http://127.0.0.1:8417',
+    'publicURL: https://previews.test/app',
+    'an origin alone',
+  ],
+  ['an unknown field', 'repos:', 'colour: green\nrepos:', 'colour'],
+  [
+    'a duration with no unit',
+    'repos:',
+    'idleAfter: "30"\nrepos:',
+    'idleAfter: Give a whole number',
+  ],
+  [
+    'a default expiry over the cap',
+    'repos:',
+    'expiry: { default: 9d }\nrepos:',
+    'longer than expiry.cap',
+  ],
+  [
+    'a secret that no machine config defines',
+    '- name: acme/greenhouse',
+    '- name: acme/greenhouse\n    secrets: [mail]',
+    'acme/greenhouse names the secret mail',
+  ],
+  ['a token hash that is not SHA-256', 'sha256: ', 'sha256: nope', 'tokens.0.sha256'],
+])('it refuses %s', (_label, from, to, message) => {
+  const text = buildConfigText('/var/lib/stickybeak.db').replace(from, to);
+  const parsed = parseServerConfig(text);
+
+  expect(parsed).toStrictEqual({ kind: 'invalid', message: expect.stringContaining(message) });
+});
+
+test('it refuses Docker machines behind a public URL', () => {
+  const text = buildConfigText('/var/lib/stickybeak.db')
+    .replace(
+      /machines:[\s\S]*$/u,
+      'machines: { kind: docker, deployment: home, allowPrivileged: true }',
+    )
+    .replace('publicURL: http://127.0.0.1:8417', 'publicURL: https://previews.test');
+
+  const parsed = parseServerConfig(text);
+
+  expect(parsed).toStrictEqual({ kind: 'invalid', message: expect.stringContaining('loopback') });
+});
+
+test('it refuses a file that is not YAML', () => {
+  const parsed = parseServerConfig('repos: [');
+
+  expect(parsed).toStrictEqual({ kind: 'invalid', message: 'The config file is not YAML.' });
+});

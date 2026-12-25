@@ -1,0 +1,72 @@
+import { expect, test } from 'bun:test';
+import { join } from 'node:path';
+import { createFakeCodeHost, createFakeMachineHost } from '@stickybeak/previews/test-utils';
+import { waitFor } from '@zgeoff/testing';
+import { createFakeClock } from '@zgeoff/testing/clock';
+import { createTempDir } from '@zgeoff/testing/fs';
+import invariant from 'tiny-invariant';
+import { parseServerConfig } from './config/parse-server-config.ts';
+import { startServer } from './start-server.ts';
+import { buildConfigText } from './test-utils/build-config-text.ts';
+import { createReadyPreview } from './test-utils/create-ready-preview.ts';
+import { startTestServer } from './test-utils/start-test-server.ts';
+
+function setupTest() {
+  const directory = createTempDir('start-server');
+  const parsed = parseServerConfig(buildConfigText(join(directory.path, 'stickybeak.db')));
+
+  invariant(parsed.kind === 'ok');
+
+  return {
+    config: parsed.config,
+    machines: createFakeMachineHost(),
+    codeHost: createFakeCodeHost(),
+    clock: createFakeClock({ startMs: 0 }),
+    log: () => {},
+  };
+}
+
+test('it refuses to start with no adapter for the machine host or for GitHub', async () => {
+  const ctx = setupTest();
+
+  const started = await startServer({ ...ctx, machines: null, codeHost: null });
+
+  expect(started).toStrictEqual({
+    kind: 'refused',
+    message: [
+      "machines.kind: this version doesn't include the impz machine host.",
+      "github: this version doesn't include the GitHub adapter.",
+      'This version of stickybeak cannot deploy a real preview yet.',
+    ].join('\n'),
+  });
+});
+
+test('it refuses to start on a database that another server holds', async () => {
+  const ctx = setupTest();
+
+  const first = await startServer(ctx);
+
+  invariant(first.kind === 'started');
+
+  const second = await startServer(ctx);
+
+  await first.server.stop();
+
+  expect(second).toStrictEqual({
+    kind: 'refused',
+    message: expect.stringContaining('another server holds'),
+  });
+});
+
+test('it ends an expired preview on its expiry loop', async () => {
+  const server = await startTestServer();
+  const previewID = await createReadyPreview(server);
+
+  server.clock.advance(25 * 3_600_000);
+
+  await waitFor(async () => {
+    const read = await server.client.previews.get({ previewID });
+
+    expect(read.status).toBe('ended');
+  });
+});

@@ -1,0 +1,177 @@
+import { findRepoConfig, parseDuration } from '@stickybeak/previews';
+import * as z from 'zod';
+import type { ServerConfig } from '../types.ts';
+
+const duration = z.string().refine((text) => parseDuration(text) !== null, {
+  message: 'Give a whole number and m, h or d, such as 24h.',
+});
+
+const tokenSchema = z.strictObject({
+  name: z.string().min(1),
+  sha256: z.string().regex(/^[\da-f]{64}$/u, 'Give the SHA-256 of the token as lower-case hex.'),
+});
+
+const secretNames = z.array(z.string().min(1));
+
+const repoSchema = z.strictObject({
+  name: z.string().regex(/^[\w.-]+\/(?:[\w.-]+|\*)$/u, 'Name a repo as owner/name, or owner/*.'),
+  secrets: secretNames.optional(),
+});
+
+const expirySchema = z.strictObject({
+  default: duration.default('24h'),
+  cap: duration.default('7d'),
+});
+
+const webhookSchema = z.strictObject({ listen: z.string(), secretFile: z.string() });
+
+const githubSchema = z.strictObject({
+  appClientID: z.string().min(1),
+  appKeyFile: z.string().min(1),
+  webhook: webhookSchema.optional(),
+  pollEvery: duration.optional(),
+});
+
+const impzSecret = z.strictObject({ impzSecret: z.string().min(1) });
+
+const impzSchema = z.strictObject({
+  kind: z.literal('impz'),
+  url: z.url(),
+  tokenFile: z.string().min(1),
+  project: z.string().min(1),
+  image: z.string().min(1),
+  memoryMiB: z.number().int().positive().default(1024),
+  maxMemoryMiB: z.number().int().positive().default(2048),
+  secrets: z.record(z.string(), impzSecret).default({}),
+});
+
+const dockerSecret = z.strictObject({ variable: z.string().min(1), valueFile: z.string().min(1) });
+
+const dockerSchema = z.strictObject({
+  kind: z.literal('docker'),
+  deployment: z.string().min(1),
+  allowPrivileged: z.literal(true, {
+    message: 'Set it to true to accept that a preview can take over this computer.',
+  }),
+  maxAwake: z.number().int().positive().default(2),
+  secrets: z.record(z.string(), dockerSecret).default({}),
+});
+
+const machinesSchema = z.discriminatedUnion('kind', [impzSchema, dockerSchema]);
+const publicURL = z.url({ protocol: /^https?$/u });
+
+const configSchema = z.strictObject({
+  apiListen: z
+    .string()
+    .regex(
+      /^(?:\[[\da-f:]+\]|[^:[\]]+):\d{1,5}$/u,
+      'Give a host and a port, such as 127.0.0.1:8417.',
+    )
+    .default('127.0.0.1:8417'),
+  publicURL,
+  databasePath: z.string().min(1),
+  tokens: z.array(tokenSchema),
+  repos: z.array(repoSchema),
+  expiry: expirySchema.prefault({}),
+  idleAfter: duration.default('30m'),
+  github: githubSchema,
+  machines: machinesSchema,
+});
+
+export type ParsedServerConfig =
+  | { kind: 'ok'; config: ServerConfig }
+  | { kind: 'invalid'; message: string };
+
+// Reads the YAML config once. A refusal names each field to fix.
+export function parseServerConfig(text: string): ParsedServerConfig {
+  const root = parseYAML(text);
+
+  if (root === undefined) {
+    return { kind: 'invalid', message: 'The config file is not YAML.' };
+  }
+
+  const parsed = configSchema.safeParse(root);
+
+  if (!parsed.success) {
+    const problems = parsed.error.issues.map(
+      (issue) => `${issue.path.join('.') || 'the file'}: ${issue.message}`,
+    );
+
+    return { kind: 'invalid', message: problems.join('\n') };
+  }
+
+  const problems = collectConfigProblems(parsed.data);
+
+  if (problems.length > 0) {
+    return { kind: 'invalid', message: problems.join('\n') };
+  }
+
+  return {
+    kind: 'ok',
+    config: { ...parsed.data, publicURL: new URL(parsed.data.publicURL).origin },
+  };
+}
+
+function parseYAML(text: string): unknown {
+  try {
+    return Bun.YAML.parse(text);
+  } catch {
+    return undefined;
+  }
+}
+
+// The rules that take more than one field.
+function collectConfigProblems(config: ServerConfig): string[] {
+  return [
+    ...collectURLProblems(config),
+    ...collectSecretProblems(config),
+    ...collectExpiryProblems(config),
+  ];
+}
+
+const loopbackHost = /^(?:localhost|.+\.localhost|127(?:\.\d{1,3}){3}|\[::1\])$/u;
+
+function collectURLProblems(config: ServerConfig): string[] {
+  const url = new URL(config.publicURL);
+
+  const isPublicLoopback = loopbackHost.test(url.hostname);
+  const listenHost = config.apiListen.slice(0, config.apiListen.lastIndexOf(':'));
+  const isDocker = config.machines.kind === 'docker';
+  const problems: string[] = [];
+
+  if (url.pathname !== '/' || url.search !== '' || url.hash !== '') {
+    problems.push('publicURL: give an origin alone, with no path.');
+  }
+
+  if (url.protocol !== 'https:' && !isPublicLoopback) {
+    problems.push('publicURL: use https, unless the host is loopback.');
+  }
+
+  if (isDocker && !(loopbackHost.test(listenHost) && isPublicLoopback)) {
+    problems.push(
+      'apiListen and publicURL: both must be loopback with Docker machines, because a preview opens only on this computer.',
+    );
+  }
+
+  return problems;
+}
+
+function collectSecretProblems(config: ServerConfig): string[] {
+  const defined = config.machines.secrets;
+
+  return config.repos.flatMap((repo) =>
+    (findRepoConfig(config.repos, repo.name)?.secrets ?? [])
+      .filter((secret) => !Object.hasOwn(defined, secret))
+      .map(
+        (secret) =>
+          `repos: ${repo.name} names the secret ${secret}, which machines.secrets does not define.`,
+      ),
+  );
+}
+
+function collectExpiryProblems(config: ServerConfig): string[] {
+  const defaultMs = parseDuration(config.expiry.default) ?? 0;
+  const capMs = parseDuration(config.expiry.cap) ?? 0;
+
+  return defaultMs > capMs ? ['expiry.default: it is longer than expiry.cap.'] : [];
+}

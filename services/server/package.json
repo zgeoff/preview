@@ -5,7 +5,26 @@
   "description": "The preview service",
   "license": "MIT",
   "type": "module",
+  "exports": {
+    ".": "./src/index.ts",
+    "./test-utils": "./src/test-utils/index.ts"
+  },
   "scripts": {
     "typecheck": "tsrs --fast"
+  },
+  "dependencies": {
+    "@orpc/contract": "catalog:",
+    "@orpc/server": "catalog:",
+    "@stickybeak/contract": "workspace:*",
+    "@stickybeak/preview-store-sqlite": "workspace:*",
+    "@stickybeak/previews": "workspace:*",
+    "@zgeoff/std": "catalog:",
+    "tiny-invariant": "catalog:",
+    "ts-pattern": "catalog:",
+    "zod": "catalog:"
+  },
+  "devDependencies": {
+    "@orpc/client": "catalog:",
+    "@zgeoff/testing": "catalog:"
   }
 }
