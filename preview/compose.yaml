@@ -1,0 +1,25 @@
+# stickybeak's own preview: its server with fake hosts, and sample previews to open.
+x-preview:
+  port: 8080
+  health: /health
+
+services:
+  server:
+    build:
+      context: ..
+      dockerfile: preview/Dockerfile
+    ports: ['8080:8080']
+    environment:
+      PREVIEW_URL: ${PREVIEW_URL:-http://127.0.0.1:8080}
+    healthcheck:
+      test:
+        [
+          'CMD',
+          'bun',
+          '-e',
+          "process.exit((await fetch('http://127.0.0.1:8080/health')).ok ? 0 : 1)",
+        ]
+      interval: 5s
+      timeout: 5s
+      start_period: 60s
+      start_interval: 1s
