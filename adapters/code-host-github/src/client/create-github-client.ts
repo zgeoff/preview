@@ -33,6 +33,9 @@ export interface GitHubClient {
   readonly send: (request: GitHubRequest) => Promise<GitHubAnswer>;
   readonly read: <T>(request: GitHubRequest, schema: z.ZodType<T>) => Promise<T>;
 
+  // Null for a status that the request allows, such as a 404.
+  readonly readOptional: <T>(request: GitHubRequest, schema: z.ZodType<T>) => Promise<T | null>;
+
   // Every page of a list.
   readonly readPages: <T>(request: GitHubRequest, schema: z.ZodType<T>) => Promise<T[]>;
 
@@ -65,9 +68,16 @@ export function createGitHubClient(dependencies: GitHubClientDependencies): GitH
     return parseAnswer(answer, schema, request);
   };
 
+  const readOptional = async <T>(request: GitHubRequest, schema: z.ZodType<T>) => {
+    const answer = await send(request);
+
+    return answer.status < 300 ? parseAnswer(answer, schema, request) : null;
+  };
+
   return {
     send,
     read,
+    readOptional,
     readPages: async <T>(request: GitHubRequest, schema: z.ZodType<T>) => {
       const separator = request.path.includes('?') ? '&' : '?';
       const pages: T[] = [];

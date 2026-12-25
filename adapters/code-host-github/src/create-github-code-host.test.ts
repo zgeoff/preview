@@ -164,7 +164,7 @@ test('it lists the pull requests of every page and leaves out those from forks',
 test('it fails the list of pull requests of a repo it cannot see', async () => {
   const ctx = await setupTest();
 
-  expect(ctx.codeHost.listPullRequests('acme/kiln')).rejects.toThrow(
+  await expect(ctx.codeHost.listPullRequests('acme/kiln')).rejects.toThrow(
     'the App is not installed on acme/kiln',
   );
 });
@@ -387,7 +387,7 @@ test.each([
       }),
   );
 
-  expect(ctx.codeHost.listPullRequests('acme/greenhouse')).rejects.toThrowWithMessage(
+  await expect(ctx.codeHost.listPullRequests('acme/greenhouse')).rejects.toThrowWithMessage(
     Error,
     "GitHub's rate limit refused GET /repos/acme/greenhouse/installation",
   );
@@ -425,7 +425,7 @@ test('it names neither the body nor the address of a failed download in its erro
       : answer(),
   );
 
-  expect(
+  await expect(
     ctx.codeHost.readSource({ repo: 'acme/greenhouse', commit: ctx.head }),
   ).rejects.toThrowWithMessage(
     Error,

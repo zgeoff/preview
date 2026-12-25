@@ -1,3 +1,4 @@
+import type * as z from 'zod';
 import type { GitHubAnswer, GitHubClient, GitHubRequest } from '../client/create-github-client.ts';
 import { GitHubError } from '../client/github-error.ts';
 import { parseRepoName } from '../repos/parse-repo-name.ts';
@@ -15,6 +16,18 @@ export function sendToRepo(
   request: Omit<GitHubRequest, 'token'>,
 ): Promise<GitHubAnswer> {
   return runWithRepoToken(access, repo, (token) => access.client.send({ ...request, token }));
+}
+
+// Reads with the repo's own token. Null for a status that the request allows.
+export function readFromRepo<T>(
+  access: RepoAccess,
+  repo: string,
+  request: Omit<GitHubRequest, 'token'>,
+  schema: z.ZodType<T>,
+): Promise<T | null> {
+  return runWithRepoToken(access, repo, (token) =>
+    access.client.readOptional({ ...request, token }, schema),
+  );
 }
 
 // Runs the work with the repo's own token.

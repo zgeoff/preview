@@ -1,6 +1,6 @@
 import type { CommitQuery, ResolvedCommit } from '@stickybeak/previews';
 import * as z from 'zod';
-import { sendToRepo } from '../auth/send-to-repo.ts';
+import { readFromRepo } from '../auth/send-to-repo.ts';
 import type { RepoAccess } from '../auth/send-to-repo.ts';
 import { collectRefNames } from './collect-ref-names.ts';
 import { parseRepoName } from './parse-repo-name.ts';
@@ -30,20 +30,20 @@ export async function resolveCommit(
     return { kind: 'commit-not-in-ref' };
   }
 
-  const answer = await sendToRepo(access, repo, {
-    method: 'GET',
+  const comparison = await readFromRepo(
+    access,
+    repo,
+    {
+      method: 'GET',
 
-    // one commit to a page, because the status is all that is read
-    path: `/repos/${repo}/compare/${commit}...${newest}?per_page=1`,
-    allow: [404],
-  });
+      // one commit to a page, because the status is all that is read
+      path: `/repos/${repo}/compare/${commit}...${newest}?per_page=1`,
+      allow: [404],
+    },
+    comparisonSchema,
+  );
 
-  if (answer.status === 404) {
-    return { kind: 'commit-not-in-ref' };
-  }
-
-  const value: unknown = JSON.parse(answer.text);
-  const status = comparisonSchema.parse(value).status;
+  const status = comparison?.status;
 
   return status === 'ahead' || status === 'identical'
     ? { kind: 'found', commit: commit.toLowerCase() }
@@ -57,16 +57,15 @@ async function resolveRef(access: RepoAccess, repo: string, ref: string): Promis
   for (const name of collectRefNames(ref)) {
     const path = name.split('/').map((segment) => encodeURIComponent(segment));
 
-    const answer = await sendToRepo(access, repo, {
-      method: 'GET',
-      path: `/repos/${repo}/commits/${path.join('/')}`,
-      allow: [404, 409, 422],
-    });
+    const found = await readFromRepo(
+      access,
+      repo,
+      { method: 'GET', path: `/repos/${repo}/commits/${path.join('/')}`, allow: [404, 409, 422] },
+      commitSchema,
+    );
 
-    if (answer.status === 200) {
-      const value: unknown = JSON.parse(answer.text);
-
-      return commitSchema.parse(value).sha;
+    if (found !== null) {
+      return found.sha;
     }
   }
 

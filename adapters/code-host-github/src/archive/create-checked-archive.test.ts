@@ -38,6 +38,24 @@ test('it passes on no byte of a chunk that holds a bad entry', async () => {
   await expect(reader.read()).rejects.toThrow('a path that leaves the repo');
 });
 
+test('it passes on no byte of an archive whose one link leaves the repo', async () => {
+  const bytes = buildTarArchive([{ name: 'top/a', type: '2', target: '/etc/passwd' }]);
+  const reader = createCheckedArchive(new Blob([bytes]).stream()).getReader();
+
+  await expect(reader.read()).rejects.toThrow('a symbolic link that leaves the repo');
+});
+
+test('it passes on no last chunk before the links that go through each other are checked', async () => {
+  const bytes = buildTarArchive([
+    { name: 'top/x/s', type: '2', target: '..' },
+    { name: 'top/t', type: '2', target: 'x/s/..' },
+  ]);
+
+  const reader = createCheckedArchive(new Blob([bytes]).stream()).getReader();
+
+  await expect(reader.read()).rejects.toThrow('a symbolic link that leaves the repo');
+});
+
 test('it fails the read of a tar that ends inside its gzip', async () => {
   const bytes = buildTarArchive([{ name: 'top/a' }]);
 

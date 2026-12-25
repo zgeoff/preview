@@ -22,23 +22,41 @@ export function createCheckedArchive(
     await toSettledResult(reader.cancel());
   };
 
+  // the newest chunk waits for the next one, so the last goes on only after the check of the whole
+  let held: Uint8Array | null = null;
+
   return new ReadableStream({
     pull: async (controller) => {
       try {
-        const chunk = await readChunk(reader);
+        for (;;) {
+          const chunk = await readChunk(reader);
 
-        if (chunk === null) {
-          await unzip.finish();
+          if (chunk === null) {
+            await unzip.finish();
 
-          checker.finish();
-          controller.close();
+            checker.finish();
 
-          return;
+            if (held !== null) {
+              controller.enqueue(held);
+            }
+
+            controller.close();
+
+            return;
+          }
+
+          await unzip.push(chunk);
+
+          const ready = held;
+
+          held = chunk;
+
+          if (ready !== null) {
+            controller.enqueue(ready);
+
+            return;
+          }
         }
-
-        await unzip.push(chunk);
-
-        controller.enqueue(chunk);
       } catch (error) {
         await stop();
 
