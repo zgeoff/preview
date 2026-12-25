@@ -44,6 +44,24 @@ test.each([
     'acme/greenhouse names the secret mail',
   ],
   ['a token hash that is not SHA-256', 'sha256: ', 'sha256: nope', 'tokens.0.sha256'],
+  [
+    'a deployment name that a container cannot carry',
+    /machines:[\s\S]*$/u,
+    'machines: { kind: docker, deployment: "home lab", allowPrivileged: true }',
+    'machines.deployment: Give letters',
+  ],
+  [
+    'a secret variable that is no variable name',
+    /machines:[\s\S]*$/u,
+    'machines: { kind: docker, deployment: home, allowPrivileged: true, secrets: { mail: { variable: "A=B", valueFile: /x } } }',
+    'machines.secrets.mail.variable: Give a variable name',
+  ],
+  [
+    'a secret variable that the docker command reads',
+    /machines:[\s\S]*$/u,
+    'machines: { kind: docker, deployment: home, allowPrivileged: true, secrets: { mail: { variable: DOCKER_HOST, valueFile: /x } } }',
+    'machines.secrets.mail.variable: Give a name other than',
+  ],
 ])('it refuses %s', (_label, from, to, message) => {
   const text = buildConfigText('/var/lib/stickybeak.db').replace(from, to);
   const parsed = parseServerConfig(text);

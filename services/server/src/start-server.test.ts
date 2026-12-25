@@ -33,17 +33,43 @@ function setupTest() {
   };
 }
 
-test('it refuses to start with no adapter for the machine host', async () => {
+test('it refuses to start with impz machines, which it has no adapter for', async () => {
   const ctx = setupTest();
+  const { machines: _, ...dependencies } = ctx;
 
-  const started = await startServer({ ...ctx, machines: null });
+  const started = await startServer(dependencies);
 
   expect(started).toStrictEqual({
     kind: 'refused',
     message: [
       "machines.kind: this version doesn't include the impz machine host.",
-      'This version of stickybeak cannot deploy a real preview yet.',
+      'Set machines.kind to docker.',
     ].join('\n'),
+  });
+});
+
+test('it refuses to start with a secret whose value file it cannot read', async () => {
+  const ctx = setupTest();
+  const { machines: _, ...dependencies } = ctx;
+  const valueFile = join(ctx.directory, 'absent');
+
+  const started = await startServer({
+    ...dependencies,
+    config: {
+      ...ctx.config,
+      machines: {
+        kind: 'docker',
+        deployment: 'kiln',
+        allowPrivileged: true,
+        maxAwake: 2,
+        secrets: { mail: { variable: 'MAIL_API_KEY', valueFile } },
+      },
+    },
+  });
+
+  expect(started).toStrictEqual({
+    kind: 'refused',
+    message: `machines.secrets.mail.valueFile: the server can't read ${valueFile}. Name a file that it can read.`,
   });
 });
 

@@ -5,10 +5,11 @@ import type { CodeHost, MachineHost, Previews } from '@stickybeak/previews';
 import { readOptionalText, toSettledResult } from '@zgeoff/std';
 import type { Clock } from '@zgeoff/std';
 import invariant from 'tiny-invariant';
-import { createCodeHost } from './create-code-host.ts';
 import { createLoops } from './create-loops.ts';
 import { createPollLoop } from './create-poll-loop.ts';
 import { createRequestHandler } from './create-request-handler.ts';
+import { createCodeHost } from './hosts/create-code-host.ts';
+import { createMachineHost } from './hosts/create-machine-host.ts';
 import { startListener } from './start-listener.ts';
 import type { ServerConfig } from './types.ts';
 import { createWebhookHandler } from './webhook/create-webhook-handler.ts';
@@ -16,8 +17,8 @@ import { createWebhookHandler } from './webhook/create-webhook-handler.ts';
 export interface ServerDependencies {
   readonly config: ServerConfig;
 
-  // Null when this version includes no adapter for what the config asks for.
-  readonly machines: MachineHost | null;
+  // In place of the machine host that the config asks for.
+  readonly machines?: MachineHost;
 
   // In place of the GitHub adapter that the config asks for.
   readonly codeHost?: CodeHost;
@@ -45,13 +46,19 @@ export type StartedServer =
 // the loops and serves.
 export async function startServer(dependencies: ServerDependencies): Promise<StartedServer> {
   const config = dependencies.config;
-  const machines = dependencies.machines;
   const clock = dependencies.clock;
   const log = dependencies.log;
 
-  if (machines === null) {
-    return { kind: 'refused', message: formatMissingMachines(config) };
+  const hosted =
+    dependencies.machines === undefined
+      ? await createMachineHost(config, clock)
+      : { kind: 'ok' as const, machines: dependencies.machines };
+
+  if (hosted.kind === 'refused') {
+    return hosted;
   }
+
+  const machines = hosted.machines;
 
   const created =
     dependencies.codeHost === undefined
@@ -163,13 +170,6 @@ export async function startServer(dependencies: ServerDependencies): Promise<Sta
 
     return { kind: 'refused', message: `${field}: could not listen. ${String(error)}` };
   }
-}
-
-function formatMissingMachines(config: ServerConfig): string {
-  return [
-    `machines.kind: this version doesn't include the ${config.machines.kind} machine host.`,
-    'This version of stickybeak cannot deploy a real preview yet.',
-  ].join('\n');
 }
 
 type Webhook =

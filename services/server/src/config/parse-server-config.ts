@@ -52,11 +52,26 @@ const impzSchema = z.strictObject({
   secrets: z.record(z.string(), impzSecret).default({}),
 });
 
-const dockerSecret = z.strictObject({ variable: z.string().min(1), valueFile: z.string().min(1) });
+// The `docker` command that sets the variable reads these itself, and the service sets the others.
+const reservedVariable = /^(?:DOCKER_.*|LD_.*|PREVIEW_.*|STICKYBEAK_RUN|PATH|HOME)$/u;
+
+const secretVariable = z
+  .string()
+  .regex(/^[A-Z_a-z]\w*$/u, 'Give a variable name of letters, digits and underscores.')
+  .refine((name) => !reservedVariable.test(name), {
+    error: 'Give a name other than PATH, HOME or one that starts with DOCKER_, LD_ or PREVIEW_.',
+  });
+
+const dockerSecret = z.strictObject({ variable: secretVariable, valueFile: z.string().min(1) });
+
+// It is part of the name of each container and volume.
+const deploymentName = z
+  .string()
+  .regex(/^[\dA-Za-z][\w.-]*$/u, 'Give letters, digits, dots, hyphens and underscores.');
 
 const dockerSchema = z.strictObject({
   kind: z.literal('docker'),
-  deployment: z.string().min(1),
+  deployment: deploymentName,
   allowPrivileged: z.literal(true, {
     error: 'Set it to true to accept that a preview can take over this computer.',
   }),
