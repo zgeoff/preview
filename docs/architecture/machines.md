@@ -63,7 +63,10 @@ Docker has no memory budget to ask, so the config sets how many machines may be 
 
 ## impz
 
-A machine is an imp, which is a small virtual machine. impz has its own idle timeout and wakes a
+A machine is an imp, which is a small virtual machine. impz puts a machine to sleep by itself once
+nothing has used it for a short time, a minute by default. The server therefore keeps renewing a
+hold on the machine of each preview that someone used within the config's idle time. A hold stops
+only impz's own timeout, so the server can still put the machine to sleep to make room. impz wakes a
 machine on any request to its URL, so a preview can wake without the server. Machines stay out of
 impz's backups, because a preview can be deployed again.
 

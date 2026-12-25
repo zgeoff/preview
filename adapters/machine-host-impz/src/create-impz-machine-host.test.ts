@@ -513,6 +513,17 @@ test('it answers a lease on an imp as a refused sleep', async () => {
   expect(slept).toStrictEqual({ kind: 'refused', reason: expect.any(String) });
 });
 
+test('it holds an imp awake, in whole seconds', async () => {
+  const ctx = await setupTest();
+
+  await ctx.machines.ensure(ctx.spec);
+  await ctx.machines.hold(ctx.spec.name, 90_400);
+
+  const held = ctx.impd.calls.find((call) => call.procedure === 'imps/hold');
+
+  expect(held?.input).toStrictEqual({ name: 'previews/greenhouse-k3f9x2', seconds: 91 });
+});
+
 test('it removes an imp by its name and ID, so never a replacement', async () => {
   const ctx = await setupTest();
 

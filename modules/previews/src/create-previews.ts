@@ -5,6 +5,7 @@ import { createContext } from './core/create-context.ts';
 import type { PreviewsContext } from './core/create-context.ts';
 import { applyChangedSecrets } from './passes/apply-changed-secrets.ts';
 import { endExpiredPreviews } from './passes/end-expired-previews.ts';
+import { holdUsedPreviews } from './passes/hold-used-previews.ts';
 import { removeOldRecords } from './passes/remove-old-records.ts';
 import { removeOrphanMachines } from './passes/remove-orphan-machines.ts';
 import { runRecovery } from './passes/run-recovery.ts';
@@ -48,6 +49,7 @@ export interface Previews {
   readonly recover: () => Promise<void>;
   readonly endExpired: () => Promise<void>;
   readonly sleepIdle: () => Promise<void>;
+  readonly holdUsed: () => Promise<void>;
   readonly removeOrphanMachines: () => Promise<void>;
   readonly removeOldRecords: () => Promise<void>;
 
@@ -84,6 +86,7 @@ export function createPreviews(dependencies: PreviewsDependencies): Previews {
     recover: () => runRecovery(ctx),
     endExpired: () => endExpiredPreviews(ctx),
     sleepIdle: () => sleepIdlePreviews(ctx),
+    holdUsed: () => holdUsedPreviews(ctx),
     removeOrphanMachines: () => removeOrphanMachines(ctx),
     removeOldRecords: () => removeOldRecords(ctx),
     applyChangedSecrets: () => applyChangedSecrets(ctx),
