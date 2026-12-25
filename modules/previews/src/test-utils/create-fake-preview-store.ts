@@ -1,4 +1,5 @@
 import { outputLimitBytes } from '../constants.ts';
+import { keepLastBytes } from '../keep-last-bytes.ts';
 import type { BuildLine, PreviewRecord, PreviewStore } from '../types.ts';
 import { makeAsync } from './make-async.ts';
 
@@ -59,7 +60,7 @@ export function createFakePreviewStore(): PreviewStore {
       for (const line of lines) {
         seq += 1;
 
-        kept.push({ seq, atMs: line.atMs, text: line.text });
+        kept.push({ seq, atMs: line.atMs, text: keepLastBytes(line.text, outputLimitBytes) });
       }
 
       let size = kept.reduce((total, line) => total + Buffer.byteLength(line.text), 0);

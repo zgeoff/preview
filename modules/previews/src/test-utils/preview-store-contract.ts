@@ -214,4 +214,20 @@ export const previewStoreContract: readonly (readonly [
       expect(lines.map((line) => line.atMs)).toStrictEqual([2, 3]);
     },
   ],
+
+  [
+    'keeps the last 1 MiB of a line longer than that',
+    async (createStore) => {
+      const store = await createStore();
+
+      await store.insert(buildMockPreviewRecord());
+      await store.appendBuildLog('pv_k3f9x2', [{ atMs: 1, text: `${'x'.repeat(1024 * 1024)}end` }]);
+
+      const lines = await store.readBuildLog('pv_k3f9x2');
+
+      expect(lines.map((line) => [line.text.length, line.text.slice(-4)])).toStrictEqual([
+        [1024 * 1024, 'xend'],
+      ]);
+    },
+  ],
 ];

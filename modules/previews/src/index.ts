@@ -3,6 +3,7 @@ export { createPreviews } from './create-previews.ts';
 export type { Previews } from './create-previews.ts';
 export { findRepoConfig } from './find-repo-config.ts';
 export { formatErrorName } from './format-error-name.ts';
+export { keepLastBytes } from './keep-last-bytes.ts';
 export { parseDuration } from './parse-duration.ts';
 
 export type {

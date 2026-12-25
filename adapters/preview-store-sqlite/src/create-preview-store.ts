@@ -1,3 +1,4 @@
+import { keepLastBytes } from '@stickybeak/previews';
 import type {
   PreviewFilter,
   PreviewPatch,
@@ -9,6 +10,8 @@ import type { Kysely, Transaction } from 'kysely';
 import { parsePreviewRow } from './parse-preview-row.ts';
 import { toPreviewRow } from './to-preview-row.ts';
 import type { StoreSchema } from './types.ts';
+
+const buildLogLimitBytes = 1024 * 1024;
 
 export function createPreviewStore(db: Kysely<StoreSchema>): PreviewStore {
   return {
@@ -43,13 +46,16 @@ export function createPreviewStore(db: Kysely<StoreSchema>): PreviewStore {
 
       await db.transaction().execute(async (trx) => {
         for (const line of lines) {
+          // a line longer than the log keeps its end, where the trim would drop it whole
+          const text = keepLastBytes(line.text, buildLogLimitBytes);
+
           await trx
             .insertInto('build_lines')
             .values({
               preview_id: id,
               at_ms: line.atMs,
-              line: line.text,
-              bytes: Buffer.byteLength(line.text),
+              line: text,
+              bytes: Buffer.byteLength(text),
             })
             .execute();
         }
@@ -158,8 +164,6 @@ function writePatch(
     return record;
   });
 }
-
-const buildLogLimitBytes = 1024 * 1024;
 
 // Drops the oldest lines, so the log keeps its last 1 MiB.
 async function writeTrim(trx: Transaction<StoreSchema>, id: string): Promise<void> {
