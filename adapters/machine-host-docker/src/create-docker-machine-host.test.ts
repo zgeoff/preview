@@ -143,6 +143,24 @@ test.each(['list', 'sleep', 'remove'] as const)(
   },
 );
 
+test('it throws when the start of run waits 60 seconds on Docker', async () => {
+  const ctx = setupTest();
+
+  ctx.docker.hang('volume ls');
+
+  const running = toSettledResult(ctx.machines.run(ctx.spec.name, { argv: ['true'] }));
+
+  await waitFor(() => {
+    expect(ctx.docker.calls.map((call) => call[0])).toContain('volume');
+  });
+
+  ctx.clock.advance(60_000);
+
+  const settled = await running;
+
+  expect(settled).toMatchObject({ status: 'rejected', reason: { name: 'TimeLimitError' } });
+});
+
 test('it gives a machine a new container after a sleep passed its limit', async () => {
   const ctx = setupTest();
 
