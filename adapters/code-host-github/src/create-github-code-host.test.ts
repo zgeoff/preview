@@ -456,6 +456,28 @@ test.each([
   },
 );
 
+test('it reads a pull request again when access to its repo came back after a 404', async () => {
+  const ctx = await setupTest();
+
+  const repo = 'acme/greenhouse';
+  const pull = ctx.github.pulls.seed({ repo, files: { 'a.txt': 'a' } });
+  let refusals = 1;
+
+  ctx.github.intercept((request, answer) => {
+    if (request.url.endsWith(`/pulls/${pull.number}`) && refusals > 0) {
+      refusals -= 1;
+
+      return new Response('Not Found', { status: 404 });
+    }
+
+    return answer();
+  });
+
+  const isOpen = await ctx.codeHost.isPullRequestOpen({ repo, number: pull.number });
+
+  expect({ isOpen, refusals }).toStrictEqual({ isOpen: true, refusals: 0 });
+});
+
 test.each([
   ['the request for its address', 'https://api.github.com/'],
   ['the download', 'https://codeload.github.com/'],
