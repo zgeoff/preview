@@ -35,7 +35,9 @@ export async function packPackages(root: string, outDir: string): Promise<Packed
 
     await $`bun pm pack --quiet --destination ${destination}`.cwd(packageDir).quiet();
 
-    const [tarball] = await readdir(destination);
+    const names = await readdir(destination);
+
+    const tarball = names.find((name) => name.endsWith('.tgz'));
 
     invariant(tarball !== undefined);
 

@@ -11,6 +11,7 @@ async function setupTest() {
   await writeTreeFiles(tarballs, {
     'apps/cli/stickybeak-cli-0.0.0.tgz': 'old',
     'services/server/stickybeak-server-9.9.9.tgz': 'old',
+    'apps/cli/README': 'not a tarball',
   });
 
   return { root, tarballs };

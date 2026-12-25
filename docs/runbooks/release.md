@@ -79,9 +79,10 @@ published digest changes.
 
 - **A job of the release run failed,** such as `release-images` on a base registry that was down, or
   `publish`: fix the cause, and rerun the failed jobs of that run.
-- **The tag exists, but no run shipped it:** the run of the release merge was replaced in the queue,
-  cancelled, or failed before it tagged, and a later run made the tag. Images and packages ship only
-  from the run of the tagged commit, so rerun all jobs of that commit's run of `main.yml`:
+- **`release-images` says that a tag holds no `release.json`:** the run of the release merge was
+  replaced in the queue, cancelled, or failed before it tagged, and a later run made the tag. Images
+  and packages ship only from the run of the tagged commit, so rerun all jobs of that commit's run
+  of `main.yml`:
 
   ```sh
   gh run list -R zgeoff/stickybeak --workflow main.yml --commit "$(git rev-parse 'v<version>^{commit}')"

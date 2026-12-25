@@ -103,8 +103,7 @@ jobs:
 
   # Packs the two npm packages with no credential, so a build never shares a runner with a token that
   # can publish, and runs them installed. The publish job sends these tarballs after it checks their
-  # digests. Each job from
-  # here down stays off until the repo variable RELEASE_ENABLED is 'true'.
+  # digests. Each job from here down stays off until the repo variable RELEASE_ENABLED is 'true'.
   # chex-allow main-run-shape: the release packs every push run, so no slow-tests entry skips it
   pack:
     needs: checks

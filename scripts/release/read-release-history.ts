@@ -25,12 +25,13 @@ export async function readReleaseHistory(root: string, commit: string): Promise<
 
   const tag = tags[0] ?? null;
 
-  // without the suffix, git sorts a prerelease above its own release
-  const sorted = ['-c', 'versionsort.suffix=-', 'tag', '--merged', commit, '--sort=-v:refname'];
+  const merged = await readLines(root, ['tag', '--merged', commit]);
 
-  const merged = await readLines(root, sorted);
+  const earlier = merged
+    .filter((name) => releaseTagPattern.test(name) && name !== tag)
+    .toSorted((left, right) => Bun.semver.order(right.slice(1), left.slice(1)));
 
-  const since = merged.find((name) => releaseTagPattern.test(name) && name !== tag) ?? null;
+  const since = earlier[0] ?? null;
 
   const added = await readMigrations(root, commit);
 

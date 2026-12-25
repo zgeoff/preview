@@ -34,6 +34,8 @@ export async function runImageRelease(dependencies: ImageReleaseDependencies): P
   const tag = history.tag;
 
   if (tag === null) {
+    await requireShipped(dependencies, history.since);
+
     dependencies.log('no release tag points at this commit, so there is nothing to release');
 
     return;
@@ -78,6 +80,25 @@ export async function runImageRelease(dependencies: ImageReleaseDependencies): P
   await dependencies.releases.writeAsset(tag, path);
 
   dependencies.log(`released ${tag}`);
+}
+
+// The run of a release's own commit ships it. GitHub can drop that run from its queue, and a later
+// run then tags a release that nothing ships, so the later run fails and says so.
+async function requireShipped(
+  dependencies: ImageReleaseDependencies,
+  tag: string | null,
+): Promise<void> {
+  if (tag === null) {
+    return;
+  }
+
+  const assets = await dependencies.releases.readAssetNames(tag);
+
+  if (!assets.includes(manifestFile)) {
+    throw new Error(
+      `${tag} is tagged and holds no ${manifestFile}, so no run finished it; rerun the main run of its commit, as docs/runbooks/release.md shows`,
+    );
+  }
 }
 
 // The image by digest, built and pushed only when the registry lacks its tag, so a published digest

@@ -54,13 +54,22 @@ async function setupTest() {
 
   const tag = () => runGit(repo.path, env, ['tag', 'v0.1.0', commit]);
 
+  // a later push, whose run releases from the commit that this returns
+  const pushLater = async () => {
+    await runGit(repo.path, env, ['commit', '--allow-empty', '--message', 'later']);
+
+    const head = await runGit(repo.path, env, ['rev-parse', 'HEAD']);
+
+    return head.trim();
+  };
+
   const readManifest = async (): Promise<unknown> => {
     const manifest: unknown = await Bun.file(`${outDir}/release.json`).json();
 
     return manifest;
   };
 
-  return { dependencies, tag, pushed, assets, failing, tags, readManifest };
+  return { dependencies, tag, pushLater, pushed, assets, failing, tags, readManifest };
 }
 
 test('it releases nothing when no release tag points at the commit', async () => {
@@ -69,6 +78,37 @@ test('it releases nothing when no release tag points at the commit', async () =>
   await runImageRelease(ctx.dependencies);
 
   expect({ pushed: ctx.pushed, assets: ctx.assets }).toStrictEqual({ pushed: [], assets: [] });
+});
+
+test('it fails when the newest release was never shipped by its own run', async () => {
+  const ctx = await setupTest();
+
+  await ctx.tag();
+
+  const commit = await ctx.pushLater();
+  const settled = await toSettledResult(runImageRelease({ ...ctx.dependencies, commit }));
+
+  expect({ settled, pushed: ctx.pushed }).toMatchObject({
+    settled: {
+      status: 'rejected',
+      reason: { message: expect.stringMatching(/^v0\.1\.0 is tagged and holds no release\.json/u) },
+    },
+    pushed: [],
+  });
+});
+
+test('it releases nothing for a push after a finished release', async () => {
+  const ctx = await setupTest();
+
+  await ctx.tag();
+
+  ctx.assets.push('release.json');
+
+  const commit = await ctx.pushLater();
+
+  await runImageRelease({ ...ctx.dependencies, commit });
+
+  expect(ctx.pushed).toStrictEqual([]);
 });
 
 test('it pushes both images under the version and attaches release.json', async () => {
