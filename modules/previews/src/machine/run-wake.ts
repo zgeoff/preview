@@ -4,6 +4,7 @@ import { createDeadline } from '../core/create-deadline.ts';
 import { findRepoConfig } from '../find-repo-config.ts';
 import { formatErrorName } from '../format-error-name.ts';
 import type { PreviewRecord, WakeOutcome } from '../types.ts';
+import { hasChangedSecrets } from './has-changed-secrets.ts';
 import { removeMachine } from './remove-machine.ts';
 import { runCompose } from './run-compose.ts';
 import { runEnsureWithRoom } from './run-ensure-with-room.ts';
@@ -65,7 +66,9 @@ async function runWakeSteps(
     }
 
     // the host has confirmed the config's list, and the `up` below brings it to the stack
-    await ctx.store.update(record.id, { secrets });
+    if (hasChangedSecrets(ctx.config.repos, record)) {
+      await ctx.store.update(record.id, { secrets });
+    }
 
     const exitCode = await runCompose(ctx.machines, {
       machineName: record.machineName,

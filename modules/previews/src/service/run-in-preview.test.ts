@@ -218,6 +218,28 @@ test('it logs an interrupted command without the text of its error', async () =>
   expect(ctx.log.at(-1)).toBe(`command in ${seeded.id} was interrupted: Error`);
 });
 
+test('it refuses the call when the host does not name its machines within 60 seconds', async () => {
+  const ctx = createTestPreviews();
+
+  const seeded = await seedPreview(ctx);
+
+  const before = ctx.machines.countLists();
+
+  ctx.machines.holdNextList();
+
+  const running = ctx.previews.run({ previewID: seeded.id, service: 'web', argv: ['true'] });
+
+  await waitFor(() => {
+    expect(ctx.machines.countLists()).toBe(before + 1);
+  });
+
+  ctx.clock.advance(60_000);
+
+  const result = await running;
+
+  expect(result).toStrictEqual({ kind: 'not-running' });
+});
+
 test('it applies changed secrets before it runs a command', async () => {
   const ctx = createTestPreviews();
 
