@@ -20,7 +20,8 @@ runbook to turn releases on, and when a release stops halfway. Both images are a
 
 The repo's owner does these steps, in order. npm drops a trusted publisher that publishes nothing
 for 2 days, so run step 4 only when you can get the first release published within 2 days. After
-that, run step 4 again.
+that, replace each expired publisher, as
+[When a release stops halfway](#when-a-release-stops-halfway) shows.
 
 1. Install the release GitHub App on the repo.
 2. Create the `release` environment, which admits `main` alone, and give the release job the App's
@@ -92,4 +93,12 @@ registry already holds under the version, so no published digest changes.
 - **The release pull request stays open:** its checks failed, or ran longer than the release job
   waits. Fix a failed check. The next push run tries the merge again.
 - **`publish` fails with `ENEEDAUTH`:** the trusted publisher expired or names another workflow or
-  environment. Run step 4 again, and rerun the failed jobs.
+  environment. npm can't change or recreate a publisher while the old one exists. For each of
+  `@stickybeak/cli` and `@stickybeak/server`, find its publisher's ID and revoke it:
+
+  ```sh
+  npm trust list <package>
+  npm trust revoke <package> --id=<trust_id>
+  ```
+
+  Then run step 4 again, and rerun the failed jobs.
