@@ -217,6 +217,12 @@ Docker:
   commands and log reads count as use. The person sees the page stop, and the link wakes it.
 - **Pull requests left open fill the disk.** Each keeps its machine's disk until it closes. The
   operator sees new deploys fail for want of disk, and ends old previews.
+- **On impz, a command that prints faster than the network carries fails.** impz's HTTPS address
+  closes the connection of a reader that falls about 16 MiB behind. The deploy or command then reads
+  as interrupted, though it may have worked. The person who asked prints less, or writes to a file.
+- **A stopped command can live on in its container.** Stopping `run` ends the Compose command in the
+  machine, and Docker leaves the process that it started in the service's container. The refusal
+  says so, and a redeploy ends it.
 - **Previews on impz share a parent domain.** An app that sets a cookie for that domain sends it to
   its neighbours. Each preview runs code that the operator already trusts.
 
