@@ -16,12 +16,12 @@ runbook to turn releases on, and when a release stops halfway. Both images are a
    that finds `release.json` finds both images.
 4. The same run publishes both packages to npm, after the images.
 
-## Do the first release
+## Turn releases on
 
-The repo's owner does these steps, in order. npm drops a trusted publisher that publishes nothing
-for 2 days, so run step 4 only when you can get the first release published within 2 days. After
-that, replace each expired publisher, as
-[When a release stops halfway](#when-a-release-stops-halfway) shows.
+The repo's owner does these steps, in order. You publish version `0.0.1` by hand, and CI makes each
+release after it. npm drops a trusted publisher that publishes nothing for 2 days, so run step 4
+only when CI can make its first release within 2 days. After that, replace each expired publisher,
+as [When a release stops halfway](#when-a-release-stops-halfway) shows.
 
 1. Install the release GitHub App on the repo.
 2. Create the `release` environment, which admits `main` alone, and give the release job the App's
@@ -67,7 +67,7 @@ that, replace each expired publisher, as
 
    The next push to `main` opens the release pull request.
 
-6. After the first release, make the two packages `stickybeak` and `stickybeak-machine` public in
+6. After CI's first release, make the two packages `stickybeak` and `stickybeak-machine` public in
    each package's settings on GitHub. GitHub creates each one private. Expect
    `docker pull ghcr.io/zgeoff/stickybeak:<version>` to work after `docker logout ghcr.io`.
 

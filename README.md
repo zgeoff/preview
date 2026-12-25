@@ -53,7 +53,7 @@ bun run check:docs
 - `adapters/machine-host-impz/`: machines as imps on an impz host.
 - `adapters/preview-store-sqlite/`: the preview records.
 - `libs/contract/`: the API contract.
-- `images/machine/`: the machine image for impz, released as `ghcr.io/zgeoff/stickybeak-machine`.
+- `images/machine/`: the machine image for impz.
 - `scripts/`: the snapshot writers, and the steps of the image and release jobs.
 
 ## Documentation
