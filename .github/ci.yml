@@ -5,3 +5,4 @@ scripts: [deadcode, format:check, lint:full, typecheck, test]
 slow-tests:
   e2e: always
   docker: always
+  images: always
