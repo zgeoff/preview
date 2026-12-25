@@ -12,7 +12,7 @@ would run the repo's code on this computer anyway.
 - A Linux computer with Docker Engine 28.0.0 or later, where your user can run `docker ps`. Older
   releases let other computers on the same network segment reach a preview's port.
 - A Linux kernel 5.14 or later with cgroup v2, which stopping a command needs.
-- [Bun](https://bun.sh), in the version that `.bun-version` in this repo names.
+- [Bun](https://bun.sh), at the version in this repo's `.bun-version` file.
 - A GitHub App installed on the repo. Follow [Create the GitHub App](./github-app.md), and note its
   client ID and the path of its private key.
 
@@ -121,7 +121,7 @@ downloads the machine image, so that one takes longer.
        ports: ['8080:3000']
    ```
 
-   [Repo setup](../design/previews/repo.md) lists what the file can read.
+   See [Repo setup](../design/previews/repo.md) for what the file can read.
 
 2. In a second terminal, in the `stickybeak` folder, set the token and the server's address:
 
