@@ -40,7 +40,7 @@ export interface Previews {
   readonly extend: (input: Extension) => Promise<PreviewResult>;
   readonly end: (id: string) => Promise<PreviewResult>;
   readonly readLogs: (input: ReadLogs, signal?: AbortSignal) => Promise<LogsResult>;
-  readonly run: (input: Run) => Promise<CommandResult>;
+  readonly run: (input: Run, signal?: AbortSignal) => Promise<CommandResult>;
 
   // Brings one repo's previews into line with its pull requests. One read of a repo runs at a time,
   // and a call during one asks for one more.
@@ -79,7 +79,7 @@ export function createPreviews(dependencies: PreviewsDependencies): Previews {
     extend: (input) => extendPreview(ctx, input),
     end: (id) => endPreview(ctx, id, 'caller'),
     readLogs: (input, signal) => readLogs(ctx, input, signal),
-    run: (input) => runInPreview(ctx, input),
+    run: (input, signal) => runInPreview(ctx, input, signal),
     syncPullRequests,
     recover: () => runRecovery(ctx),
     endExpired: () => endExpiredPreviews(ctx),

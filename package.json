@@ -11,6 +11,8 @@
     ],
     "catalog": {
       "@commitlint/cli": "21.3.0",
+      "@impz/client": "9.0.0-rc.12",
+      "@impz/testing": "9.0.0-rc.12",
       "@mswjs/interceptors": "0.45.15",
       "@orpc/client": "2.0.0-beta.55",
       "@orpc/contract": "2.0.0-beta.55",

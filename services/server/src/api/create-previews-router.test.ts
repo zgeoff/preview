@@ -42,6 +42,32 @@ test('it runs a command in a service', async () => {
   });
 });
 
+test('it stops a command whose caller goes away', async () => {
+  const server = await startTestServer();
+  const previewID = await createReadyPreview(server);
+
+  const caller = new AbortController();
+
+  server.machines.setBehaviour((run) => (run.argv.includes('exec') ? { hangs: true } : undefined));
+
+  const running = server.client.previews.run(
+    { previewID, service: 'web', argv: ['sleep', '600'] },
+    { signal: caller.signal },
+  );
+
+  await waitFor(() => {
+    expect(server.machines.runs.at(-1)?.argv).toContain('sleep');
+  });
+
+  caller.abort();
+
+  await toSettledResult(running);
+
+  await waitFor(() => {
+    expect(server.machines.stopped).toHaveLength(1);
+  });
+});
+
 test('it streams the build log', async () => {
   const server = await startTestServer();
 

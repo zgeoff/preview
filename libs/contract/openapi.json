@@ -2300,7 +2300,7 @@
             }
           },
           "504": {
-            "description": "The command reached its 10 minute limit, or its connection dropped.",
+            "description": "The command reached its 10 minute limit, or its connection dropped. It may still run in the service's container until the next deploy.",
             "content": {
               "application/json": {
                 "schema": {

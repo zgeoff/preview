@@ -43,6 +43,24 @@ test.each([
     '- name: acme/greenhouse\n    secrets: [mail]',
     'acme/greenhouse names the secret mail',
   ],
+  [
+    'a memory limit below the memory',
+    'image: preview',
+    'image: preview\n  memoryMiB: 4096',
+    'machines.maxMemoryMiB: it is less than',
+  ],
+  [
+    'an impz URL that is no web address',
+    'url: https://impz.test',
+    'url: ssh://impz.test',
+    'machines.url',
+  ],
+  [
+    'an impz URL over plain HTTP to another computer',
+    'url: https://impz.test',
+    'url: http://impz.test',
+    'machines.url: use https',
+  ],
   ['a token hash that is not SHA-256', 'sha256: ', 'sha256: nope', 'tokens.0.sha256'],
   [
     'a deployment name that a container cannot carry',
@@ -99,6 +117,20 @@ test("it allows a repo beside its owner's wildcard in another letter case", () =
     config: { repos: [{ name: 'acme/greenhouse' }, { name: 'Acme/*' }] },
   });
 });
+
+test.each(['http://127.0.0.1:7080', 'http://localhost:7080', 'http://[::1]:7080'])(
+  'it takes an impz URL over plain HTTP on loopback, such as %s',
+  (url) => {
+    const text = buildConfigText('/var/lib/stickybeak.db').replace(
+      'url: https://impz.test',
+      `url: ${url}`,
+    );
+
+    const parsed = parseServerConfig(text);
+
+    expect(parsed).toMatchObject({ kind: 'ok', config: { machines: { url } } });
+  },
+);
 
 test('it refuses Docker machines behind a public URL', () => {
   const text = buildConfigText('/var/lib/stickybeak.db')

@@ -167,7 +167,8 @@ export const errorItems = {
   'machine-no-room': { message: 'The machine host has no room to wake the preview.' },
   'github-unavailable': { message: 'GitHub did not answer. Try again.' },
   'run-interrupted': {
-    message: 'The command reached its 10 minute limit, or its connection dropped.',
+    message:
+      "The command reached its 10 minute limit, or its connection dropped. It may still run in the service's container until the next deploy.",
   },
 };
 

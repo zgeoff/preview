@@ -21,6 +21,9 @@ interface FakeBehaviour {
 
 export interface FakeMachineHost extends MachineHost {
   readonly runs: FakeRun[];
+
+  // The commands that ended because their caller stopped them.
+  readonly stopped: FakeRun[];
   readonly specs: MachineSpec[];
   readonly removed: string[];
 
@@ -71,6 +74,7 @@ export function createFakeMachineHost(options: FakeMachineHostOptions = {}): Fak
   const machines = new Map<string, FakeMachine>();
 
   const runs: FakeRun[] = [];
+  const stopped: FakeRun[] = [];
   const specs: MachineSpec[] = [];
   const removed: string[] = [];
   let once: { readonly word: string; readonly behaviour: FakeBehaviour } | null = null;
@@ -97,6 +101,7 @@ export function createFakeMachineHost(options: FakeMachineHostOptions = {}): Fak
 
   return {
     runs,
+    stopped,
     specs,
     removed,
     setBehaviour: (pick) => {
@@ -267,6 +272,12 @@ export function createFakeMachineHost(options: FakeMachineHostOptions = {}): Fak
 
       if (behaviour.throws !== undefined) {
         throw new Error(behaviour.throws);
+      }
+
+      if (behaviour.hangs === true) {
+        command.signal?.addEventListener('abort', () => {
+          stopped.push(run);
+        });
       }
 
       return buildRunningCommand(behaviour, command.signal);

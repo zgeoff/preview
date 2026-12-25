@@ -61,9 +61,12 @@ modules/           domain rules, with no I/O
 adapters/          one outside system each
   code-host-github/       commits, pull requests and comments on GitHub
   machine-host-docker/    machines as privileged containers on Docker
+  machine-host-impz/      machines as imps on an impz host
   preview-store-sqlite/   the preview records in SQLite
 libs/              shared code that belongs to no domain
   contract/        the API contract, with its snapshot in openapi.json
+images/            images the service's machines run, built outside the workspace
+  machine/         the impz machine image: impz's base plus Docker Compose
 ```
 
 The `zgeoff/import-zones` rule in `.oxlintrc.json` refuses an import that crosses these folders the

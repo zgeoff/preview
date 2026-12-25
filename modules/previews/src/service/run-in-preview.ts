@@ -13,7 +13,12 @@ export interface Run {
   readonly argv: readonly string[];
 }
 
-export async function runInPreview(ctx: PreviewsContext, input: Run): Promise<CommandResult> {
+// Aborting the signal stops the command.
+export async function runInPreview(
+  ctx: PreviewsContext,
+  input: Run,
+  signal?: AbortSignal,
+): Promise<CommandResult> {
   const opened = await openService(ctx, input.previewID, input.service);
 
   if (opened.kind !== 'ok') {
@@ -21,7 +26,7 @@ export async function runInPreview(ctx: PreviewsContext, input: Run): Promise<Co
   }
 
   try {
-    return await runServiceCommand(ctx, opened.target, input);
+    return await runServiceCommand(ctx, opened.target, input, signal);
   } finally {
     opened.target.release();
 
@@ -38,8 +43,9 @@ async function runServiceCommand(
   ctx: PreviewsContext,
   target: ServiceTarget,
   input: Run,
+  signal: AbortSignal | undefined,
 ): Promise<CommandResult> {
-  const deadline = createDeadline(ctx.clock, runLimitMs);
+  const deadline = createDeadline(ctx.clock, runLimitMs, signal);
 
   const kept: Record<OutputChunk['stream'], Kept> = {
     stdout: { chunks: [], size: 0 },

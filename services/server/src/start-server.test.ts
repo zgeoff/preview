@@ -28,25 +28,11 @@ function setupTest() {
     machines: createFakeMachineHost({ buildURL: () => app.url.origin }),
     codeHost: createFakeCodeHost(),
     fetch,
+    openSocket: (url: string) => new WebSocket(url),
     clock: createFakeClock({ startMs: 0 }),
     log: () => {},
   };
 }
-
-test('it refuses to start with impz machines, which it has no adapter for', async () => {
-  const ctx = setupTest();
-  const { machines: _, ...dependencies } = ctx;
-
-  const started = await startServer(dependencies);
-
-  expect(started).toStrictEqual({
-    kind: 'refused',
-    message: [
-      "machines.kind: this version doesn't include the impz machine host.",
-      'Set machines.kind to docker.',
-    ].join('\n'),
-  });
-});
 
 test('it refuses to start with a secret whose value file it cannot read', async () => {
   const ctx = setupTest();

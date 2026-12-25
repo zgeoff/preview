@@ -60,7 +60,7 @@ export function createPreviewsRouter(previews: Previews) {
         return streamItems(result.lines);
       }),
       run: api.previews.run.handler(async (call) => {
-        const result = await previews.run(call.input);
+        const result = await previews.run(call.input, call.signal);
 
         if (result.kind !== 'ok') {
           throw buildContractError(result);

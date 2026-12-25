@@ -1,4 +1,5 @@
 import type { Fetch } from '@stickybeak/code-host-github';
+import type { OpenSocket } from '@stickybeak/machine-host-impz';
 import { openPreviewStore } from '@stickybeak/preview-store-sqlite';
 import { createPreviews, parseDuration } from '@stickybeak/previews';
 import type { CodeHost, MachineHost, Previews } from '@stickybeak/previews';
@@ -23,8 +24,11 @@ export interface ServerDependencies {
   // In place of the GitHub adapter that the config asks for.
   readonly codeHost?: CodeHost;
 
-  // The GitHub adapter's way out.
+  // The GitHub and impz adapters' way out.
   readonly fetch: Fetch;
+
+  // Opens the WebSocket that the impz adapter runs a command over.
+  readonly openSocket: OpenSocket;
   readonly clock: Clock;
   readonly log: (message: string) => void;
 }
@@ -51,7 +55,12 @@ export async function startServer(dependencies: ServerDependencies): Promise<Sta
 
   const hosted =
     dependencies.machines === undefined
-      ? await createMachineHost(config, clock)
+      ? await createMachineHost(config, {
+          clock,
+          fetch: dependencies.fetch,
+          openSocket: dependencies.openSocket,
+          createID: () => crypto.randomUUID(),
+        })
       : { kind: 'ok' as const, machines: dependencies.machines };
 
   if (hosted.kind === 'refused') {

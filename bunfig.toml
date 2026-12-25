@@ -7,6 +7,8 @@ exact = true
 minimumReleaseAge = 604800
 # each first-party package by its full name; `bun x @zgeoff/chex dependency-gates` lists any missing
 minimumReleaseAgeExcludes = [
+  "@impz/client",
+  "@impz/testing",
   "@zgeoff/agent-hooks",
   "@zgeoff/bun-test-extended",
   "@zgeoff/chex",
@@ -15,6 +17,7 @@ minimumReleaseAgeExcludes = [
   "@zgeoff/format-codemod",
   "@zgeoff/gunshi-schema",
   "@zgeoff/kysely-bun-sqlite",
+  "@zgeoff/mcp-auth",
   "@zgeoff/orpc-cli",
   "@zgeoff/oxfmt-config",
   "@zgeoff/oxlint-config",

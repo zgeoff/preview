@@ -43,7 +43,7 @@ const impzSecret = z.strictObject({ impzSecret: z.string().min(1) });
 
 const impzSchema = z.strictObject({
   kind: z.literal('impz'),
-  url: z.url(),
+  url: z.url({ protocol: /^https?$/u }),
   tokenFile: z.string().min(1),
   project: z.string().min(1),
   image: z.string().min(1),
@@ -143,6 +143,7 @@ function collectConfigProblems(config: ServerConfig): string[] {
     ...collectRepoProblems(config),
     ...collectSecretProblems(config),
     ...collectExpiryProblems(config),
+    ...collectMemoryProblems(config),
   ];
 }
 
@@ -162,6 +163,15 @@ function collectURLProblems(config: ServerConfig): string[] {
 
   if (url.protocol !== 'https:' && !isPublicLoopback) {
     problems.push('publicURL: use https, unless the host is loopback.');
+  }
+
+  // the token of the impz host goes with each call
+  if (config.machines.kind === 'impz') {
+    const host = new URL(config.machines.url);
+
+    if (host.protocol !== 'https:' && !loopbackHost.test(host.hostname)) {
+      problems.push('machines.url: use https, unless the host is loopback.');
+    }
   }
 
   if (isDocker && !(loopbackHost.test(listenHost) && isPublicLoopback)) {
@@ -204,4 +214,12 @@ function collectExpiryProblems(config: ServerConfig): string[] {
   const capMs = parseDuration(config.expiry.cap) ?? 0;
 
   return defaultMs > capMs ? ['expiry.default: it is longer than expiry.cap.'] : [];
+}
+
+function collectMemoryProblems(config: ServerConfig): string[] {
+  const machines = config.machines;
+
+  return machines.kind === 'impz' && machines.maxMemoryMiB < machines.memoryMiB
+    ? ['machines.maxMemoryMiB: it is less than machines.memoryMiB.']
+    : [];
 }

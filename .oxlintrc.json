@@ -27,6 +27,7 @@
           "domain": ["libs/**", "modules/**"],
           "test-utils": ["**/test-utils/**"],
           "store-sqlite": ["adapters/preview-store-sqlite/**"],
+          "machine-host-impz": ["adapters/machine-host-impz/**"],
           "cli": ["apps/cli/**"],
           "server": ["services/server/**"]
         },
@@ -78,6 +79,12 @@
             "modules": ["bun:sqlite", "kysely", "kysely/migration", "@zgeoff/kysely-bun-sqlite"],
             "allow": ["store-sqlite"],
             "reason": "only adapters/preview-store-sqlite opens the database; take its public door"
+          },
+          {
+            "name": "impz-client",
+            "modules": ["@impz/client", "@impz/client/identity"],
+            "allow": ["machine-host-impz"],
+            "reason": "only adapters/machine-host-impz talks to impz; take the MachineHost port"
           },
           {
             "name": "orpc-server",
