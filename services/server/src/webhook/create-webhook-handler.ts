@@ -1,4 +1,4 @@
-import { findRepoConfig } from '@stickybeak/previews';
+import { findRepoName } from '@stickybeak/previews';
 import type { RepoConfig } from '@stickybeak/previews';
 import type { Clock } from '@zgeoff/std';
 import { match } from 'ts-pattern';
@@ -35,9 +35,10 @@ export function createWebhookHandler(
       return new Response('The body is not a delivery.', { status: 400 });
     }
 
-    const repo = delivery.data.repository?.full_name;
+    const named = delivery.data.repository?.full_name;
+    const repo = named === undefined ? null : findRepoName(dependencies.repos, named);
 
-    if (repo !== undefined && findRepoConfig(dependencies.repos, repo) !== null) {
+    if (repo !== null) {
       dependencies.readRepo(repo);
     }
 

@@ -10,9 +10,10 @@ export function collectRefNames(ref: string): string[] {
     return [];
   }
 
-  if (ref.startsWith('refs/')) {
-    return namespaces.some((namespace) => ref.startsWith(namespace)) ? [ref] : [];
+  if (namespaces.some((namespace) => ref.startsWith(namespace))) {
+    return [ref];
   }
 
+  // any other name, one that starts with `refs/` too, is a branch's or a tag's short name
   return namespaces.map((namespace) => `${namespace}${ref}`);
 }

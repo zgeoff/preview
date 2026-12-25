@@ -1,4 +1,4 @@
-import { findRepoConfig } from '@stickybeak/previews';
+import { findRepoName } from '@stickybeak/previews';
 import type { RepoConfig } from '@stickybeak/previews';
 import * as z from 'zod';
 import type { RepoAccess } from '../auth/send-to-repo.ts';
@@ -12,8 +12,11 @@ export async function listRepos(
   const names = allowed.map((repo) => repo.name);
   const owners = names.filter((name) => name.endsWith('/*')).map((name) => name.slice(0, -2));
 
+  const wildcardOwners = new Set(owners.map((owner) => owner.toLowerCase()));
+
   const exact = names.filter(
-    (name) => !name.endsWith('/*') && !owners.includes(name.slice(0, name.indexOf('/'))),
+    (name) =>
+      !name.endsWith('/*') && !wildcardOwners.has(name.slice(0, name.indexOf('/')).toLowerCase()),
   );
 
   const found: string[] = [];
@@ -34,8 +37,8 @@ export async function listRepos(
 
   const installed = await listOwnerRepos(access, owners);
 
-  // under the owner as the config spells it, which the rules match exactly
-  const listed = installed.filter((repo) => findRepoConfig(allowed, repo) !== null);
+  // under the one spelling that a delivery's repo gets too, so no repo is read under two
+  const listed = installed.flatMap((repo) => findRepoName(allowed, repo) ?? []);
 
   return [...found, ...listed];
 }

@@ -258,3 +258,23 @@ test('it refuses to start when the webhook cannot listen on its address', async 
     message: expect.stringContaining('github.webhook.listen: could not listen.'),
   });
 });
+
+test('it refuses to start with a key file it cannot read', async () => {
+  const ctx = await setupTest();
+  const started = await ctx.start({ appKeyFile: ctx.directory });
+
+  expect(started).toStrictEqual({
+    kind: 'refused',
+    message: `github.appKeyFile: the server can't read ${ctx.directory}. Name a file that it can read.`,
+  });
+});
+
+test('it refuses to start with a webhook secret it cannot read', async () => {
+  const ctx = await setupTest();
+  const started = await ctx.start({ webhookListen: '127.0.0.1:0', secretFile: ctx.directory });
+
+  expect(started).toStrictEqual({
+    kind: 'refused',
+    message: `github.webhook.secretFile: the server can't read ${ctx.directory}. Name a file that it can read.`,
+  });
+});

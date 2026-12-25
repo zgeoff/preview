@@ -6,7 +6,7 @@ test.each([
   ['feature/kiln', ['refs/heads/feature/kiln', 'refs/tags/feature/kiln']],
   ['refs/heads/main', ['refs/heads/main']],
   ['refs/tags/v1', ['refs/tags/v1']],
-  ['refs/pull/1/head', []],
+  ['refs/release', ['refs/heads/refs/release', 'refs/tags/refs/release']],
   ['a'.repeat(40), []],
   ['main/../x', []],
   ['', []],

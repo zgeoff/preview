@@ -1,6 +1,6 @@
 import type { CodeHost } from '@stickybeak/previews';
 import * as z from 'zod';
-import { readFromRepo } from '../auth/send-to-repo.ts';
+import { readFromRepo, sendToRepo } from '../auth/send-to-repo.ts';
 import type { RepoAccess } from '../auth/send-to-repo.ts';
 
 const pullStateSchema = z.object({ state: z.string() });
@@ -15,6 +15,17 @@ export function createPullRequestProbe(access: RepoAccess): CodeHost['isPullRequ
       pullStateSchema,
     );
 
-    return pull?.state === 'open';
+    if (pull !== null) {
+      return pull.state === 'open';
+    }
+
+    // GitHub answers 404 for a repo the App lost too, so only a list that still reads says that the
+    // pull request is gone
+    await sendToRepo(access, input.repo, {
+      method: 'GET',
+      path: `/repos/${input.repo}/pulls?state=open&per_page=1`,
+    });
+
+    return false;
   };
 }

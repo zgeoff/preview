@@ -56,12 +56,8 @@ export function createTarChecker(): TarChecker {
         throw new ArchiveError('the source archive ends inside an entry');
       }
 
-      const escaping = pickEscapingLink(state.links);
-
-      if (escaping !== null) {
-        throw new ArchiveError(
-          `the source archive holds a symbolic link that leaves the repo: ${escaping}`,
-        );
+      if (pickEscapingLink(state.links) !== null) {
+        throw new ArchiveError('the source archive holds a symbolic link that leaves the repo');
       }
     },
   };
@@ -245,15 +241,13 @@ function checkPaths(state: State, entry: Header): void {
   const isKnownType = fileTypes.has(entry.type) || bodilessTypes.has(entry.type);
 
   if (!isKnownType || (bodilessTypes.has(entry.type) && entry.size > 0)) {
-    throw new ArchiveError(
-      `the source archive holds an entry of a kind no repo has: ${entry.name}`,
-    );
+    throw new ArchiveError('the source archive holds an entry of a kind no repo has');
   }
 
   const segments = entry.name.split('/').filter((segment) => segment !== '' && segment !== '.');
 
   if (entry.name.startsWith('/') || segments.includes('..')) {
-    throw new ArchiveError(`the source archive holds a path that leaves the repo: ${entry.name}`);
+    throw new ArchiveError('the source archive holds a path that leaves the repo');
   }
 
   // without the one top folder, which the unpacking strips
@@ -261,15 +255,13 @@ function checkPaths(state: State, entry: Header): void {
 
   // an entry below a symbolic link lands wherever the link points
   if (path.some((_, depth) => depth > 0 && state.links.has(path.slice(0, depth).join('/')))) {
-    throw new ArchiveError(`the source archive writes through a symbolic link: ${entry.name}`);
+    throw new ArchiveError('the source archive writes through a symbolic link');
   }
 
-  // a link that leaves on its own face fails here; one that leaves through another link fails at
-  // the end, once every link is known
+  // a link that leaves on its own face fails here; any other that leaves fails at the end, once
+  // every link is known
   if (entry.type === '2' && isLeavingTarget(path.slice(0, -1), entry.target)) {
-    throw new ArchiveError(
-      `the source archive holds a symbolic link that leaves the repo: ${entry.name}`,
-    );
+    throw new ArchiveError('the source archive holds a symbolic link that leaves the repo');
   }
 
   if (entry.type === '2') {
@@ -282,27 +274,17 @@ function checkPaths(state: State, entry: Header): void {
     entry.type === '1' && (entry.target.startsWith('/') || entry.target.split('/').includes('..'));
 
   if (isBadHardLink) {
-    throw new ArchiveError(
-      `the source archive holds a hard link that leaves the repo: ${entry.name}`,
-    );
+    throw new ArchiveError('the source archive holds a hard link that leaves the repo');
   }
 }
 
-// Whether the target is absolute, or climbs above the top of the repo from the link's folder.
+// Whether the target is absolute, or its leading `..` segments climb above the top of the repo from
+// the link's folder. A `..` after a name depends on where that name leads, which is known only once
+// every link is.
 function isLeavingTarget(folder: readonly string[], target: string): boolean {
-  let depth = folder.length;
+  const segments = target.split('/').filter((segment) => segment !== '' && segment !== '.');
+  const firstName = segments.findIndex((segment) => segment !== '..');
+  const climbs = firstName === -1 ? segments.length : firstName;
 
-  for (const segment of target.split('/')) {
-    if (segment === '..') {
-      depth -= 1;
-    } else if (segment !== '' && segment !== '.') {
-      depth += 1;
-    }
-
-    if (depth < 0) {
-      return true;
-    }
-  }
-
-  return target.startsWith('/');
+  return target.startsWith('/') || climbs > folder.length;
 }

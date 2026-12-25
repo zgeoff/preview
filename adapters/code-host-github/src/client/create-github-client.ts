@@ -3,6 +3,7 @@ import invariant from 'tiny-invariant';
 import type * as z from 'zod';
 import type { Fetch } from '../types.ts';
 import { collectRateLimitWait } from './collect-rate-limit-wait.ts';
+import type { RefusedAnswer } from './collect-rate-limit-wait.ts';
 import { GitHubError } from './github-error.ts';
 
 const pageSize = 100;
@@ -50,7 +51,9 @@ export interface GitHubClientDependencies {
 
 export function createGitHubClient(dependencies: GitHubClientDependencies): GitHubClient {
   const send = async (request: GitHubRequest): Promise<GitHubAnswer> => {
-    const answer = await runWithRateLimit(dependencies, request);
+    const answer = await runWithRateLimit(dependencies, formatRoute(request), () =>
+      runRequest(dependencies, request),
+    );
 
     if (answer.status < 300 || request.allow?.includes(answer.status) === true) {
       return answer;
@@ -101,11 +104,14 @@ export function createGitHubClient(dependencies: GitHubClientDependencies): GitH
 
 const longestWaitMs = 60_000;
 
-async function runWithRateLimit(
+// Runs the request, and once more when a rate limit refuses it and names a wait that is short
+// enough.
+async function runWithRateLimit<T extends RefusedAnswer>(
   dependencies: GitHubClientDependencies,
-  request: GitHubRequest,
-): Promise<GitHubAnswer> {
-  const first = await runRequest(dependencies, request);
+  route: string,
+  run: () => Promise<T>,
+): Promise<T> {
+  const first = await run();
 
   const limit = collectRateLimitWait(first, dependencies.clock.now());
 
@@ -116,7 +122,7 @@ async function runWithRateLimit(
   if (limit.waitMs !== null && limit.waitMs <= longestWaitMs) {
     await dependencies.clock.sleep(limit.waitMs);
 
-    const second = await runRequest(dependencies, request);
+    const second = await run();
 
     if (collectRateLimitWait(second, dependencies.clock.now()).kind === 'none') {
       return second;
@@ -124,7 +130,12 @@ async function runWithRateLimit(
   }
 
   // with no status, so no caller reads a rate limit as a refusal of access
-  throw new GitHubError(`GitHub's rate limit refused ${formatRoute(request)}`, null);
+  throw new GitHubError(`GitHub's rate limit refused ${route}`, null);
+}
+
+// The request without its query, which can hold a token.
+function formatRoute(request: Pick<GitHubRequest, 'method' | 'path'>): string {
+  return `${request.method} ${request.path.split('?')[0]}`;
 }
 
 const apiURL = 'https://api.github.com';
@@ -189,11 +200,6 @@ async function runLimited<T>(
   }
 }
 
-// The request without its query, which can hold a token.
-function formatRoute(request: Pick<GitHubRequest, 'method' | 'path'>): string {
-  return `${request.method} ${request.path.split('?')[0]}`;
-}
-
 function parseAnswer<T>(answer: GitHubAnswer, schema: z.ZodType<T>, request: GitHubRequest): T {
   const parsed = schema.safeParse(parseJSON(answer.text));
 
@@ -242,42 +248,50 @@ async function readArchive(
 ): Promise<ReadableStream<Uint8Array>> {
   const route = formatRoute({ method: 'GET', path });
 
-  const location = await runLimited(dependencies.clock, route, async (signal) => {
-    const response = await dependencies.fetch(`${apiURL}${path}`, {
-      headers: { authorization: `Bearer ${token}`, 'user-agent': 'stickybeak' },
-      redirect: 'manual',
-      signal,
-    });
+  const redirect = await runWithRateLimit(dependencies, route, () =>
+    runLimited(dependencies.clock, route, async (signal) => {
+      const response = await dependencies.fetch(`${apiURL}${path}`, {
+        headers: { authorization: `Bearer ${token}`, 'user-agent': 'stickybeak' },
+        redirect: 'manual',
+        signal,
+      });
 
-    await response.body?.cancel();
+      const text = await response.text();
 
-    const target = response.headers.get('location');
+      return { status: response.status, headers: response.headers, text };
+    }),
+  );
 
-    if (response.status !== 302 || target === null) {
-      throw new GitHubError(`GitHub answered ${response.status} to ${route}`, response.status);
-    }
+  const location = redirect.headers.get('location');
 
-    return target;
-  });
+  if (redirect.status !== 302 || location === null) {
+    throw new GitHubError(`GitHub answered ${redirect.status} to ${route}`, redirect.status);
+  }
 
   invariant(location.startsWith('https://'), 'GitHub names an https address for an archive');
 
-  return runLimited(dependencies.clock, `the archive of ${route}`, async (signal) => {
-    // the address carries its own token, so the installation token stays with the API
-    const response = await dependencies.fetch(location, {
-      headers: { 'user-agent': 'stickybeak' },
-      signal,
-    });
+  const archiveRoute = `the archive of ${route}`;
 
-    if (response.status !== 200 || response.body === null) {
-      await response.body?.cancel();
+  const download = await runWithRateLimit(dependencies, archiveRoute, () =>
+    runLimited(dependencies.clock, archiveRoute, async (signal) => {
+      // the address carries its own token, so the installation token stays with the API
+      const response = await dependencies.fetch(location, {
+        headers: { 'user-agent': 'stickybeak' },
+        signal,
+      });
 
-      throw new GitHubError(
-        `GitHub answered ${response.status} to the archive of ${route}`,
-        response.status,
-      );
-    }
+      const body = response.status === 200 ? response.body : null;
 
-    return response.body;
-  });
+      // a refusal's text says whether it is a rate limit; the archive's own body stays unread
+      const text = body === null ? await response.text() : '';
+
+      return { status: response.status, headers: response.headers, text, body };
+    }),
+  );
+
+  if (download.body === null) {
+    throw new GitHubError(`GitHub answered ${download.status} to ${archiveRoute}`, download.status);
+  }
+
+  return download.body;
 }

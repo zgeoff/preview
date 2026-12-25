@@ -2,7 +2,7 @@ import type { Fetch } from '@stickybeak/code-host-github';
 import { openPreviewStore } from '@stickybeak/preview-store-sqlite';
 import { createPreviews, parseDuration } from '@stickybeak/previews';
 import type { CodeHost, MachineHost, Previews } from '@stickybeak/previews';
-import { readOptionalText } from '@zgeoff/std';
+import { readOptionalText, toSettledResult } from '@zgeoff/std';
 import type { Clock } from '@zgeoff/std';
 import invariant from 'tiny-invariant';
 import { createCodeHost } from './create-code-host.ts';
@@ -183,9 +183,16 @@ async function readWebhook(config: ServerConfig): Promise<Webhook> {
     return { kind: 'ok', listen: null, secret: '' };
   }
 
-  const text = await readOptionalText(webhook.secretFile);
+  const file = await toSettledResult(readOptionalText(webhook.secretFile));
 
-  const secret = text?.trim() ?? '';
+  if (file.status === 'rejected') {
+    return {
+      kind: 'refused',
+      message: `github.webhook.secretFile: the server can't read ${webhook.secretFile}. Name a file that it can read.`,
+    };
+  }
+
+  const secret = file.value?.trim() ?? '';
 
   if (secret === '') {
     return {

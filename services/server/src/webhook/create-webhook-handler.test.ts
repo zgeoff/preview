@@ -52,6 +52,15 @@ test('it asks for a read of the repo that a signed delivery names', async () => 
   expect({ status, read: ctx.read }).toStrictEqual({ status: 202, read: ['acme/kiln'] });
 });
 
+test('it asks for the read under the name the poll reads, however the delivery spells it', async () => {
+  const ctx = setupTest();
+  const body = JSON.stringify({ repository: { full_name: 'Acme/kiln' } });
+
+  await ctx.send(body, ctx.sign(body));
+
+  expect(ctx.read).toStrictEqual(['acme/kiln']);
+});
+
 test.each([
   ['a repo that the config does not allow', '{"repository":{"full_name":"globex/reactor"}}', 202],
   ['a delivery that names no repo', '{"zen":"Keep it simple."}', 202],

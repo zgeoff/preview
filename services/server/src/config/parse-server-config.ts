@@ -32,15 +32,11 @@ const listenAddress = z
 
 const webhookSchema = z.strictObject({ listen: listenAddress, secretFile: z.string().min(1) });
 
-const pollInterval = duration.refine((text) => parseDuration(text) !== 0, {
-  error: 'Give a time longer than nothing.',
-});
-
 const githubSchema = z.strictObject({
   appClientID: z.string().min(1),
   appKeyFile: z.string().min(1),
   webhook: webhookSchema.optional(),
-  pollEvery: pollInterval.optional(),
+  pollEvery: duration.optional(),
 });
 
 const impzSecret = z.strictObject({ impzSecret: z.string().min(1) });

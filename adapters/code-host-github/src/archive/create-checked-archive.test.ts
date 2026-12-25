@@ -31,6 +31,62 @@ test.each([
   await expect(read).rejects.toThrow('the source archive');
 });
 
+test.each([
+  [
+    'comes first',
+    [
+      { name: 'top/alias', type: '2', target: 'folder/nested' },
+      { name: 'top/link', type: '2', target: 'alias/../../file' },
+    ],
+  ],
+  [
+    'comes later',
+    [
+      { name: 'top/link', type: '2', target: 'alias/../../file' },
+      { name: 'top/alias', type: '2', target: 'folder/nested' },
+    ],
+  ],
+])('it passes a link that stays inside through another link that %s', async (_title, links) => {
+  const bytes = buildTarArchive([{ name: 'top/folder/nested/a' }, { name: 'top/file' }, ...links]);
+  const checked = createCheckedArchive(new Blob([bytes]).stream());
+
+  const read = await new Response(checked).bytes();
+
+  expect(read).toStrictEqual(new Uint8Array(bytes));
+});
+
+test.each([
+  [[{ name: '/fixture-name' }], 'the source archive holds a path that leaves the repo'],
+  [
+    [{ name: 'top/fixture-name', type: '3' }],
+    'the source archive holds an entry of a kind no repo has',
+  ],
+  [
+    [{ name: 'top/fixture-name', type: '2', target: '/x' }],
+    'the source archive holds a symbolic link that leaves the repo',
+  ],
+  [
+    [
+      { name: 'top/x/s', type: '2', target: '..' },
+      { name: 'top/fixture-name', type: '2', target: 'x/s/..' },
+    ],
+    'the source archive holds a symbolic link that leaves the repo',
+  ],
+  [
+    [{ name: 'top/fixture-name', type: '2', target: 'web' }, { name: 'top/fixture-name/file' }],
+    'the source archive writes through a symbolic link',
+  ],
+  [
+    [{ name: 'top/fixture-name', type: '1', target: '/x' }],
+    'the source archive holds a hard link that leaves the repo',
+  ],
+])('it names no entry of the archive in its error for %j', async (entries, message) => {
+  const source = new Blob([buildTarArchive(entries)]).stream();
+  const read = new Response(createCheckedArchive(source)).arrayBuffer();
+
+  await expect(read).rejects.toThrowWithMessage(Error, new RegExp(`^${message}$`, 'u'));
+});
+
 test('it passes on no byte of a chunk that holds a bad entry', async () => {
   const bytes = buildTarArchive([{ name: '/etc/passwd' }]);
   const reader = createCheckedArchive(new Blob([bytes]).stream()).getReader();

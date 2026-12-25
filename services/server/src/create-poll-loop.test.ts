@@ -1,6 +1,7 @@
 import { expect, onTestFinished, test } from 'bun:test';
 import { waitFor } from '@zgeoff/testing';
 import { createFakeClock } from '@zgeoff/testing/clock';
+import type { ListedPreview } from './collect-unread-repos.ts';
 import { createPollLoop } from './create-poll-loop.ts';
 
 function setupTest() {
@@ -8,6 +9,10 @@ function setupTest() {
   const read: string[] = [];
   const log: string[] = [];
   const repos = { names: ['acme/kiln', 'acme/urn'], isFailing: false };
+  const previews: ListedPreview[] = [];
+
+  // a read stays in flight until this settles
+  const reads = { done: Promise.resolve() };
 
   const startLoop = () => {
     const loop = createPollLoop({
@@ -15,8 +20,9 @@ function setupTest() {
         syncPullRequests: (repo) => {
           read.push(repo);
 
-          return Promise.resolve();
+          return reads.done;
         },
+        list: () => Promise.resolve(previews),
       },
       codeHost: {
         listRepos: () =>
@@ -34,7 +40,7 @@ function setupTest() {
     return loop;
   };
 
-  return { clock, read, log, repos, startLoop };
+  return { clock, read, log, repos, previews, reads, startLoop };
 }
 
 test('it spreads the reads of the repos over the interval', async () => {
@@ -84,4 +90,57 @@ test('it goes on with the last list when the list of repos fails', async () => {
   });
 
   expect(ctx.log).toStrictEqual(['could not list the repos: Error']);
+});
+
+test('it stops only after a read in flight ends, however long it takes', async () => {
+  const ctx = setupTest();
+  const read = Promise.withResolvers<void>();
+
+  ctx.reads.done = read.promise;
+
+  const loop = ctx.startLoop();
+
+  await waitFor(() => {
+    expect(ctx.read).toHaveLength(1);
+  });
+
+  const stopping = { isStopped: false };
+
+  const stopped = (async () => {
+    await loop.stop();
+
+    stopping.isStopped = true;
+  })();
+
+  ctx.clock.advance(60_000);
+
+  await new Promise<void>((resolve) => {
+    setImmediate(resolve);
+  });
+
+  const beforeEnd = stopping.isStopped;
+
+  read.resolve();
+
+  await stopped;
+
+  expect({ beforeEnd, after: stopping.isStopped }).toStrictEqual({ beforeEnd: false, after: true });
+});
+
+test('it says how to end the pull request previews of a repo that the list dropped', async () => {
+  const ctx = setupTest();
+
+  ctx.previews.push({
+    previewID: 'pv_k3f9x2',
+    repo: 'acme/gone',
+    source: { kind: 'pull-request', number: 4 },
+  });
+
+  ctx.startLoop();
+
+  await waitFor(() => {
+    expect(ctx.log).toStrictEqual([
+      "the App no longer reaches acme/gone, so these previews won't end when their pull requests close: pv_k3f9x2. Give the App the repo again, or end each with `stickybeak end <preview ID>`",
+    ]);
+  });
 });

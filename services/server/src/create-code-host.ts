@@ -32,6 +32,10 @@ export async function createCodeHost(
       kind: 'refused',
       message: `github.appKeyFile: there is no file at ${appKeyFile}.`,
     }))
+    .with({ kind: 'unreadable-key-file' }, () => ({
+      kind: 'refused',
+      message: `github.appKeyFile: the server can't read ${appKeyFile}. Name a file that it can read.`,
+    }))
     .with({ kind: 'not-a-key' }, () => ({
       kind: 'refused',
       message: `github.appKeyFile: ${appKeyFile} holds no RSA private key.`,

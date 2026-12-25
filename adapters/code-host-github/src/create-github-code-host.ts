@@ -1,7 +1,7 @@
 import { createPrivateKey } from 'node:crypto';
 import type { KeyObject } from 'node:crypto';
 import type { CodeHost, RepoConfig } from '@stickybeak/previews';
-import { readOptionalText } from '@zgeoff/std';
+import { readOptionalText, toSettledResult } from '@zgeoff/std';
 import type { Clock } from '@zgeoff/std';
 import { createCheckedArchive } from './archive/create-checked-archive.ts';
 import { createAppTokens } from './auth/create-app-tokens.ts';
@@ -28,13 +28,20 @@ export interface GitHubCodeHostOptions {
 export type CreatedGitHubCodeHost =
   | { kind: 'ok'; codeHost: CodeHost }
   | { kind: 'no-key-file' }
+  | { kind: 'unreadable-key-file' }
   | { kind: 'not-a-key' };
 
 // The code host on GitHub, signed in as the operator's App.
 export async function createGitHubCodeHost(
   options: GitHubCodeHostOptions,
 ): Promise<CreatedGitHubCodeHost> {
-  const text = await readOptionalText(options.appKeyFile);
+  const file = await toSettledResult(readOptionalText(options.appKeyFile));
+
+  if (file.status === 'rejected') {
+    return { kind: 'unreadable-key-file' };
+  }
+
+  const text = file.value;
 
   if (text === undefined) {
     return { kind: 'no-key-file' };
@@ -87,7 +94,18 @@ function createCodeHost(access: RepoAccess, repos: readonly RepoConfig[]): CodeH
         allow: [404],
       });
 
-      return answer.status === 404 ? null : answer.text;
+      if (answer.status !== 404) {
+        return answer.text;
+      }
+
+      // GitHub answers 404 for a repo the App lost too, so only a commit that still reads says that
+      // the file is missing
+      await sendToRepo(access, input.repo, {
+        method: 'GET',
+        path: `/repos/${input.repo}/git/commits/${commit}`,
+      });
+
+      return null;
     },
     readSource: async (input) => {
       const commit = encodeURIComponent(input.commit);

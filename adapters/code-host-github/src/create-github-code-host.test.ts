@@ -432,3 +432,87 @@ test('it names neither the body nor the address of a failed download in its erro
     /^GitHub answered 500 to the archive of GET \/repos\/acme\/greenhouse\/tarball\/[\da-f]{40}$/u,
   );
 });
+
+test.each([
+  ['a pull request', 'pulls'],
+  ['a file', 'contents'],
+])(
+  'it fails the read of %s of a repo the App lost, which GitHub answers as missing',
+  async (_title, kind) => {
+    const ctx = await setupTest();
+
+    const repo = 'acme/greenhouse';
+
+    await ctx.codeHost.listPullRequests(repo);
+
+    ctx.github.intercept(() => new Response('Not Found', { status: 404 }));
+
+    const read =
+      kind === 'pulls'
+        ? ctx.codeHost.isPullRequestOpen({ repo, number: 1 })
+        : ctx.codeHost.readFile({ repo, commit: ctx.head, path: 'preview/compose.yaml' });
+
+    await expect(read).rejects.toThrow('GitHub answered 404');
+  },
+);
+
+test.each([
+  ['the request for its address', 'https://api.github.com/'],
+  ['the download', 'https://codeload.github.com/'],
+])('it asks once more when a rate limit refuses %s of an archive', async (_title, origin) => {
+  const ctx = await setupTest();
+
+  let refusals = 1;
+
+  ctx.github.intercept((request, answer) => {
+    const isArchive =
+      request.url.startsWith(origin) && /\/(?:tarball|legacy\.tar\.gz)\//u.test(request.url);
+
+    if (isArchive && refusals > 0) {
+      refusals -= 1;
+
+      return new Response('slow down', { status: 429, headers: { 'retry-after': '0' } });
+    }
+
+    return answer();
+  });
+
+  const reading = ctx.codeHost.readSource({ repo: 'acme/greenhouse', commit: ctx.head });
+
+  await waitFor(() => {
+    expect(ctx.clock.delays).toContain(0);
+  });
+
+  ctx.clock.advance(0);
+
+  const source = await reading;
+
+  const bytes = await new Response(source).bytes();
+
+  expect({ refusals, isEmpty: bytes.length === 0 }).toStrictEqual({ refusals: 0, isEmpty: false });
+});
+
+test('it lists a repo once, under the exact entry, however the config spells its owner', async () => {
+  const ctx = await setupTest();
+  const codeHost = await ctx.createCodeHost([{ name: 'Acme/*' }, { name: 'acme/Greenhouse' }]);
+
+  ctx.github.repos.seed({ fullName: 'acme/kiln', private: true });
+
+  const repos = await codeHost.listRepos();
+
+  expect(repos).toStrictEqual(['acme/Greenhouse', 'Acme/kiln']);
+});
+
+test('it answers unreadable-key-file for a key file it cannot read', async () => {
+  const ctx = await setupTest();
+
+  const created = await createGitHubCodeHost({
+    appClientID: ctx.appClientID,
+    appKeyFile: createTempDir('key-folder').path,
+    repos: [],
+    fetch: ctx.fetch,
+    clock: ctx.clock,
+  });
+
+  expect(created).toStrictEqual({ kind: 'unreadable-key-file' });
+});
