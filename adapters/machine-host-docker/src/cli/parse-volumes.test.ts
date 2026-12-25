@@ -7,6 +7,7 @@ test('it reads the machine, the role and the host port from the labels', () => {
       {
         Name: 'seeds',
         Labels: {
+          'stickybeak.deployment': 'allotment',
           'stickybeak.machine': 'kiln-p00002',
           'stickybeak.volume': 'data',
           'stickybeak.host-port': '21001',
@@ -17,7 +18,13 @@ test('it reads the machine, the role and the host port from the labels', () => {
   );
 
   expect(volumes).toStrictEqual([
-    { name: 'seeds', machine: 'kiln-p00002', role: 'data', hostPort: 21_001 },
-    { name: 'soil', machine: '', role: '', hostPort: null },
+    {
+      name: 'seeds',
+      deployment: 'allotment',
+      machine: 'kiln-p00002',
+      role: 'data',
+      hostPort: 21_001,
+    },
+    { name: 'soil', deployment: '', machine: '', role: '', hostPort: null },
   ]);
 });

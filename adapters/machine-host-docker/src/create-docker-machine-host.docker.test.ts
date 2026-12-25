@@ -94,7 +94,7 @@ test('it stops an aborted command inside the machine, its children too', async (
   const stop = new AbortController();
 
   const running = await ctx.machines.run(ctx.spec.name, {
-    argv: ['sh', '-c', 'sleep 300 & echo started; sleep 301'],
+    argv: ['sh', '-c', 'sleep 300 & env -i setsid sleep 302 & echo started; sleep 301'],
     signal: stop.signal,
   });
 

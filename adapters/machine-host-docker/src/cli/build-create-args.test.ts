@@ -8,6 +8,8 @@ test('it builds a privileged container on loopback, with both volumes and the la
     hostPort: 21_001,
     port: 8080,
     secrets: ['maps', 'mail'],
+    dataVolume: 'stickybeak.allotment.kiln-p00002.data',
+    sourceVolume: 'stickybeak.allotment.kiln-p00002.source',
   });
 
   expect(args).toStrictEqual([

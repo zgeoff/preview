@@ -20,7 +20,12 @@ test('#buildExecArgs names each variable and gives no value', () => {
     'abc',
     'sh',
     '-c',
-    '[ -e "/tmp/stickybeak-stop-$STICKYBEAK_RUN" ] && exit 143; exec "$@"',
+    [
+      'group="/sys/fs/cgroup/stickybeak-$STICKYBEAK_RUN"',
+      'mkdir "$group" && echo $$ > "$group/cgroup.procs" || exit 125',
+      '[ -e "/tmp/stickybeak-stop-$STICKYBEAK_RUN" ] && exit 143',
+      'exec "$@"',
+    ].join('\n'),
     'sh',
     'docker',
     'compose',

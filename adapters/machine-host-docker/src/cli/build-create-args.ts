@@ -7,6 +7,8 @@ export interface ContainerSpec {
   readonly hostPort: number;
   readonly port: number;
   readonly secrets: readonly string[];
+  readonly dataVolume: string;
+  readonly sourceVolume: string;
 }
 
 export function buildCreateArgs(spec: ContainerSpec): string[] {
@@ -28,9 +30,9 @@ export function buildCreateArgs(spec: ContainerSpec): string[] {
     '--publish',
     `127.0.0.1:${spec.hostPort}:${spec.port}`,
     '--mount',
-    `type=volume,src=${names.dataVolume},dst=${dataFolder}`,
+    `type=volume,src=${spec.dataVolume},dst=${dataFolder}`,
     '--mount',
-    `type=volume,src=${names.sourceVolume},dst=${sourceRoot}`,
+    `type=volume,src=${spec.sourceVolume},dst=${sourceRoot}`,
     machineImage,
 
     // Named in full, so the image's script adds no TCP listener, which other containers would reach.

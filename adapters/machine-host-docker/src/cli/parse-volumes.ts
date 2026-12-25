@@ -4,6 +4,7 @@ import { parseList } from './parse-list.ts';
 
 export interface Volume {
   readonly name: string;
+  readonly deployment: string;
   readonly machine: string;
   readonly role: string;
   readonly hostPort: number | null;
@@ -20,6 +21,7 @@ export function parseVolumes(text: string): Volume[] {
 
     return {
       name: volume.Name,
+      deployment: volume.Labels?.[labels.deployment] ?? '',
       machine: volume.Labels?.[labels.machine] ?? '',
       role: volume.Labels?.[labels.volume] ?? '',
       hostPort: hostPort === undefined ? null : Number(hostPort),

@@ -132,6 +132,11 @@ async function sleepMachine(host: Host, name: string): Promise<{ kind: 'asleep' 
       for (const container of resources.containers) {
         if (container.status !== 'exited' && container.status !== 'created') {
           await stopContainer(host.ctx, host.state, signal, container.id);
+
+          // a machine that was running has had its start, so no unanswered one is left to land
+          if (container.isRunning) {
+            host.state.starting.delete(name);
+          }
         }
       }
     });
@@ -155,8 +160,10 @@ async function removeMachine(host: Host, name: string): Promise<void> {
       );
 
       for (const volume of volumes) {
-        await removeVolume(host.ctx, signal, volume.name);
+        await removeVolume(host.ctx, host.state, signal, volume.name);
       }
+
+      host.state.starting.delete(name);
     });
   });
 }
@@ -167,15 +174,9 @@ async function runInMachine(
   command: Parameters<MachineHost['run']>[1],
 ): ReturnType<MachineHost['run']> {
   const target = await withTimeLimit(host.ctx.clock, answerLimitMs, async (signal) => {
-    await host.loadImage(signal);
+    const read = await readRunStart(host, signal, name, command);
 
-    const found = await host.state.withMachine(name, async () => {
-      const read = await readRunTarget(host, signal, name, command.signal?.aborted === true);
-
-      return read;
-    });
-
-    return found;
+    return read;
   });
 
   if (target.kind === 'not-found') {
@@ -185,8 +186,6 @@ async function runInMachine(
   if (target.kind === 'stopped') {
     return buildStoppedCommand();
   }
-
-  const secrets = await readSecretValues(host.ctx.secrets, target.secrets);
 
   // a caller may have stopped while the machine woke, and a signal that already fired tells no one
   if (command.signal?.aborted === true) {
@@ -199,8 +198,48 @@ async function runInMachine(
     containerID: target.id,
     startedAt: target.startedAt,
     command,
-    secrets,
+    secrets: target.secrets,
   });
+}
+
+type RunStart =
+  | { kind: 'ready'; id: string; startedAt: string; secrets: Readonly<Record<string, string>> }
+  | { kind: 'stopped' }
+  | { kind: 'not-found' };
+
+// Everything a command needs before it starts, all within one time limit.
+async function readRunStart(
+  host: Host,
+  signal: AbortSignal,
+  name: string,
+  command: Parameters<MachineHost['run']>[1],
+): Promise<RunStart> {
+  // before the image, so a machine that isn't there reads so while no registry answers
+  const hasMachine = await host.state.withMachine(name, async () => {
+    const resources = await readResources(host.ctx, signal, name);
+
+    return resources.volumes.some((volume) => volume.role === 'data');
+  });
+
+  if (!hasMachine) {
+    return { kind: 'not-found' };
+  }
+
+  await host.loadImage(signal);
+
+  const target = await host.state.withMachine(name, async () => {
+    const read = await readRunTarget(host, signal, name, command.signal?.aborted === true);
+
+    return read;
+  });
+
+  if (target.kind !== 'ready') {
+    return target;
+  }
+
+  const secrets = await readSecretValues(host.ctx.secrets, target.secrets);
+
+  return { ...target, secrets };
 }
 
 type RunTarget =

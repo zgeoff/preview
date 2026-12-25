@@ -29,7 +29,14 @@ export interface FakeDocker {
   readonly hang: (words: string) => void;
 
   // Only the next command that starts with these words fails with this text.
-  readonly failOnce: (words: string, stderr: string) => void;
+  readonly failOnce: (words: string, stderr: string, exitCode?: number) => void;
+
+  // Only the next command that starts with these words ends with no exit code, as a signal ends it.
+  readonly dropOnce: (words: string) => void;
+
+  // Only the next command that starts with these words never answers. The returned function then
+  // applies its effect, as a daemon does that runs a request after its caller gave up.
+  readonly holdOnce: (words: string) => () => void;
   readonly heal: () => void;
 }
 
@@ -42,7 +49,9 @@ export function createFakeDocker(): FakeDocker {
   const calls: (readonly string[])[] = [];
   const specs: ProcessSpec[] = [];
   const hanging: string[] = [];
-  const failures: { words: string; stderr: string }[] = [];
+  const failures: { words: string; stderr: string; exitCode: number }[] = [];
+  const drops: string[] = [];
+  const holds: { words: string; args: readonly string[] | null }[] = [];
   let kills = 0;
   let created = 0;
 
@@ -52,7 +61,10 @@ export function createFakeDocker(): FakeDocker {
     if (command === 'volume' && sub === 'create') {
       const name = args.at(-1) ?? '';
 
-      volumes.set(name, { Name: name, Labels: parseLabels(args) });
+      // as Docker, which answers with a volume that has the name already, labels and all
+      if (!volumes.has(name)) {
+        volumes.set(name, { Name: name, Labels: parseLabels(args) });
+      }
 
       return name;
     }
@@ -135,12 +147,30 @@ export function createFakeDocker(): FakeDocker {
       });
     }
 
+    const held = holds.find((hold) => hold.args === null && line.startsWith(hold.words));
+
+    if (held !== undefined) {
+      held.args = args;
+
+      return buildHungProcess(() => {
+        kills += 1;
+      });
+    }
+
+    const droppedAt = drops.findIndex((words) => line.startsWith(words));
+
+    if (droppedAt !== -1) {
+      drops.splice(droppedAt, 1);
+
+      return buildProcess(spec, '', '', null);
+    }
+
     const at = failures.findIndex((failure) => line.startsWith(failure.words));
     const [failure] = at === -1 ? [] : failures.splice(at, 1);
 
     return failure === undefined
       ? buildProcess(spec, answer(args), '', 0)
-      : buildProcess(spec, '', failure.stderr, 1);
+      : buildProcess(spec, '', failure.stderr, failure.exitCode);
   };
 
   return {
@@ -153,8 +183,22 @@ export function createFakeDocker(): FakeDocker {
     hang: (words) => {
       hanging.push(words);
     },
-    failOnce: (words, stderr) => {
-      failures.push({ words, stderr });
+    failOnce: (words, stderr, exitCode = 1) => {
+      failures.push({ words, stderr, exitCode });
+    },
+    dropOnce: (words) => {
+      drops.push(words);
+    },
+    holdOnce: (words) => {
+      const hold: { words: string; args: readonly string[] | null } = { words, args: null };
+
+      holds.push(hold);
+
+      return () => {
+        if (hold.args !== null) {
+          answer(hold.args);
+        }
+      };
     },
     heal: () => {
       hanging.length = 0;
@@ -221,7 +265,7 @@ function buildProcess(
   spec: ProcessSpec,
   stdout: string,
   stderr: string,
-  exitCode: number,
+  exitCode: number | null,
 ): RunningProcess {
   return {
     stdin:

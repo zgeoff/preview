@@ -1,9 +1,10 @@
-import { expect, test } from 'bun:test';
+import { expect, onTestFinished, test } from 'bun:test';
 import { join } from 'node:path';
 import { toSettledResult } from '@zgeoff/std';
 import { waitFor } from '@zgeoff/testing';
 import { createFakeClock } from '@zgeoff/testing/clock';
 import { createTempDir } from '@zgeoff/testing/fs';
+import { run } from '@zgeoff/testing/process';
 import invariant from 'tiny-invariant';
 import { createDockerMachineHost } from './create-docker-machine-host.ts';
 import type { DockerMachineHostOptions } from './create-docker-machine-host.ts';
@@ -259,4 +260,245 @@ test("it passes a secret's value in the environment of docker, and never on its 
     env: ran.env,
     isOnCommandLine: ctx.docker.calls.flat().join(' ').includes('kiln-key-123'),
   }).toStrictEqual({ env: { MAIL_API_KEY: 'kiln-key-123' }, isOnCommandLine: false });
+});
+
+test('it answers the start of run within 60 seconds when a secret file never answers', async () => {
+  const valueFile = join(createTempDir('secret').path, 'mail');
+
+  await run(['mkfifo', valueFile]);
+
+  // a writer that ends the read, so no test leaves it open
+  onTestFinished(() => Bun.write(valueFile, ''));
+
+  const ctx = setupTest({ secrets: { mail: { variable: 'MAIL_API_KEY', valueFile } } });
+  const spec = { ...ctx.spec, secrets: ['mail'] };
+
+  await ctx.machines.ensure(spec);
+
+  const running = toSettledResult(ctx.machines.run(spec.name, { argv: ['true'] }));
+
+  await waitFor(() => {
+    expect(ctx.docker.calls.at(-1)?.[0]).toBe('container');
+  });
+
+  ctx.clock.advance(60_000);
+
+  const settled = await running;
+
+  expect(settled).toMatchObject({ status: 'rejected', reason: { name: 'TimeLimitError' } });
+});
+
+test('it stops the command in the machine when the local docker exec ends on its own', async () => {
+  const ctx = setupTest();
+
+  await ctx.machines.ensure(ctx.spec);
+
+  ctx.docker.dropOnce('exec --env');
+
+  const running = await ctx.machines.run(ctx.spec.name, { argv: ['true'] });
+  const ran = await readCommand(running);
+
+  expect({ exitCode: ran.exitCode, last: ctx.docker.calls.at(-1) }).toMatchObject({
+    exitCode: null,
+    last: [
+      'exec',
+      'container-1',
+      'sh',
+      '-c',
+      expect.stringContaining('cgroup.kill'),
+      'sh',
+      expect.toBeString(),
+    ],
+  });
+});
+
+test('it stops the command when Docker cannot say whether its machine still runs', async () => {
+  const ctx = setupTest();
+
+  await ctx.machines.ensure(ctx.spec);
+
+  ctx.docker.failOnce('exec --env', 'error during connect', 1);
+
+  const running = await ctx.machines.run(ctx.spec.name, { argv: ['true'] });
+
+  ctx.docker.failOnce('container inspect', 'error during connect');
+
+  const ran = await readCommand(running);
+
+  expect({ exitCode: ran.exitCode, last: ctx.docker.calls.at(-1)?.[0] }).toStrictEqual({
+    exitCode: null,
+    last: 'exec',
+  });
+});
+
+test.each([137, 143])(
+  'it reports exit code %i of a command whose machine stayed up',
+  async (code) => {
+    const ctx = setupTest();
+
+    await ctx.machines.ensure(ctx.spec);
+
+    ctx.docker.failOnce('exec --env', '', code);
+
+    const running = await ctx.machines.run(ctx.spec.name, { argv: ['sh', '-c', `exit ${code}`] });
+    const ran = await readCommand(running);
+
+    expect(ran.exitCode).toBe(code);
+  },
+);
+
+test('it keeps a rebuilt machine when an earlier volume removal lands late', async () => {
+  const ctx = setupTest();
+
+  await ctx.machines.ensure(ctx.spec);
+
+  const land = ctx.docker.holdOnce('volume rm stickybeak.allotment.greenhouse-k3f9x2.data');
+  const removing = toSettledResult(ctx.machines.remove(ctx.spec.name));
+
+  await waitFor(() => {
+    expect(ctx.docker.calls.at(-1)?.[1]).toBe('rm');
+  });
+
+  ctx.clock.advance(60_000);
+
+  await removing;
+
+  await ctx.machines.ensure(ctx.spec);
+
+  land();
+
+  const listed = await ctx.machines.list();
+
+  expect(listed).toMatchObject([{ name: ctx.spec.name, state: 'awake' }]);
+});
+
+test('it keeps the slot of a machine whose start got no answer', async () => {
+  const ctx = setupTest({ maxAwake: 1 });
+
+  ctx.docker.holdOnce('start');
+
+  const first = ctx.machines.ensure(ctx.spec);
+
+  await waitFor(() => {
+    expect(ctx.docker.calls.at(-1)?.[0]).toBe('start');
+  });
+
+  ctx.clock.advance(60_000);
+
+  await first;
+
+  const second = await ctx.machines.ensure({ ...ctx.spec, name: 'kiln-p00002' });
+
+  expect(second).toStrictEqual({ kind: 'no-room', of: 'memory' });
+});
+
+test.each(['ensure', 'remove'] as const)(
+  'it frees the slot of an unanswered start once a later %s of the machine ends',
+  async (call) => {
+    const ctx = setupTest({ maxAwake: 1 });
+
+    ctx.docker.holdOnce('start');
+
+    const first = ctx.machines.ensure(ctx.spec);
+
+    await waitFor(() => {
+      expect(ctx.docker.calls.at(-1)?.[0]).toBe('start');
+    });
+
+    ctx.clock.advance(60_000);
+
+    await first;
+    await (call === 'ensure' ? ctx.machines.ensure(ctx.spec) : ctx.machines.remove(ctx.spec.name));
+
+    await ctx.machines.sleep(ctx.spec.name);
+
+    const second = await ctx.machines.ensure({ ...ctx.spec, name: 'kiln-p00002' });
+
+    expect(second.kind).toBe('awake');
+  },
+);
+
+test('it leaves nothing behind when every port of a new machine is taken', async () => {
+  const ctx = setupTest();
+
+  for (let attempt = 0; attempt < 5; attempt += 1) {
+    ctx.docker.failOnce('start', 'port is already allocated');
+  }
+
+  const ensuring = toSettledResult(ctx.machines.ensure(ctx.spec));
+
+  const settled = await ensuring;
+
+  expect({
+    status: settled.status,
+    volumes: [...ctx.docker.volumes.keys()],
+    containers: [...ctx.docker.containers.keys()],
+  }).toStrictEqual({ status: 'rejected', volumes: [], containers: [] });
+});
+
+test('it leaves no volume behind when the second try of a new machine finds no port', async () => {
+  let lookups = 0;
+
+  const ctx = setupTest({
+    readFreePort: () => {
+      lookups += 1;
+
+      return lookups === 1
+        ? Promise.resolve(21_001)
+        : Promise.reject(new Error('found no free port'));
+    },
+  });
+
+  ctx.docker.failOnce('start', 'port is already allocated');
+
+  await toSettledResult(ctx.machines.ensure(ctx.spec));
+
+  expect([...ctx.docker.volumes.keys()]).toStrictEqual([]);
+});
+
+test.each(['data', 'source'])(
+  'it refuses a %s volume by its name that is not its own',
+  async (role) => {
+    const ctx = setupTest();
+    const name = `stickybeak.allotment.greenhouse-k3f9x2.${role}`;
+
+    ctx.docker.volumes.set(name, { Name: name, Labels: {} });
+
+    const ensuring = ctx.machines.ensure(ctx.spec);
+
+    await expect(ensuring).rejects.toThrow(`the volume ${name} belongs to something else`);
+  },
+);
+
+test('it finds no machine to run in while the registry is down', async () => {
+  const ctx = setupTest();
+
+  ctx.docker.failOnce('image inspect', 'No such image');
+  ctx.docker.failOnce('pull', 'registry offline');
+
+  const running = await ctx.machines.run(ctx.spec.name, { argv: ['true'] });
+
+  expect(running).toStrictEqual({ kind: 'not-found' });
+});
+
+test('it frees the slot of an unanswered start once a sleep stops the machine it started', async () => {
+  const ctx = setupTest({ maxAwake: 1 });
+  const land = ctx.docker.holdOnce('start');
+  const first = ctx.machines.ensure(ctx.spec);
+
+  await waitFor(() => {
+    expect(ctx.docker.calls.at(-1)?.[0]).toBe('start');
+  });
+
+  ctx.clock.advance(60_000);
+
+  await first;
+
+  land();
+
+  await ctx.machines.sleep(ctx.spec.name);
+
+  const second = await ctx.machines.ensure({ ...ctx.spec, name: 'kiln-p00002' });
+
+  expect(second.kind).toBe('awake');
 });

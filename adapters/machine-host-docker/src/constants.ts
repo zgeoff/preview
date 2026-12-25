@@ -39,5 +39,5 @@ export const dataFolder = '/var/lib/docker';
 // point would refuse.
 export const sourceRoot = '/srv';
 
-// Marks every process of one command, so a stop finds its children too.
+// The variable that hands a command the ID of its run, which names its cgroup and its stop file.
 export const runMarker = 'STICKYBEAK_RUN';

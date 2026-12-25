@@ -12,7 +12,17 @@ export interface Exec {
 
 // The file that tells a command it was stopped before it began.
 const stopFile = '/tmp/stickybeak-stop-';
-const wrapper = `[ -e "${stopFile}$${runMarker}" ] && exit 143; exec "$@"`;
+
+// Each command runs in a cgroup of its own, which every process it starts stays in, whatever that
+// process does with its environment, its session or its parent.
+const cgroup = '/sys/fs/cgroup/stickybeak-';
+
+const wrapper = [
+  `group="${cgroup}$${runMarker}"`,
+  'mkdir "$group" && echo $$ > "$group/cgroup.procs" || exit 125',
+  `[ -e "${stopFile}$${runMarker}" ] && exit 143`,
+  'exec "$@"',
+].join('\n');
 
 export function buildExecArgs(exec: Exec): string[] {
   return [
@@ -30,18 +40,19 @@ export function buildExecArgs(exec: Exec): string[] {
   ];
 }
 
-// Kills every process that carries the command's marker, children too, wherever they moved in the
-// process tree. The stop file is written first, so a command that has not begun never does.
+// Kills every process in the command's cgroup. The stop file is written first, so a command that
+// has not begun never does. The cgroup can be removed only once it is empty, so the script fails
+// while a process is left.
 const stopScript = [
   `touch "${stopFile}$1"`,
-  'for pass in 1 2 3; do',
-  '  for process in /proc/[0-9]*; do',
-  `    if tr '\\0' '\\n' < "$process/environ" 2>/dev/null | grep -qxF "${runMarker}=$1"; then`,
-  `      kill -KILL "\${process#/proc/}" 2>/dev/null`,
-  '    fi',
-  '  done',
+  `group="${cgroup}$1"`,
+  '[ -d "$group" ] || exit 0',
+  'echo 1 > "$group/cgroup.kill" || exit 1',
+  'for pass in $(seq 50); do',
+  '  rmdir "$group" 2>/dev/null && exit 0',
+  '  sleep 0.1',
   'done',
-  'true',
+  'exit 1',
 ].join('\n');
 
 export function buildStopArgs(containerID: string, runID: string): string[] {

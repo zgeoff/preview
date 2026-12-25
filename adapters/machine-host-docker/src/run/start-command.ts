@@ -74,11 +74,18 @@ export function startCommand(start: CommandStart): RunningCommand {
       return null;
     }
 
-    if (failed !== null || code === null) {
+    // the local `docker exec` ended on its own, and the command may still run in the machine
+    if (code === null) {
+      await stop();
+
       return null;
     }
 
-    return code === 0 ? 0 : readFailedExitCode(start, code);
+    if (failed !== null) {
+      return null;
+    }
+
+    return code === 0 ? 0 : readFailedExitCode(start, code, stop);
   };
 
   return {
@@ -119,11 +126,16 @@ async function stopCommand(
   child.kill();
 }
 
-// Signals that end a command from outside it.
-const signalExitCodes = new Set([137, 143]);
+// Null when the machine or Docker went away under the command. A command that a signal ended inside
+// a machine that stayed up exits as one that returned that code, so the code is reported.
+async function readFailedExitCode(
+  start: CommandStart,
+  code: number,
+  stop: () => Promise<void>,
+): Promise<number | null> {
+  // a sleep or a removal that is under way may be what ended it
+  const isGoingAway = start.state.doomed.has(start.containerID);
 
-// Null when a signal ended the command, or when the machine or Docker went away under it.
-async function readFailedExitCode(start: CommandStart, code: number): Promise<number | null> {
   try {
     const result = await withTimeLimit(start.ctx.clock, stopCommandLimitMs, async (signal) => {
       const ran = await runDocker(start.ctx.spawn, {
@@ -134,11 +146,18 @@ async function readFailedExitCode(start: CommandStart, code: number): Promise<nu
       return ran;
     });
 
-    const [container] = result.exitCode === 0 ? parseContainers(result.stdout) : [];
-    const isSame = container?.isRunning === true && container.startedAt === start.startedAt;
+    if (result.exitCode === 0) {
+      const [container] = parseContainers(result.stdout);
+      const isSame = container?.isRunning === true && container.startedAt === start.startedAt;
 
-    return isSame && !signalExitCodes.has(code) ? code : null;
+      return isSame && !isGoingAway ? code : null;
+    }
   } catch {
-    return null;
+    // no answer, as below
   }
+
+  // Docker did not say, so the command may still run
+  await stop();
+
+  return null;
 }

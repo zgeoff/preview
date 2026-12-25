@@ -1,7 +1,7 @@
 import { buildCreateArgs, formatSecretNames } from '../cli/build-create-args.ts';
-import { buildNames } from '../cli/build-names.ts';
 import { isPortTaken } from '../cli/is-port-taken.ts';
 import type { Container } from '../cli/parse-containers.ts';
+import type { Volume } from '../cli/parse-volumes.ts';
 import { runDockerChecked } from '../cli/run-docker.ts';
 import { portAttempts } from '../constants.ts';
 import type { HostState } from '../core/create-host-state.ts';
@@ -61,7 +61,10 @@ export async function startMachine(start: Start, wanted: Wanted): Promise<StartR
   try {
     return await bringUp(start, wanted, resources);
   } finally {
-    start.state.starting.delete(wanted.name);
+    // a start that got no answer may still land, so its machine keeps the slot
+    if (!start.state.unanswered.delete(wanted.name)) {
+      start.state.starting.delete(wanted.name);
+    }
   }
 }
 
@@ -110,7 +113,6 @@ async function takeSlot(start: Start, name: string): Promise<boolean> {
 
 async function bringUp(start: Start, wanted: Wanted, resources: Resources): Promise<StartResult> {
   const ctx = start.ctx;
-  const known = readHostPort(resources);
   const usable = pickUsable(start.state, resources, wanted);
 
   start.markSent();
@@ -129,22 +131,41 @@ async function bringUp(start: Start, wanted: Wanted, resources: Resources): Prom
   if (usable !== undefined) {
     const command = usable.status === 'paused' ? 'unpause' : 'start';
 
-    await runDockerChecked(ctx.spawn, { args: [command, usable.id], signal: start.signal });
+    await runStart(start, wanted.name, [command, usable.id]);
 
     return finishStart(start, usable.id, readHostPort(resources));
   }
 
-  if (known !== null) {
-    await createVolume(ctx, start.signal, { name: wanted.name, role: 'source' });
+  const volumes = await removeDoomedVolumes(start, resources.volumes);
 
-    const id = await createContainer(start, wanted, known);
+  const data = volumes.find((volume) => volume.role === 'data');
 
-    await runDockerChecked(ctx.spawn, { args: ['start', id], signal: start.signal });
-
-    return finishStart(start, id, known);
+  if (data === undefined || data.hostPort === null) {
+    return createNewMachine(start, wanted, findSourceVolume(volumes));
   }
 
-  return createNewMachine(start, wanted);
+  const sourceVolume = await resolveSourceVolume(start, wanted.name, findSourceVolume(volumes));
+
+  const own = { hostPort: data.hostPort, dataVolume: data.name, sourceVolume };
+
+  const id = await createContainer(start, wanted, own);
+
+  await runStart(start, wanted.name, ['start', id]);
+
+  return finishStart(start, id, data.hostPort);
+}
+
+// Runs the call that starts a container, and notes when no answer comes to it.
+async function runStart(start: Start, name: string, args: readonly string[]): Promise<void> {
+  try {
+    await runDockerChecked(start.ctx.spawn, { args, signal: start.signal });
+  } catch (error) {
+    if (!(error instanceof DockerError)) {
+      start.state.unanswered.add(name);
+    }
+
+    throw error;
+  }
 }
 
 async function finishStart(
@@ -165,48 +186,107 @@ async function finishStart(
   return buildAwake(container, hostPort);
 }
 
-async function createContainer(start: Start, wanted: Wanted, hostPort: number): Promise<string> {
-  const args = buildCreateArgs({ ...wanted, deployment: start.ctx.deployment, hostPort });
+// Removes each volume that an earlier removal may still reach, and returns the others.
+async function removeDoomedVolumes(start: Start, volumes: readonly Volume[]): Promise<Volume[]> {
+  const kept: Volume[] = [];
+
+  for (const volume of volumes) {
+    if (start.state.doomed.has(volume.name)) {
+      await removeVolume(start.ctx, start.state, start.signal, volume.name);
+    } else {
+      kept.push(volume);
+    }
+  }
+
+  return kept;
+}
+
+// A new machine takes a free port, and picks again when something else takes it first. No URL has
+// gone out yet, so the port can still change.
+async function createNewMachine(
+  start: Start,
+  wanted: Wanted,
+  leftSource: string | undefined,
+): Promise<StartResult> {
+  const ctx = start.ctx;
+  let source = leftSource;
+
+  for (let attempt = 1; ; attempt += 1) {
+    const own = await start.state.withAdmission('port', async () => {
+      const taken = await readTakenPorts(ctx, start.signal);
+      const port = await ctx.readFreePort(taken);
+
+      const volume = await createVolume(ctx, start.state, start.signal, {
+        name: wanted.name,
+        role: 'data',
+        hostPort: port,
+      });
+
+      return { hostPort: port, dataVolume: volume };
+    });
+
+    const sourceVolume = await resolveSourceVolume(start, wanted.name, source);
+    const id = await createContainer(start, wanted, { ...own, sourceVolume });
+
+    try {
+      await runStart(start, wanted.name, ['start', id]);
+    } catch (error) {
+      const isLostPort = error instanceof DockerError && isPortTaken(error.stderr);
+
+      if (!isLostPort) {
+        throw error;
+      }
+
+      // all of it goes, the data volume last, because it is what lists the machine
+      await removeContainer(ctx, start.state, start.signal, id);
+      await removeVolume(ctx, start.state, start.signal, sourceVolume);
+      await removeVolume(ctx, start.state, start.signal, own.dataVolume);
+
+      source = undefined;
+
+      if (attempt >= portAttempts) {
+        throw error;
+      }
+
+      continue;
+    }
+
+    return finishStart(start, id, own.hostPort);
+  }
+}
+
+// The source volume that the machine has, or a new one.
+async function resolveSourceVolume(
+  start: Start,
+  name: string,
+  left: string | undefined,
+): Promise<string> {
+  if (left !== undefined) {
+    return left;
+  }
+
+  const volume = await createVolume(start.ctx, start.state, start.signal, {
+    name,
+    role: 'source',
+  });
+
+  return volume;
+}
+
+interface Own {
+  readonly hostPort: number;
+  readonly dataVolume: string;
+  readonly sourceVolume: string;
+}
+
+async function createContainer(start: Start, wanted: Wanted, own: Own): Promise<string> {
+  const args = buildCreateArgs({ ...wanted, ...own, deployment: start.ctx.deployment });
 
   const output = await runDockerChecked(start.ctx.spawn, { args, signal: start.signal });
 
   return output.trim();
 }
 
-// A new machine takes a free port, and picks again when something else takes it first. No URL has
-// gone out yet, so the port can still change.
-async function createNewMachine(start: Start, wanted: Wanted): Promise<StartResult> {
-  const ctx = start.ctx;
-
-  for (let attempt = 1; ; attempt += 1) {
-    const hostPort = await start.state.withAdmission('port', async () => {
-      const taken = await readTakenPorts(ctx, start.signal);
-      const port = await ctx.readFreePort(taken);
-
-      await createVolume(ctx, start.signal, { name: wanted.name, role: 'data', hostPort: port });
-
-      return port;
-    });
-
-    await createVolume(ctx, start.signal, { name: wanted.name, role: 'source' });
-
-    const id = await createContainer(start, wanted, hostPort);
-
-    try {
-      await runDockerChecked(ctx.spawn, { args: ['start', id], signal: start.signal });
-    } catch (error) {
-      if (!(error instanceof DockerError && isPortTaken(error.stderr)) || attempt >= portAttempts) {
-        throw error;
-      }
-
-      const names = buildNames(ctx.deployment, wanted.name);
-
-      await removeContainer(ctx, start.state, start.signal, id);
-      await removeVolume(ctx, start.signal, names.dataVolume);
-
-      continue;
-    }
-
-    return finishStart(start, id, hostPort);
-  }
+function findSourceVolume(volumes: readonly Volume[]): string | undefined {
+  return volumes.find((volume) => volume.role === 'source')?.name;
 }

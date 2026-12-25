@@ -7,7 +7,7 @@ export async function readSecretValues(
   defined: Readonly<Record<string, DockerSecret>>,
   names: readonly string[],
 ): Promise<Record<string, string>> {
-  const values: Record<string, string> = {};
+  const entries: [string, string][] = [];
 
   for (const name of names) {
     const secret = Object.hasOwn(defined, name) ? defined[name] : undefined;
@@ -22,8 +22,9 @@ export async function readSecretValues(
       throw new Error(`there is no value file for the secret ${name}`);
     }
 
-    values[secret.variable] = text.replace(/\r?\n$/u, '');
+    entries.push([secret.variable, text.replace(/\r?\n$/u, '')]);
   }
 
-  return values;
+  // an assignment would drop a variable named as `__proto__`
+  return Object.fromEntries(entries);
 }
