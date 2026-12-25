@@ -1,5 +1,6 @@
 import { expect, test } from 'bun:test';
 import { waitFor } from '@zgeoff/testing';
+import { runClockUntil } from '@zgeoff/testing/clock';
 import invariant from 'tiny-invariant';
 import { createTestPreviews } from '../test-utils/create-test-previews.ts';
 import { composeText, seedPreview } from '../test-utils/seed-preview.ts';
@@ -202,6 +203,129 @@ test('it ends a followed service log when the host puts the machine to sleep', a
 
   ctx.machines.setState(seeded.machineName, 'asleep');
   ctx.clock.advance(15_000);
+
+  const end = await rest;
+
+  expect(end.done).toBeTrue();
+});
+
+test('it asks a slow machine host about a followed log one question at a time', async () => {
+  const ctx = createTestPreviews();
+
+  const seeded = await seedPreview(ctx);
+
+  ctx.machines.setBehaviour((run) =>
+    run.argv.includes('logs') ? { stdout: 'listening\n', hangs: true } : undefined,
+  );
+
+  const reader = new AbortController();
+
+  const logs = await ctx.previews.readLogs(
+    { previewID: seeded.id, source: { kind: 'service', service: 'web' }, follow: true },
+    reader.signal,
+  );
+
+  invariant(logs.kind === 'ok');
+
+  const lines = logs.lines[Symbol.asyncIterator]();
+
+  await lines.next();
+
+  const rest = lines.next();
+  const before = ctx.machines.countLists();
+
+  ctx.machines.holdNextList();
+  ctx.clock.advance(15_000);
+
+  await waitFor(() => {
+    expect(ctx.machines.countLists()).toBe(before + 1);
+  });
+
+  ctx.clock.advance(45_000);
+
+  const asked = ctx.machines.countLists() - before;
+
+  reader.abort();
+
+  await rest;
+
+  expect(asked).toBe(1);
+});
+
+test('it ends a followed service log when the host says nothing for 60 seconds', async () => {
+  const ctx = createTestPreviews();
+
+  const seeded = await seedPreview(ctx);
+
+  ctx.machines.setBehaviour((run) =>
+    run.argv.includes('logs') ? { stdout: 'listening\n', hangs: true } : undefined,
+  );
+
+  const logs = await ctx.previews.readLogs({
+    previewID: seeded.id,
+    source: { kind: 'service', service: 'web' },
+    follow: true,
+  });
+
+  invariant(logs.kind === 'ok');
+
+  const lines = logs.lines[Symbol.asyncIterator]();
+
+  await lines.next();
+
+  const rest = lines.next();
+  const before = ctx.machines.countLists();
+
+  ctx.machines.holdNextList();
+  ctx.clock.advance(15_000);
+
+  await waitFor(() => {
+    expect(ctx.machines.countLists()).toBe(before + 1);
+  });
+
+  ctx.clock.advance(60_000);
+
+  const end = await rest;
+
+  expect(end.done).toBeTrue();
+});
+
+test('it keeps a followed service log going when the host fails to answer once', async () => {
+  const ctx = createTestPreviews();
+
+  const seeded = await seedPreview(ctx);
+
+  ctx.machines.setBehaviour((run) =>
+    run.argv.includes('logs') ? { stdout: 'listening\n', hangs: true } : undefined,
+  );
+
+  const logs = await ctx.previews.readLogs({
+    previewID: seeded.id,
+    source: { kind: 'service', service: 'web' },
+    follow: true,
+  });
+
+  invariant(logs.kind === 'ok');
+
+  const lines = logs.lines[Symbol.asyncIterator]();
+
+  await lines.next();
+
+  const rest = lines.next();
+  const before = ctx.machines.countLists();
+
+  ctx.machines.failNextList();
+
+  // the second question goes out only when the first failure ended nothing
+  await runClockUntil(ctx.clock, () => ctx.machines.countLists() === before + 2, {
+    maxMs: 60_000,
+  });
+
+  ctx.machines.setState(seeded.machineName, 'asleep');
+
+  await runClockUntil(ctx.clock, () => ctx.machines.countLists() === before + 3, {
+    maxMs: 60_000,
+  });
 
   const end = await rest;
 

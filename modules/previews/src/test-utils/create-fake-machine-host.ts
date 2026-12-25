@@ -39,6 +39,9 @@ export interface FakeMachineHost extends MachineHost {
   readonly failNextEnsure: () => void;
   readonly setLastRequest: (name: string, at: string) => void;
 
+  // How many times `list` was called.
+  readonly countLists: () => number;
+
   // The next `list` throws.
   readonly failNextList: () => void;
 
@@ -77,6 +80,7 @@ export function createFakeMachineHost(options: FakeMachineHostOptions = {}): Fak
   let unknownEnsures = 0;
   let isRemoveFailing = false;
   let nextEnsure: 'answer' | 'hold' | 'fail' = 'answer';
+  let lists = 0;
   let isNextListFailing = false;
   let heldList: Promise<void> | null = null;
   let heldRemove: Promise<void> | null = null;
@@ -133,6 +137,7 @@ export function createFakeMachineHost(options: FakeMachineHostOptions = {}): Fak
     failNextEnsure: () => {
       nextEnsure = 'fail';
     },
+    countLists: () => lists,
     failNextList: () => {
       isNextListFailing = true;
     },
@@ -197,6 +202,8 @@ export function createFakeMachineHost(options: FakeMachineHostOptions = {}): Fak
       return { kind: 'awake', machine: toMachine(spec.name, machine) };
     },
     list: async () => {
+      lists += 1;
+
       if (isNextListFailing) {
         isNextListFailing = false;
         throw new Error('the host did not answer');

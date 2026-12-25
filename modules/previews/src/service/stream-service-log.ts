@@ -1,6 +1,8 @@
 import type { LogLine } from '@stickybeak/contract';
 import { followCheckMs } from '../constants.ts';
 import type { PreviewsContext } from '../core/create-context.ts';
+import { formatErrorName } from '../format-error-name.ts';
+import { readMachines } from '../machine/read-machines.ts';
 import { buildComposeCommand } from '../machine/run-compose.ts';
 import { createLineSplitter } from './create-line-splitter.ts';
 import { openService } from './open-service.ts';
@@ -96,27 +98,37 @@ export async function* streamServiceLog(
 }
 
 // A host may sleep a machine without saying so, and may leave the command's output open, so a follow
-// asks it now and then until the stream stops.
+// asks it now and then until the stream stops. Each question waits for the last one's answer.
 function startSleepWatch(ctx: PreviewsContext, name: string, stop: AbortController): void {
-  let cancel: (() => void) | undefined;
+  ctx.background.run(`watch the sleep of ${name}`, async (signal) => {
+    const ended = AbortSignal.any([signal, stop.signal]);
 
-  const arm = () => {
-    cancel = ctx.clock.schedule(() => {
-      arm();
+    for (;;) {
+      await ctx.clock.sleep(followCheckMs, ended);
 
-      ctx.background.run(`watch the sleep of ${name}`, async () => {
-        const machines = await ctx.machines.list();
+      if (ended.aborted) {
+        return;
+      }
 
-        if (!machines.some((machine) => machine.name === name && machine.state === 'awake')) {
-          stop.abort();
-        }
-      });
-    }, followCheckMs);
-  };
+      const isAwake = await probeAwake(ctx, name);
 
-  arm();
-
-  stop.signal.addEventListener('abort', () => {
-    cancel?.();
+      if (!isAwake) {
+        stop.abort();
+      }
+    }
   });
+}
+
+// A host that says nothing within the limit counts as asleep, and one that fails to answer is asked
+// again later.
+async function probeAwake(ctx: PreviewsContext, name: string): Promise<boolean> {
+  try {
+    const machines = await readMachines(ctx);
+
+    return machines?.some((machine) => machine.name === name && machine.state === 'awake') ?? false;
+  } catch (error) {
+    ctx.log(`could not read the state of ${name}: ${formatErrorName(error)}`);
+
+    return true;
+  }
 }
