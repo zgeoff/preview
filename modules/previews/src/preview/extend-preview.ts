@@ -9,10 +9,16 @@ export interface Extension {
   readonly expiresIn: string;
 }
 
-export async function extendPreview(
-  ctx: PreviewsContext,
-  input: Extension,
-): Promise<PreviewResult> {
+// Runs as one decision about the preview, so the expiry pass can't end it on the old expiry.
+export function extendPreview(ctx: PreviewsContext, input: Extension): Promise<PreviewResult> {
+  return ctx.operations.withDecision(input.previewID, async () => {
+    const extended = await writeExtension(ctx, input);
+
+    return extended;
+  });
+}
+
+async function writeExtension(ctx: PreviewsContext, input: Extension): Promise<PreviewResult> {
   const record = await ctx.store.read(input.previewID);
 
   if (record === null) {

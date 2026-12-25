@@ -44,6 +44,9 @@ export interface FakeMachineHost extends MachineHost {
 
   // The next `list` takes what the host has now, and answers once the returned function is called.
   readonly holdNextList: () => () => void;
+
+  // The next `remove` deletes nothing until the returned function is called.
+  readonly holdNextRemove: () => () => void;
   readonly setSleepRefusal: (isRefusing: boolean) => void;
 
   // What the host does on its own, without being asked.
@@ -76,6 +79,7 @@ export function createFakeMachineHost(options: FakeMachineHostOptions = {}): Fak
   let nextEnsure: 'answer' | 'hold' | 'fail' = 'answer';
   let isNextListFailing = false;
   let heldList: Promise<void> | null = null;
+  let heldRemove: Promise<void> | null = null;
   let isSleepRefused = false;
 
   const toMachine = (name: string, machine: FakeMachine): Machine => ({
@@ -136,6 +140,15 @@ export function createFakeMachineHost(options: FakeMachineHostOptions = {}): Fak
       const release = Promise.withResolvers<void>();
 
       heldList = release.promise;
+
+      return () => {
+        release.resolve();
+      };
+    },
+    holdNextRemove: () => {
+      const release = Promise.withResolvers<void>();
+
+      heldRemove = release.promise;
 
       return () => {
         release.resolve();
@@ -211,14 +224,20 @@ export function createFakeMachineHost(options: FakeMachineHostOptions = {}): Fak
 
       return { kind: 'asleep' as const };
     }),
-    remove: makeAsync((name) => {
+    remove: async (name) => {
+      const held = heldRemove;
+
+      heldRemove = null;
+
+      await held;
+
       if (isRemoveFailing) {
         throw new Error('the host did not answer');
       }
 
       removed.push(name);
       machines.delete(name);
-    }),
+    },
     run: async (name, command) => {
       const machine = machines.get(name);
 
