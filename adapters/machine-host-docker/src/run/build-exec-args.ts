@@ -46,15 +46,15 @@ export function buildExecArgs(exec: Exec): string[] {
 }
 
 // Kills every process in the command's cgroup. The stop file is written first, so a command that
-// has not begun never does. The cgroup can be removed only once it is empty, so the script fails
-// while a process is left.
+// has not begun never does. The cgroup can be removed only once it is empty, by this script or by a
+// later command, so the script fails while a process is left.
 const stopScript = [
-  `touch "${stopFile}$1"`,
+  `touch "${stopFile}$1" || exit 1`,
   `group="${cgroup}$1"`,
-  '[ -d "$group" ] || exit 0',
-  'echo 1 > "$group/cgroup.kill" || exit 1',
   'for pass in $(seq 50); do',
-  '  rmdir "$group" 2>/dev/null && exit 0',
+  '  [ -d "$group" ] || exit 0',
+  '  echo 1 > "$group/cgroup.kill"',
+  '  rmdir "$group" && exit 0',
   '  sleep 0.1',
   'done',
   'exit 1',

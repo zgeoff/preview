@@ -26,7 +26,16 @@ function setupTest(options: Partial<DockerMachineHostOptions> = {}) {
 
   const spec: MachineSpec = { name: 'greenhouse-k3f9x2', port: 8080, secrets: [] };
 
-  return { machines: createDockerMachineHost(config), config, spec };
+  const readContainerIDs = () =>
+    readDocker([
+      'ps',
+      '--all',
+      '--quiet',
+      '--filter',
+      `label=stickybeak.deployment=${config.deployment}`,
+    ]);
+
+  return { machines: createDockerMachineHost(config), config, spec, readContainerIDs };
 }
 
 test.each(machineHostContract)('it %s', async (_name, check) => {
@@ -115,6 +124,79 @@ test('it stops an aborted command inside the machine, its children too', async (
   const left = await readCommand(leftRunning);
 
   expect({ exitCode, left: left.stdout }).toStrictEqual({ exitCode: null, left: '0\n' });
+});
+
+test('it keeps the container when another command removes the group of a stopped one', async () => {
+  const ctx = setupTest();
+
+  await ctx.machines.ensure(ctx.spec);
+
+  const before = await ctx.readContainerIDs();
+
+  const stop = new AbortController();
+  const stopSweep = new AbortController();
+
+  const sweeping = await ctx.machines.run(ctx.spec.name, {
+    argv: [
+      'sh',
+      '-c',
+      'echo started; while :; do rmdir /sys/fs/cgroup/stickybeak-* 2> /dev/null; done',
+    ],
+    signal: stopSweep.signal,
+  });
+
+  const running = await ctx.machines.run(ctx.spec.name, {
+    argv: ['sh', '-c', 'echo started; sleep 300'],
+    signal: stop.signal,
+  });
+
+  invariant(sweeping.kind === 'started' && running.kind === 'started');
+
+  await sweeping.output[Symbol.asyncIterator]().next();
+  await running.output[Symbol.asyncIterator]().next();
+
+  stop.abort();
+
+  await running.exitCode;
+
+  stopSweep.abort();
+
+  await sweeping.exitCode;
+
+  await ctx.machines.ensure(ctx.spec);
+
+  const after = await ctx.readContainerIDs();
+
+  expect(after).toBe(before);
+});
+
+test('it replaces the container of a stopped command when no stop marker can be written', async () => {
+  const ctx = setupTest();
+
+  await ctx.machines.ensure(ctx.spec);
+
+  const before = await ctx.readContainerIDs();
+
+  const stop = new AbortController();
+
+  const running = await ctx.machines.run(ctx.spec.name, {
+    argv: ['sh', '-c', 'mount -t tmpfs -o ro tmpfs /tmp && echo started && sleep 300'],
+    signal: stop.signal,
+  });
+
+  invariant(running.kind === 'started');
+
+  await running.output[Symbol.asyncIterator]().next();
+
+  stop.abort();
+
+  await running.exitCode;
+
+  await ctx.machines.ensure(ctx.spec);
+
+  const after = await ctx.readContainerIDs();
+
+  expect(after).not.toBe(before);
 });
 
 test('it gives no exit code to a command whose machine went to sleep under it', async () => {
