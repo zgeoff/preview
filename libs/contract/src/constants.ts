@@ -157,7 +157,9 @@ export const errorItems = {
     message: 'A deploy is queued or running. Wait for it, then try again.',
     data: z.object({ status: z.enum(['queued', 'building']) }),
   },
-  'not-running': { message: 'No deploy of this preview got past its build.' },
+  'not-running': {
+    message: 'No deploy of this preview got past its build, or the wake for this call failed.',
+  },
   'service-not-found': {
     message: 'The Compose file has no service of that name.',
     data: z.object({ services: z.array(z.string()) }),

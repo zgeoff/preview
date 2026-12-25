@@ -217,3 +217,16 @@ test('it logs an interrupted command without the text of its error', async () =>
 
   expect(ctx.log.at(-1)).toBe(`command in ${seeded.id} was interrupted: Error`);
 });
+
+test('it refuses the call whose wake of a sleeping preview failed', async () => {
+  const ctx = createTestPreviews();
+
+  const seeded = await seedPreview(ctx);
+
+  ctx.machines.setState(seeded.machineName, 'asleep');
+  ctx.machines.setBehaviourOnce('up', { exitCode: 1 });
+
+  const result = await ctx.previews.run({ previewID: seeded.id, service: 'web', argv: ['true'] });
+
+  expect(result).toStrictEqual({ kind: 'not-running' });
+});

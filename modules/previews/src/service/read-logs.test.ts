@@ -207,3 +207,19 @@ test('it ends a followed service log when the host puts the machine to sleep', a
 
   expect(end.done).toBeTrue();
 });
+
+test('it refuses the call whose wake of a sleeping preview failed', async () => {
+  const ctx = createTestPreviews();
+
+  const seeded = await seedPreview(ctx);
+
+  ctx.machines.setState(seeded.machineName, 'asleep');
+  ctx.machines.setBehaviourOnce('up', { exitCode: 1 });
+
+  const result = await ctx.previews.readLogs({
+    previewID: seeded.id,
+    source: { kind: 'service', service: 'web' },
+  });
+
+  expect(result).toStrictEqual({ kind: 'not-running' });
+});

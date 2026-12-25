@@ -39,6 +39,13 @@ export async function openService(
       return { kind: 'machine-no-room' };
     }
 
+    // a later call goes through, so a caller can read the logs of the stack that failed to wake
+    if (outcome === 'failed') {
+      const current = await ctx.store.read(id);
+
+      return { kind: current?.end === null ? 'not-running' : 'preview-ended' };
+    }
+
     isHeld = true;
 
     return { kind: 'ok', target: checked.target };
