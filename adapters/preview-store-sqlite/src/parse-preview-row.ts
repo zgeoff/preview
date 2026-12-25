@@ -39,7 +39,7 @@ export function parsePreviewRow(row: PreviewRow): PreviewRecord {
     commit: row.commit_sha,
     deployedCommit: row.deployed_commit,
     stackCommit: row.stack_commit,
-    hasStack: row.has_stack === 1,
+    composeCommit: row.compose_commit,
     isBuilt: row.is_built === 1,
     app: row.app === null ? null : parseColumn(appSchema, row.app),
     machineName: row.machine_name,

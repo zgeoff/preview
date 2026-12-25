@@ -137,8 +137,9 @@ export interface PreviewRecord {
   // What the stack in the machine runs now, or null when no successful deploy is in place.
   readonly stackCommit: string | null;
 
-  // Whether the machine may hold a stack that the next deploy must take down.
-  readonly hasStack: boolean;
+  // The commit of the stack the machine may hold, which the next deploy takes down, or null when
+  // there is none. It differs from `stackCommit` after a deploy that failed or was cut off.
+  readonly composeCommit: string | null;
 
   // Whether the stack in the machine got past its build.
   readonly isBuilt: boolean;

@@ -13,7 +13,7 @@ export const previewsMigration: Migration = {
       .addColumn('commit_sha', 'text', (column) => column.notNull())
       .addColumn('deployed_commit', 'text')
       .addColumn('stack_commit', 'text')
-      .addColumn('has_stack', 'integer', (column) => column.notNull())
+      .addColumn('compose_commit', 'text')
       .addColumn('is_built', 'integer', (column) => column.notNull())
       .addColumn('app', 'text')
       .addColumn('machine_name', 'text', (column) => column.notNull())

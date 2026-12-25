@@ -9,7 +9,7 @@ test('it builds a default preview record', () => {
     commit: expect.any(String),
     deployedCommit: expect.any(String),
     stackCommit: expect.any(String),
-    hasStack: true,
+    composeCommit: expect.any(String),
     isBuilt: true,
     app: { port: 8080, health: '/', services: ['web'] },
     machineName: 'greenhouse-k3f9x2',

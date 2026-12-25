@@ -108,7 +108,7 @@ async function readAwakeTarget(ctx: PreviewsContext, checked: Checked): Promise<
     target: {
       record,
       machine,
-      commit: record.stackCommit ?? record.commit,
+      commit: record.composeCommit ?? record.commit,
       release: () => {
         checked.release();
       },

@@ -10,7 +10,7 @@ export function toPreviewRow(record: PreviewRecord): PreviewRow {
     commit_sha: record.commit,
     deployed_commit: record.deployedCommit,
     stack_commit: record.stackCommit,
-    has_stack: Number(record.hasStack),
+    compose_commit: record.composeCommit,
     is_built: Number(record.isBuilt),
     app: toJSONColumn(record.app),
     machine_name: record.machineName,

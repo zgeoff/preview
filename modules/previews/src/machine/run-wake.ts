@@ -67,7 +67,7 @@ async function runWakeSteps(
       machineName: record.machineName,
       args: ['up', '--detach', '--wait'],
       url: ensured.machine.url,
-      commit: record.stackCommit ?? record.commit,
+      commit: record.composeCommit ?? record.commit,
       signal,
     });
 

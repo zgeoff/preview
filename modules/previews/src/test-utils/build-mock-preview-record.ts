@@ -8,7 +8,7 @@ export function buildMockPreviewRecord(overrides: Partial<PreviewRecord> = {}): 
     commit: 'a'.repeat(40),
     deployedCommit: 'a'.repeat(40),
     stackCommit: 'a'.repeat(40),
-    hasStack: true,
+    composeCommit: '0000001aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa',
     isBuilt: true,
     app: { port: 8080, health: '/', services: ['web'] },
     machineName: 'greenhouse-k3f9x2',

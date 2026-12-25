@@ -72,7 +72,7 @@ async function writeNewPreview(ctx: PreviewsContext, wanted: NewPreview): Promis
       commit: wanted.commit,
       deployedCommit: null,
       stackCommit: null,
-      hasStack: false,
+      composeCommit: null,
       isBuilt: false,
       app: null,
       machineName: buildMachineName(wanted.input.repo, id),

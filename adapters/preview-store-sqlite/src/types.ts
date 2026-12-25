@@ -8,7 +8,7 @@ interface PreviewsTable {
   commit_sha: string;
   deployed_commit: string | null;
   stack_commit: string | null;
-  has_stack: number;
+  compose_commit: string | null;
   is_built: number;
   app: string | null;
   machine_name: string;

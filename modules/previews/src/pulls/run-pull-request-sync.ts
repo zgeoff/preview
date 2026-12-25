@@ -160,7 +160,7 @@ async function writeWaitingPreview(
       commit,
       deployedCommit: null,
       stackCommit: null,
-      hasStack: false,
+      composeCommit: null,
       isBuilt: false,
       app: null,
       machineName: buildMachineName(repo, id),

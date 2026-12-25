@@ -171,18 +171,22 @@ async function runSourceStep(run: Run, app: ComposeApp, machine: Machine): Promi
     return { kind: 'stopped' };
   }
 
-  if (record.hasStack) {
+  if (record.composeCommit !== null) {
     const downCode = await runCompose(run.ctx.machines, {
       machineName: record.machineName,
       args: ['down', '--volumes', '--remove-orphans'],
       url: machine.url,
-      commit: run.work.commit,
+      commit: record.composeCommit,
       signal: run.signal,
     });
 
     if (downCode !== 0) {
       return buildExitFailure(run, downCode, 'Could not take down the last stack');
     }
+
+    // saved before the source folder is replaced, because a retry can't take the stack down once
+    // that folder is gone
+    await run.ctx.store.update(run.id, { composeCommit: null });
   }
 
   const source = await run.ctx.codeHost.readSource({ repo: record.repo, commit: run.work.commit });
@@ -208,7 +212,7 @@ function buildExitFailure(run: Run, exitCode: number | null, problem: string): S
 }
 
 async function runBuildStep(run: Run, app: ComposeApp, machine: Machine): Promise<StepsOutcome> {
-  const record = await writeStep(run, 'build', { app, hasStack: true });
+  const record = await writeStep(run, 'build', { app, composeCommit: run.work.commit });
 
   if (record === null) {
     return { kind: 'stopped' };

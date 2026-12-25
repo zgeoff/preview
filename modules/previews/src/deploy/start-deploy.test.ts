@@ -543,3 +543,50 @@ test('it gives the retry of a long deploy a full wait for a machine', async () =
     queuedAtMs: testStartMs + 14 * 60_000,
   });
 });
+
+test('it takes down the last stack with the commit that brought it up', async () => {
+  const ctx = createTestPreviews();
+
+  const seeded = await seedPreview(ctx);
+
+  ctx.codeHost.addCommit({
+    repo: 'acme/greenhouse',
+    ref: 'main',
+    files: { 'preview/compose.yaml': composeText },
+  });
+
+  await ctx.previews.redeploy({ previewID: seeded.id, ref: 'main' });
+  await ctx.previews.wait(seeded.id);
+
+  const down = ctx.machines.runs.find((run) => run.argv.includes('down'));
+
+  expect(down?.env['PREVIEW_COMMIT']).toBe(seeded.commit);
+});
+
+test('it redeploys after a stop that left no source folder on the machine', async () => {
+  const ctx = createTestPreviews();
+
+  const seeded = await seedPreview(ctx);
+
+  let hasSource = true;
+
+  // the unpack loses its connection after it removed the old folder, and Compose needs that folder
+  ctx.machines.setBehaviour((run) => {
+    if (run.argv[0] === 'sh') {
+      const isCutOff = hasSource;
+
+      hasSource = !isCutOff;
+
+      return { exitCode: isCutOff ? null : 0 };
+    }
+
+    return run.argv.includes('down') && !hasSource ? { exitCode: 1 } : undefined;
+  });
+
+  await ctx.previews.redeploy({ previewID: seeded.id });
+  await ctx.previews.wait(seeded.id);
+
+  const read = await ctx.previews.read(seeded.id);
+
+  expect(read).toMatchObject({ preview: { status: 'ready' } });
+});
