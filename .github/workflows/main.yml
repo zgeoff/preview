@@ -24,12 +24,12 @@ jobs:
     permissions:
       contents: read
       actions: read # reads past runs to find the base
-    uses: zgeoff/tools/.github/workflows/pick-tests.yml@a5d5520303519c8286e22ede7c74937b792e028e # main
+    uses: zgeoff/tools/.github/workflows/pick-tests.yml@b59f52d169a45155b7f427638420355ffc5f9cf7 # main
     with:
       only: ${{ inputs.tests }}
 
   checks:
-    uses: zgeoff/tools/.github/workflows/checks.yml@a5d5520303519c8286e22ede7c74937b792e028e # main
+    uses: zgeoff/tools/.github/workflows/checks.yml@b59f52d169a45155b7f427638420355ffc5f9cf7 # main
 
   # The server and the CLI as built programs, driven from outside.
   e2e:
