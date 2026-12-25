@@ -1,4 +1,5 @@
 import { buildCreateArgs, formatSecretNames } from '../cli/build-create-args.ts';
+import { isDaemonError } from '../cli/is-daemon-error.ts';
 import { isPortTaken } from '../cli/is-port-taken.ts';
 import type { Container } from '../cli/parse-containers.ts';
 import type { Volume } from '../cli/parse-volumes.ts';
@@ -61,10 +62,7 @@ export async function startMachine(start: Start, wanted: Wanted): Promise<StartR
   try {
     return await bringUp(start, wanted, resources);
   } finally {
-    // a start that got no answer may still land, so its machine keeps the slot
-    if (!start.state.unanswered.delete(wanted.name)) {
-      start.state.starting.delete(wanted.name);
-    }
+    start.state.starting.delete(wanted.name);
   }
 }
 
@@ -96,7 +94,7 @@ async function takeSlot(start: Start, name: string): Promise<boolean> {
   const awake = new Set([
     ...start.state.starting,
     ...resources.containers
-      .filter((container) => container.isRunning)
+      .filter((container) => container.isRunning || start.state.unanswered.has(container.id))
       .map((container) => container.machine),
   ]);
 
@@ -131,7 +129,7 @@ async function bringUp(start: Start, wanted: Wanted, resources: Resources): Prom
   if (usable !== undefined) {
     const command = usable.status === 'paused' ? 'unpause' : 'start';
 
-    await runStart(start, wanted.name, [command, usable.id]);
+    await runStart(start, command, usable.id);
 
     return finishStart(start, usable.id, readHostPort(resources));
   }
@@ -150,22 +148,31 @@ async function bringUp(start: Start, wanted: Wanted, resources: Resources): Prom
 
   const id = await createContainer(start, wanted, own);
 
-  await runStart(start, wanted.name, ['start', id]);
+  await runStart(start, 'start', id);
 
   return finishStart(start, id, data.hostPort);
 }
 
-// Runs the call that starts a container, and notes when no answer comes to it.
-async function runStart(start: Start, name: string, args: readonly string[]): Promise<void> {
+// Runs the call that starts a container. A DockerError means that the daemon refused it.
+async function runStart(start: Start, command: 'start' | 'unpause', id: string): Promise<void> {
+  // marked before the call goes out, so a call that never returns leaves the mark
+  start.state.unanswered.add(id);
+
   try {
-    await runDockerChecked(start.ctx.spawn, { args, signal: start.signal });
+    await runDockerChecked(start.ctx.spawn, { args: [command, id], signal: start.signal });
   } catch (error) {
-    if (!(error instanceof DockerError)) {
-      start.state.unanswered.add(name);
+    if (error instanceof DockerError && !isDaemonError(error.stderr)) {
+      throw new Error(`docker ${command} got no answer`, { cause: error });
+    }
+
+    if (error instanceof DockerError) {
+      start.state.unanswered.delete(id);
     }
 
     throw error;
   }
+
+  start.state.unanswered.delete(id);
 }
 
 async function finishStart(
@@ -229,7 +236,7 @@ async function createNewMachine(
     const id = await createContainer(start, wanted, { ...own, sourceVolume });
 
     try {
-      await runStart(start, wanted.name, ['start', id]);
+      await runStart(start, 'start', id);
     } catch (error) {
       const isLostPort = error instanceof DockerError && isPortTaken(error.stderr);
 

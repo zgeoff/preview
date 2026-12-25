@@ -19,5 +19,6 @@ export async function removeContainer(
     throw new DockerError(`docker rm failed: ${result.stderr.trim()}`, result.stderr);
   }
 
+  state.unanswered.delete(id);
   state.doomed.delete(id);
 }

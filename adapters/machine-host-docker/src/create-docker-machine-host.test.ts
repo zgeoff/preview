@@ -9,6 +9,7 @@ import invariant from 'tiny-invariant';
 import { createDockerMachineHost } from './create-docker-machine-host.ts';
 import type { DockerMachineHostOptions } from './create-docker-machine-host.ts';
 import { createFakeDocker } from './test-utils/create-fake-docker.ts';
+import type { FakeDocker } from './test-utils/create-fake-docker.ts';
 import { readCommand } from './test-utils/read-command.ts';
 
 function setupTest(options: Partial<DockerMachineHostOptions> = {}) {
@@ -205,7 +206,10 @@ test('it keeps the host port when it replaces the container for another port', a
 test('it picks another port when the first one of a new machine is taken', async () => {
   const ctx = setupTest();
 
-  ctx.docker.failOnce('start', 'Bind for 127.0.0.1:21001 failed: port is already allocated');
+  ctx.docker.failOnce(
+    'start',
+    'Error response from daemon: Bind for 127.0.0.1:21001 failed: port is already allocated',
+  );
 
   const ensured = await ctx.machines.ensure(ctx.spec);
 
@@ -220,7 +224,10 @@ test('it never moves a machine to another port, though something took its own', 
   await ctx.machines.ensure(ctx.spec);
   await ctx.machines.sleep(ctx.spec.name);
 
-  ctx.docker.failOnce('start', 'Bind for 127.0.0.1:21001 failed: port is already allocated');
+  ctx.docker.failOnce(
+    'start',
+    'Error response from daemon: Bind for 127.0.0.1:21001 failed: port is already allocated',
+  );
 
   const waking = ctx.machines.ensure(ctx.spec);
 
@@ -423,7 +430,7 @@ test('it leaves nothing behind when every port of a new machine is taken', async
   const ctx = setupTest();
 
   for (let attempt = 0; attempt < 5; attempt += 1) {
-    ctx.docker.failOnce('start', 'port is already allocated');
+    ctx.docker.failOnce('start', 'Error response from daemon: port is already allocated');
   }
 
   const ensuring = toSettledResult(ctx.machines.ensure(ctx.spec));
@@ -450,7 +457,7 @@ test('it leaves no volume behind when the second try of a new machine finds no p
     },
   });
 
-  ctx.docker.failOnce('start', 'port is already allocated');
+  ctx.docker.failOnce('start', 'Error response from daemon: port is already allocated');
 
   await toSettledResult(ctx.machines.ensure(ctx.spec));
 
@@ -502,4 +509,89 @@ test('it frees the slot of an unanswered start once a sleep stops the machine it
   const second = await ctx.machines.ensure({ ...ctx.spec, name: 'kiln-p00002' });
 
   expect(second.kind).toBe('awake');
+});
+
+test('it keeps the slot of an unanswered start when a later ensure cannot remove the container', async () => {
+  const ctx = setupTest({ maxAwake: 1 });
+
+  ctx.docker.holdOnce('start');
+
+  const first = ctx.machines.ensure(ctx.spec);
+
+  await waitFor(() => {
+    expect(ctx.docker.calls.at(-1)?.[0]).toBe('start');
+  });
+
+  ctx.clock.advance(60_000);
+
+  await first;
+
+  ctx.docker.failOnce('rm', 'Error response from daemon: device or resource busy');
+
+  await toSettledResult(ctx.machines.ensure({ ...ctx.spec, port: 9090 }));
+
+  const other = await ctx.machines.ensure({ ...ctx.spec, name: 'kiln-p00002' });
+
+  expect(other).toStrictEqual({ kind: 'no-room', of: 'memory' });
+});
+
+test.each([
+  [
+    'loses its connection',
+    (docker: FakeDocker) => {
+      docker.failOnce('start', 'error during connect: Post "http://docker/start": EOF');
+    },
+  ],
+  [
+    'dies without an exit code',
+    (docker: FakeDocker) => {
+      docker.dropOnce('start');
+    },
+  ],
+])('it answers unknown and keeps the slot when docker start %s', async (_how, breakStart) => {
+  const ctx = setupTest({ maxAwake: 1 });
+
+  breakStart(ctx.docker);
+
+  const ensured = await toSettledResult(ctx.machines.ensure(ctx.spec));
+  const other = await ctx.machines.ensure({ ...ctx.spec, name: 'kiln-p00002' });
+
+  expect({ ensured, other }).toStrictEqual({
+    ensured: { status: 'fulfilled', value: { kind: 'unknown' } },
+    other: { kind: 'no-room', of: 'memory' },
+  });
+});
+
+test('it frees the slot of a start that the daemon refused', async () => {
+  const ctx = setupTest({ maxAwake: 1 });
+
+  ctx.docker.failOnce('start', 'Error response from daemon: OCI runtime create failed');
+
+  await toSettledResult(ctx.machines.ensure(ctx.spec));
+
+  const other = await ctx.machines.ensure({ ...ctx.spec, name: 'kiln-p00002' });
+
+  expect(other.kind).toBe('awake');
+});
+
+test('it frees the slot of an unanswered start that never landed once the machine sleeps', async () => {
+  const ctx = setupTest({ maxAwake: 1 });
+
+  ctx.docker.holdOnce('start');
+
+  const first = ctx.machines.ensure(ctx.spec);
+
+  await waitFor(() => {
+    expect(ctx.docker.calls.at(-1)?.[0]).toBe('start');
+  });
+
+  ctx.clock.advance(60_000);
+
+  await first;
+
+  await ctx.machines.sleep(ctx.spec.name);
+
+  const other = await ctx.machines.ensure({ ...ctx.spec, name: 'kiln-p00002' });
+
+  expect(other.kind).toBe('awake');
 });

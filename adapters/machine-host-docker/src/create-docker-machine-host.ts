@@ -130,13 +130,11 @@ async function sleepMachine(host: Host, name: string): Promise<{ kind: 'asleep' 
       const resources = await readResources(host.ctx, signal, name);
 
       for (const container of resources.containers) {
-        if (container.status !== 'exited' && container.status !== 'created') {
-          await stopContainer(host.ctx, host.state, signal, container.id);
+        const isStopped = container.status === 'exited' || container.status === 'created';
 
-          // a machine that was running has had its start, so no unanswered one is left to land
-          if (container.isRunning) {
-            host.state.starting.delete(name);
-          }
+        // a start that got no answer may still land, and the stop settles it
+        if (!isStopped || host.state.unanswered.has(container.id)) {
+          await stopContainer(host.ctx, host.state, signal, container.id);
         }
       }
     });
@@ -162,8 +160,6 @@ async function removeMachine(host: Host, name: string): Promise<void> {
       for (const volume of volumes) {
         await removeVolume(host.ctx, host.state, signal, volume.name);
       }
-
-      host.state.starting.delete(name);
     });
   });
 }

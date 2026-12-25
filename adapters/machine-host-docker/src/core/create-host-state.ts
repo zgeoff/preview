@@ -9,11 +9,11 @@ export interface HostState {
   // One new port, and one count of awake machines, at a time.
   readonly withAdmission: WithLock;
 
-  // The machines that are on their way up, which count as awake. One whose start got no answer
-  // stays until a later call settles it, because the start may still land.
+  // The machines that are on their way up, which count as awake.
   readonly starting: Set<string>;
 
-  // The machines whose latest start got no answer.
+  // The containers, by ID, whose start got no answer. It may still land, so each counts as awake
+  // until Docker answers a start, a stop or a removal of that container.
   readonly unanswered: Set<string>;
 
   // The containers, by ID, and the volumes, by name, that a stop or a removal may still reach, after

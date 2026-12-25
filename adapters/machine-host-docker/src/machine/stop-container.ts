@@ -19,6 +19,8 @@ export async function stopContainer(
     signal,
   });
 
+  state.unanswered.delete(id);
+
   if (!wasDoomed) {
     state.doomed.delete(id);
   }
