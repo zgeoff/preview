@@ -56,11 +56,6 @@
         "@zgeoff/orpc-cli": "catalog:",
         "@zgeoff/std": "catalog:",
         "gunshi": "catalog:",
-        "ts-pattern": "catalog:",
-        "zod": "catalog:",
-      },
-      "devDependencies": {
-        "@zgeoff/testing": "catalog:",
       },
     },
     "libs/contract": {
