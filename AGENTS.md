@@ -86,6 +86,7 @@ wrong way.
 - `bun run format` fixes formatting.
 - After a change to the contract or the CLI config, run `bun scripts/write-openapi-snapshot.ts` and
   `bun scripts/write-cli-snapshot.ts`, then commit both files.
+- After a change to a migration, run `bun scripts/write-store-types.ts`, then commit `types.ts`.
 - Run the end-to-end test with `bun run test:e2e services/server/e2e/journey-preview.test.ts`.
 - lefthook fixes the staged files before a commit. Before a push, it runs the chex baseline, which
   lints the files you changed, typechecks, runs their related tests and runs the docs checks. Fix

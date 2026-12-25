@@ -1,4 +1,25 @@
+// Written by `bun scripts/write-store-types.ts` from the migrations. Don't edit it by hand.
 import type { Generated, Selectable } from 'kysely';
+
+interface BuildLinesTable {
+  seq: Generated<number>;
+  preview_id: string;
+  at_ms: number;
+  line: string;
+  bytes: number;
+}
+
+interface NoEventsTable {
+  id: Generated<number>;
+}
+
+interface PreviewEventsTable {
+  seq: Generated<number>;
+  preview_id: string;
+  kind: string;
+  fields: string;
+  at_ms: Generated<number>;
+}
 
 interface PreviewsTable {
   id: string;
@@ -23,26 +44,17 @@ interface PreviewsTable {
   comment: string | null;
 }
 
-interface BuildLinesTable {
-  seq: Generated<number>;
+interface UnloggedChangesTable {
   preview_id: string;
-  at_ms: number;
-  line: string;
-  bytes: number;
-}
-
-interface PreviewEventsTable {
-  seq: Generated<number>;
-  preview_id: string;
-  kind: 'created' | 'changed' | 'removed';
-  fields: string;
-  at_ms: Generated<number>;
+  missing_event: Generated<number>;
 }
 
 export interface StoreSchema {
-  previews: PreviewsTable;
   build_lines: BuildLinesTable;
+  no_events: NoEventsTable;
   preview_events: PreviewEventsTable;
+  previews: PreviewsTable;
+  unlogged_changes: UnloggedChangesTable;
 }
 
 export type PreviewRow = Selectable<PreviewsTable>;

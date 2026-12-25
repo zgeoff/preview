@@ -6,7 +6,7 @@ export const previewsMigration: Migration = {
   up: async (db: Kysely<unknown>) => {
     await db.schema
       .createTable('previews')
-      .addColumn('id', 'text', (column) => column.primaryKey())
+      .addColumn('id', 'text', (column) => column.primaryKey().notNull())
       .addColumn('repo', 'text', (column) => column.notNull())
       .addColumn('pull_request', 'integer')
       .addColumn('source', 'text', (column) => column.notNull())
@@ -56,5 +56,40 @@ export const previewsMigration: Migration = {
         column.notNull().defaultTo(sql`(cast(unixepoch('subsec') * 1000 as integer))`),
       )
       .execute();
+
+    await createEventCheck(db);
   },
 };
+
+// Fails the commit of a change to a preview that writes no event after it. Each change leaves a row
+// behind whose foreign key can never hold, and the event deletes the row before the commit.
+async function createEventCheck(db: Kysely<unknown>): Promise<void> {
+  await db.schema
+    .createTable('no_events')
+    .addColumn('id', 'integer', (column) => column.primaryKey().notNull())
+    .execute();
+
+  await db.schema
+    .createTable('unlogged_changes')
+    .addColumn('preview_id', 'text', (column) => column.notNull())
+    .addColumn('missing_event', 'integer', (column) =>
+      column
+        .notNull()
+        .defaultTo(0)
+        .references('no_events.id')
+        .modifyEnd(sql`deferrable initially deferred`),
+    )
+    .execute();
+
+  await sql`create trigger previews_inserted after insert on previews begin
+    insert into unlogged_changes (preview_id) values (new.id); end`.execute(db);
+
+  await sql`create trigger previews_updated after update on previews begin
+    insert into unlogged_changes (preview_id) values (new.id); end`.execute(db);
+
+  await sql`create trigger previews_deleted after delete on previews begin
+    insert into unlogged_changes (preview_id) values (old.id); end`.execute(db);
+
+  await sql`create trigger preview_events_inserted after insert on preview_events begin
+    delete from unlogged_changes where preview_id = new.preview_id; end`.execute(db);
+}

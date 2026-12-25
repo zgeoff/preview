@@ -2,13 +2,9 @@ import { Database } from 'bun:sqlite';
 import { mkdirSync } from 'node:fs';
 import { dirname } from 'node:path';
 import type { PreviewStore } from '@stickybeak/previews';
-import { buildSQLiteDialect } from '@zgeoff/kysely-bun-sqlite';
 import { isRecord } from '@zgeoff/std';
-import { Kysely } from 'kysely';
-import { Migrator } from 'kysely/migration';
 import { createPreviewStore } from './create-preview-store.ts';
-import { previewsMigration } from './migrations/0001-previews-migration.ts';
-import type { StoreSchema } from './types.ts';
+import { migratePreviewDatabase } from './migrate-preview-database.ts';
 
 export type OpenedPreviewStore =
   | { kind: 'open'; store: PreviewStore; close: () => Promise<void> }
@@ -32,33 +28,22 @@ export async function openPreviewStore(path: string): Promise<OpenedPreviewStore
 
   heldDatabases.add(sqlite);
 
-  const db = new Kysely<StoreSchema>({ dialect: buildSQLiteDialect(sqlite) });
+  const migrated = await migratePreviewDatabase(sqlite);
 
   const close = async () => {
-    await db.destroy();
+    await migrated.db.destroy();
 
     sqlite.close();
     heldDatabases.delete(sqlite);
   };
 
-  const migrator = new Migrator({
-    db,
-    provider: {
-      getMigrations: () => Promise.resolve({ '0001-previews': previewsMigration }),
-    },
-  });
-
-  const migrated = await migrator.migrateToLatest();
-
-  if (migrated.error !== undefined) {
+  if (migrated.kind === 'failed') {
     await close();
 
-    throw new Error(
-      `Could not migrate the database at ${path}: ${migrated.error instanceof Error ? migrated.error.message : 'unknown error'}`,
-    );
+    throw new Error(`Could not migrate the database at ${path}: ${migrated.message}`);
   }
 
-  return { kind: 'open', store: createPreviewStore(db), close };
+  return { kind: 'open', store: createPreviewStore(migrated.db), close };
 }
 
 // SQLite holds an exclusive lock for the life of the connection in this mode, and the operating

@@ -1,5 +1,5 @@
 import { openPreviewStore } from '@stickybeak/preview-store-sqlite';
-import { createPreviews, parseDuration, formatErrorName } from '@stickybeak/previews';
+import { createPreviews, formatErrorName, parseDuration } from '@stickybeak/previews';
 import type { CodeHost, MachineHost, Previews } from '@stickybeak/previews';
 import type { Clock } from '@zgeoff/std';
 import invariant from 'tiny-invariant';
