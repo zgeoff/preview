@@ -13,7 +13,7 @@ export async function holdMachine(
   forMs: number,
 ): Promise<void> {
   const ref = buildRef(ctx.options.project, name);
-  const seconds = Math.max(1, Math.ceil(forMs / 1000));
+  const seconds = Math.ceil(forMs / 1000);
 
   try {
     await withTimeLimit(ctx.options.clock, answerLimitMs, (signal) =>

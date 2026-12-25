@@ -13,7 +13,7 @@ interface Hold {
   readonly forMs: number;
 }
 
-// The awake previews that someone used within `idleForMs`, each with the time it has left.
+// The live previews that are awake and that someone used within `idleForMs`, each with the time it has left.
 export function collectHolds(facts: HoldFacts): Hold[] {
   const awake = new Map(
     facts.machines
@@ -24,7 +24,7 @@ export function collectHolds(facts: HoldFacts): Hold[] {
   return facts.records.flatMap((record) => {
     const machine = awake.get(record.machineName);
 
-    if (machine === undefined || record.end !== null) {
+    if (machine === undefined) {
       return [];
     }
 

@@ -519,9 +519,11 @@ test('it holds an imp awake, in whole seconds', async () => {
   await ctx.machines.ensure(ctx.spec);
   await ctx.machines.hold(ctx.spec.name, 90_400);
 
-  const held = ctx.impd.calls.find((call) => call.procedure === 'imps/hold');
+  const holds = ctx.impd.calls.filter((call) => call.procedure === 'imps/hold');
 
-  expect(held?.input).toStrictEqual({ name: 'previews/greenhouse-k3f9x2', seconds: 91 });
+  expect(holds.map((call) => call.input)).toStrictEqual([
+    { name: 'previews/greenhouse-k3f9x2', seconds: 91 },
+  ]);
 });
 
 test('it removes an imp by its name and ID, so never a replacement', async () => {
