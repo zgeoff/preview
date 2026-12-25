@@ -3,8 +3,7 @@
 The server signs in to GitHub as an App that you own. Follow these steps once, then install the App
 on each repo that gets previews.
 
-You can create the App now, but the server refuses to start until it has an adapter for a machine
-host. Find the rest of the config in the [service design](../design/previews/service.md#contracts).
+Find a complete config in [Run stickybeak with Docker](./run-with-docker.md).
 
 ## Create the App
 
