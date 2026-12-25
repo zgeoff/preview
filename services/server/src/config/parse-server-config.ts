@@ -165,6 +165,15 @@ function collectURLProblems(config: ServerConfig): string[] {
     problems.push('publicURL: use https, unless the host is loopback.');
   }
 
+  // the token of the impz host goes with each call
+  if (config.machines.kind === 'impz') {
+    const host = new URL(config.machines.url);
+
+    if (host.protocol !== 'https:' && !loopbackHost.test(host.hostname)) {
+      problems.push('machines.url: use https, unless the host is loopback.');
+    }
+  }
+
   if (isDocker && !(loopbackHost.test(listenHost) && isPublicLoopback)) {
     problems.push(
       'apiListen and publicURL: both must be loopback with Docker machines, because a preview opens only on this computer.',
