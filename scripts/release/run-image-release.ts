@@ -1,8 +1,7 @@
 import { join } from 'node:path';
-import { $ } from 'bun';
 import invariant from 'tiny-invariant';
-import * as z from 'zod';
 import { buildDockerRegistry } from './build-docker-registry.ts';
+import { buildGitHubReleases } from './build-github-releases.ts';
 import { buildReleaseManifest } from './build-release-manifest.ts';
 import { readReleaseHistory } from './read-release-history.ts';
 import type { ImageBuild, ImageRegistry, ReleaseStore } from './types.ts';
@@ -102,25 +101,6 @@ async function writeMissingImage(
   dependencies.log(`pushed ${image.ref} at ${digest}`);
 
   return `${image.ref}@${digest}`;
-}
-
-const assetSchema = z.object({ name: z.string(), state: z.string() });
-const assetsSchema = z.object({ assets: z.array(assetSchema) });
-
-function buildGitHubReleases(): ReleaseStore {
-  return {
-    readAssetNames: async (tag) => {
-      const output: unknown = await $`gh release view ${tag} --json assets`.quiet().json();
-
-      return assetsSchema
-        .parse(output)
-        .assets.filter((asset) => asset.state === 'uploaded')
-        .map((asset) => asset.name);
-    },
-    writeAsset: async (tag, path) => {
-      await $`gh release upload ${tag} ${path}`;
-    },
-  };
 }
 
 if (import.meta.main) {

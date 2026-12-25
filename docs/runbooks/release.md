@@ -91,12 +91,5 @@ registry already holds under the version, so no published digest changes.
 
 - **The release pull request stays open:** its checks failed, or ran longer than the release job
   waits. Fix a failed check. The next push run tries the merge again.
-- **`release-images` says that `release.json` already exists:** an upload that GitHub cut off left a
-  file with no content. Delete it, and rerun the failed job:
-
-  ```sh
-  gh release delete-asset v<version> release.json -R zgeoff/stickybeak
-  ```
-
 - **`publish` fails with `ENEEDAUTH`:** the trusted publisher expired or names another workflow or
   environment. Run step 4 again, and rerun the failed jobs.
