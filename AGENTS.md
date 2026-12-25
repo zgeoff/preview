@@ -62,9 +62,6 @@ adapters/          one outside system each
   preview-store-sqlite/   the preview records in SQLite
 libs/              shared code that belongs to no domain
   contract/        the API contract, with its snapshot in openapi.json
-docs/
-  decisions/       numbered decision records
-  design/          the design of the service
 ```
 
 The `zgeoff/import-zones` rule in `.oxlintrc.json` refuses an import that crosses these folders the

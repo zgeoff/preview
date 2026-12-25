@@ -1,7 +1,7 @@
 **server** is the preview service: the API under `/rpc`, each preview's link, `GET /health` and the
-background loops. The [service design](../../docs/design/previews/service.md) gives its rules.
+background loops.
 
-It reads one YAML file, which `--config` names:
+It reads one YAML file, which `--config` names. Run it from the root of the repo:
 
 ```sh
 bun services/server/src/main.ts --config stickybeak.yaml
