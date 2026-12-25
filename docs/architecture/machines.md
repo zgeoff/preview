@@ -14,6 +14,8 @@ that one for every preview.
 
 ## Promises of every host
 
+- **An awake machine is ready for a deploy.** Its Docker daemon answers, and Compose and `tar` are
+  there.
 - **To ensure a machine is safe to repeat.** The call makes, wakes or changes the machine until it
   fits, and two calls make one machine. An adapter answers `unknown` when its request may have gone
   out and no answer came, and the server asks again.
@@ -21,9 +23,10 @@ that one for every preview.
   preview's app is told its own URL when it starts, and the next deploy needs the source folder on
   that disk to take the old stack down.
 - **The URL is a secure context in a browser,** so an app's `Secure` cookies and passkeys work.
-- **A command that its caller drops is stopped with everything it started,** so a repeated deploy
-  never meets the build of the one before. Each command runs in a cgroup of its own, because a
-  process can leave its parent and its session but not its cgroup.
+- **A command that its caller drops never meets the next one,** so a repeated deploy never runs
+  beside the build of the one before. Each command runs in a cgroup of its own, because a process
+  can leave its parent and its session but not its cgroup. When the stop fails, Docker gets a new
+  container before the next command, and impz gets no new command until the stop works.
 - **Each call answers or throws within a time limit,** so a silent host holds up no other work on
   that preview for longer than that. A command can run past the limit once it has started.
 
@@ -43,13 +46,15 @@ default, because two servers that shared one would delete each other's previews.
 
 ## Docker
 
-A machine is a privileged container that runs a Docker daemon of its own. The operator's own daemon
-would need no privilege, but previews would clash over container names and ports.
-[0007](../decisions/0007-a-docker-machine-runs-its-own-daemon.md) records the choice.
+A machine is a privileged container that runs a Docker daemon of its own. The daemon keeps previews
+apart from each other, and the container is no security boundary: a preview's code can take over the
+computer. [0007](../decisions/0007-a-docker-machine-runs-its-own-daemon.md) records why.
 
 A machine's data volume holds the images, the stack's volumes and the label with the host port, so
 the adapter can replace the container and keep the preview. Removal takes the data volume last,
-because the volume is what lists the machine while any part of it is left.
+because the volume is what lists the machine while any part of it is left. A second volume holds the
+folder above the source folder. A deploy replaces the source folder whole, and a mount point can't
+be replaced.
 
 Ports are published on loopback alone, and the server refuses a config whose own addresses aren't
 loopback, because a preview's URL opens only on the computer that runs it.
@@ -59,7 +64,8 @@ Docker has no memory budget to ask, so the config sets how many machines may be 
 ## impz
 
 A machine is an imp, which is a small virtual machine. impz has its own idle timeout and wakes a
-machine on any request to its URL, so a preview can wake without the server.
+machine on any request to its URL, so a preview can wake without the server. Machines stay out of
+impz's backups, because a preview can be deployed again.
 
 The adapter reads impz's refusals for want of memory or disk as no room. The server checks at start
 that the host serves HTTPS, can enforce an egress policy and has each feature the adapter relies on,

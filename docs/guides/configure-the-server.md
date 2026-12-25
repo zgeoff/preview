@@ -20,10 +20,10 @@ repos:
 
 - For a repo that both entries match, the server uses the exact name alone. Here only
   `acme/greenhouse` gets the secret.
-- **Removing a repo ends its previews.** On its next start, the server deletes their machines and
-  their data.
-- When you rename a repo on GitHub, change its name here too. Another repo that takes the old name
-  gets the secrets that you still list under that name.
+- **Removing a repo ends its previews and deletes their data** when the server next starts. A repo
+  that `<owner>/*` still matches keeps its previews.
+- When you rename a repo on GitHub, change its name here too. Another repo that takes the old name,
+  and that the App can reach, gets the secrets that you still list under that name.
 
 ## Change how long previews last
 
@@ -42,8 +42,9 @@ closes.
 
 ## Give someone access
 
-Give each person or agent a token of their own, so you can take one away. Make the token and print
-its SHA-256:
+Give each person or agent a token of their own, so you can take one away. Generate each token as
+below, because someone who reads the config could guess a short one from its hash. The last line
+prints the SHA-256:
 
 ```sh
 TOKEN="$(openssl rand -hex 32)"

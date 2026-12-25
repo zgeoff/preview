@@ -21,11 +21,10 @@ flowchart LR
   browser -->|"redirected to the app"| machine
 ```
 
-A caller of the API and a browser at a preview's link reach the same rules, so a preview behaves the
-same whoever opens it. The server reads the Compose file, asks for a machine, sends the commit's
-files into it and starts the stack there. The browser then talks to the app at the machine's own
-URL, and the server is out of the path. The server therefore learns of the app's traffic only where
-the machine host reports it.
+The API and a preview's link reach the same rules, with one difference: a browser that opens the
+link of a failed preview sees the failure, and the API tries again. Once the browser is at the app,
+the server is out of the path, so it learns of the app's traffic only where the machine host reports
+it.
 
 - [Previews](./previews.md) covers the record that each preview has, the status a caller sees, and
   what ends a preview.
@@ -58,11 +57,15 @@ listener of its own, so an operator can expose it and keep the API private.
 
 The database holds a record for each preview and its newest build log. The server asks for the rest
 from the system that owns it: GitHub knows which pull requests are open, and the machine host knows
-which machines are awake. A change that happens while the server is down therefore isn't missed.
+which machines are awake. The server acts on what they say at the time, so it catches up after it
+was down.
 
 - [Pull requests](./pull-requests.md) covers how previews follow GitHub.
 
 ## Trust
+
+The server trusts the code of whoever can push to an allowed repo. A call to the API needs a token.
+A preview's link needs none, so the operator keeps the server on a private network.
 
 - [Access](./access.md) covers who can call the server, whose code runs in a preview, and what that
   code can reach.

@@ -13,8 +13,8 @@ secret that it wants.
 
 ## Why
 
-- The operator owns the secrets, and a preview runs code from any branch. A list in the repo would let
-  a commit widen what its own preview reaches.
+- The operator owns the secrets. With one list, in a file that only the operator changes, a commit
+  can't give its own preview another secret.
 
 ## Rejected alternatives
 

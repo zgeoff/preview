@@ -6,7 +6,7 @@
 
 ## Decision
 
-The server downloads a commit's files from GitHub and streams them into the machine. The files hold
+The server fetches a commit's files from GitHub and hands them to the machine. The files hold
 no `.git` folder, and the machine gets no GitHub credential.
 
 [Access](../architecture/access.md) covers how the server carries this out.

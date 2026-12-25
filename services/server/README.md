@@ -34,25 +34,26 @@ stickybeak-server --config stickybeak.yaml
 
 The image `ghcr.io/zgeoff/stickybeak` holds the server too. Use it
 [with an impz host](../../docs/guides/run-with-impz.md#run-it-as-a-container): it can't make Docker
-machines, because a container has no Docker.
+machines, because it holds no Docker client.
 
 ## Features
 
-- **[Previews of pushed commits](../../docs/architecture/overview.md):** the API under `/rpc`, each
-  preview's link, `GET /health` and the background loops.
+- **[Previews of pushed commits](../../docs/architecture/overview.md):** a link for each preview,
+  which deploys it or wakes it.
 - **[Docker machines](../../docs/guides/run-with-docker.md):** each preview on the Docker of one
   computer.
 - **[impz machines](../../docs/guides/run-with-impz.md):** each preview at an HTTPS link, and the
   preview sleeps when idle.
-- **[GitHub pull requests](../../docs/guides/github-app.md):** a preview for each pull request,
-  through your own GitHub App.
+- **[GitHub pull requests](../../docs/guides/github-app.md):** a preview for each pull request from
+  the repo itself that has the Compose file.
 
 ## Configuration
 
-Put the whole config in one YAML file, and name it with `--config`. Copy one from the setup guide
-for [Docker](../../docs/guides/run-with-docker.md#write-the-config) or
+Put the whole config in one YAML file. Copy one from the setup guide for
+[Docker](../../docs/guides/run-with-docker.md#write-the-config) or
 [impz](../../docs/guides/run-with-impz.md#write-the-config), and change it with
-[Configure the server](../../docs/guides/configure-the-server.md).
+[Configure the server](../../docs/guides/configure-the-server.md). Find every key in
+[the schema](./src/config/parse-server-config.ts).
 
 ## Documentation
 

@@ -77,8 +77,8 @@ machines:
   maxAwake: 2
 ```
 
-To give a repo's previews a secret, write its value to a file that only your user can read. Then
-name it under `machines.secrets` and in the repo's entry:
+To give a repo's previews a secret, write its value to a file that only your user can read. The
+preview's code can read the value too. Then add the 2 `secrets` keys below to the sections you have:
 
 ```yaml
 repos:
@@ -86,16 +86,12 @@ repos:
     secrets: [mail]
 
 machines:
-  kind: docker
-  deployment: home
-  allowPrivileged: true
+  # keep the other keys of this section
   secrets:
     mail:
       variable: MAIL_API_KEY
       valueFile: <path_to_value_file>
 ```
-
-The preview's code can read the value.
 
 ## Start the server
 
@@ -108,8 +104,8 @@ downloads the machine image, so that one takes longer.
 
 ## Make the first preview
 
-1. In the repo that gets previews, commit `preview/compose.yaml` and push it. This one serves a
-   container's port 3000:
+1. In the repo that gets previews, commit `preview/compose.yaml` and push it. This one builds the
+   Dockerfile at the root of the repo and serves the app on its port 3000:
 
    ```yaml
    x-preview:
@@ -122,7 +118,7 @@ downloads the machine image, so that one takes longer.
        ports: ['8080:3000']
    ```
 
-   For your app's health path, its own URL and its secrets, see
+   For another app, or for a health path, the app's own URL or a secret, see
    [Set up a repo for previews](./set-up-a-repo.md).
 
 2. In a second terminal, set the token and the server's address:
@@ -141,7 +137,7 @@ downloads the machine image, so that one takes longer.
 
    Expect: `"status":"ready"`, and a `url` such as `http://<name>.localhost:<port>`.
 
-4. Open the `url` in a browser on the same computer.
+4. Open the `url` in a browser on the same computer. Expect: your app.
 
 ## Use the preview
 
@@ -152,7 +148,8 @@ stickybeak run <preview_id> web -- ls         # a command in a service
 stickybeak end <preview_id>                   # deletes the machine and its disk
 ```
 
-A preview that nobody uses for 30 minutes goes to sleep and keeps its data. The server can't see the
-requests that reach the app, so a preview can fall asleep while you use it. Open its `linkURL` to
-wake it. To change that time, or to allow more repos, see
+A preview that nobody uses for 30 minutes goes to sleep and keeps its data. When `maxAwake` previews
+are awake and another starts, the server can put one to sleep after 5 minutes without use. The
+server can't see the requests that reach the app, so a preview can fall asleep while you use it.
+Open its `linkURL` to wake it. To change that time, or to allow more repos, see
 [Configure the server](./configure-the-server.md).

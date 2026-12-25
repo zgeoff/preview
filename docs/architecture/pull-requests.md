@@ -2,8 +2,8 @@
 
 Previews follow a repo's pull requests by reading them. The server asks GitHub on a timer for each
 repo's open pull requests, and brings that repo's previews and comments into line with the answer. A
-webhook only makes the server ask sooner. A lost delivery therefore delays an update and never loses
-one, and a server that GitHub can't reach still works.
+webhook only makes the server ask sooner. A lost delivery therefore only delays an update, and a
+server that GitHub can't reach still works.
 
 ```mermaid
 flowchart LR
@@ -25,7 +25,12 @@ after it, because the running read may have passed the change already.
 A read collects everything it needs before it changes anything, so a GitHub outage halfway changes
 nothing and ends no preview. A pull request that is missing from the list isn't taken as closed. The
 list can shift between its pages, so the server asks about that one pull request and ends the
-preview only when GitHub says that it is closed.
+preview only when GitHub says that it is closed or gone.
+
+GitHub answers 404 both for a thing that is gone and for a repo that the App can no longer reach.
+The server therefore takes a 404 as gone only while the repo itself still reads. When the App loses
+a repo, its previews stay, and the server logs which ones, because it can't see their pull requests
+close.
 
 From a webhook delivery, the server takes only the name of the repo to read, and only after the
 signature matches. An old or repeated delivery can therefore cause one more read and nothing else.
@@ -41,9 +46,10 @@ closes and reopens.
 
 ## The comment
 
-Each pull request has one comment with the preview's link, and the server edits it in place. The
-server finds the comment by a hidden marker in its text and by its author, so it never edits a
-person's comment that quotes the marker.
+Each pull request that got a preview has one comment, and the server edits it in place. It names the
+commit that the link will run, and it drops the link when the preview ends. The server finds the
+comment by a hidden marker in its text and by its author, so it never edits a person's comment that
+quotes the marker.
 
 The record keeps the text as last written, and the server writes only when the text changes. A write
 that fails leaves the old text in the record, so the next read tries again.

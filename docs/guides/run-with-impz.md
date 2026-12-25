@@ -7,8 +7,9 @@ enters its machine.
 ## Before you start
 
 - An impz host on version 9 or later, on a tailnet, that
-  [serves HTTPS](https://github.com/zgeoff/impz/blob/main/docs/guides/https.md) there. This guide
-  calls its API `https://impz.example.com`.
+  [serves HTTPS](https://github.com/zgeoff/impz/blob/main/docs/guides/https.md) there. This guide's
+  `impz` commands match version 9.0.0-rc.12. The server refuses a host that can't enforce an egress
+  policy, which `impz info` reports. This guide calls its API `https://impz.example.com`.
 - The `impz` command, signed in to that host as its owner.
 - A computer on that tailnet that runs the server, with [Bun](https://bun.sh) 1.5.0 or later. Put
   each browser that opens a preview on the tailnet too: stickybeak doesn't make a preview public, so
@@ -124,12 +125,17 @@ machines:
       impzSecret: preview-mail
 ```
 
-In the repo's Compose file, also pass the proxy and its certificate into the container of each
-service that uses a secret, as [Set up a repo for previews](./set-up-a-repo.md#use-a-secret) shows.
-For more repos, or another idle time or expiry, see
-[Configure the server](./configure-the-server.md).
+The `linkURL` above opens only on the server's own computer. Before you share a pull request's link,
+serve port 8417 at an HTTPS address on the tailnet, such as with `tailscale serve --bg 8417`, and
+set `publicURL` to that address.
+
+When a service uses a secret, pass the proxy and its certificate into its container, as
+[Set up a repo for previews](./set-up-a-repo.md#use-a-secret) shows. For more repos, or another idle
+time or expiry, see [Configure the server](./configure-the-server.md).
 
 ## Start the server
+
+Start it from npm here, or from its image as [Run it as a container](#run-it-as-a-container) shows.
 
 ```sh
 stickybeak-server --config <path_to_config>
@@ -139,8 +145,8 @@ Expect: `listening on http://127.0.0.1:8417`. The server stays in this terminal.
 
 ### Run it as a container
 
-To run the server from its released image on an amd64 computer, put the config and each file it
-names in one folder, `config`, that user 1000 can read. In the config, change these keys:
+The released image is amd64 only. Put the config and each file it names in one folder, `config`,
+that user 1000 can read. In the config, change these keys:
 
 ```yaml
 apiListen: 0.0.0.0:8417
@@ -152,7 +158,7 @@ machines:
   tokenFile: /etc/stickybeak/impz-token # keep the other keys of this section
 ```
 
-Then start the container:
+Then start the container. For `<version>`, use the version that `stickybeak --version` prints:
 
 ```sh
 docker run --detach --publish 127.0.0.1:8417:8417 --volume stickybeak-data:/data \
@@ -164,8 +170,9 @@ Expect `curl http://127.0.0.1:8417/health` to print `ok`.
 
 ## Deploy one preview
 
-1. In the repo that gets previews, commit `preview/compose.yaml` and push it. This one serves a
-   container's port 3000:
+1. In the repo that gets previews, commit `preview/compose.yaml` and push it. This one builds the
+   Dockerfile at the root of the repo and serves the app on its port 3000. For another app, see
+   [Set up a repo for previews](./set-up-a-repo.md):
 
    ```yaml
    x-preview:
@@ -194,7 +201,7 @@ Expect `curl http://127.0.0.1:8417/health` to print `ok`.
 
    Expect: `"status":"ready"`, and a `url` such as `https://<name>--previews.impz.example.com`.
 
-4. Open the `url` in a browser on the host's tailnet.
+4. Open the `url` in a browser on the host's tailnet. Expect: your app.
 
 impz puts an idle preview's machine to sleep, and wakes it on the next request. A crawler's request
 wakes it too.

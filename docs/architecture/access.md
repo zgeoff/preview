@@ -9,10 +9,9 @@ puts the server on a private network: the API needs a token, and a preview's lin
 
 ## Callers of the API
 
-The config holds the SHA-256 of each token, so reading the config gives nobody access. The server
-checks the token before it reads the call, so a caller without one can't learn which previews exist.
-A token can do everything on every preview, because the agents that hold one can already push code
-to the repos it deploys.
+The config holds only the SHA-256 of each token. The server checks the token before it reads the
+call, so a caller without one can't learn which previews exist. A token can do everything on every
+preview, because the agents that hold one can already push code to the repos it deploys.
 
 ## The link
 
@@ -20,9 +19,10 @@ Whoever can reach the server and knows a link can deploy, wake and view that pre
 end of its build log. A link is meant to be passed around, and it opens in a browser that holds no
 token.
 
-A web page elsewhere could make a visitor's browser request a link. The server ignores a request
-that the browser marks as anything but a page of its own, such as an image, a frame or a prefetch,
-and it takes a retry only from its own page. A script sends no such marks, so it can follow a link.
+A web page elsewhere could make a visitor's browser request a link. The server refuses a request
+that the browser marks as anything but a page of its own, such as an image, a frame or a prefetch.
+It takes a retry only as a page load that the browser marks as coming from the server's own origin.
+A script sends no such marks, so it can follow a link.
 
 Build output and failures come from the previewed code. The link's pages show both as escaped text
 under a policy that runs no script, so a build log can't act in the visitor's browser.
@@ -37,18 +37,29 @@ under a policy that runs no script, so a build log can't act in the visitor's br
 
 ## Secrets
 
-Only the server's config gives a secret to a repo, so no commit can widen what the repo's previews
-reach. [0005](../decisions/0005-only-the-config-gives-a-repo-a-secret.md) records the choice.
+Only the server's config gives a secret to a repo, so no commit can give itself one.
+[0005](../decisions/0005-only-the-config-gives-a-repo-a-secret.md) records the choice.
 
 What a preview sees depends on the machine host. On Docker the preview's code can read the value. On
 impz the machine gets a placeholder, and impz adds the value to requests on their way out. An impz
 machine reaches the internet and no private address, except where the operator points a secret at
 one.
 
-A container keeps the environment it started with. When the config changes a repo's secrets, the
-server brings each of that repo's machines to the new list and puts it to sleep. The next wake
-restarts the stack with the new list. Until then a command or a service log wakes the stack first,
-so neither reaches a container that still holds a removed value.
+A container keeps the environment it started with. When the config gives a repo another list of
+secrets, the server brings each idle machine of that repo to the new list and puts it to sleep, and
+tries again until the host confirms both. Until a wake or a deploy has started the stack with the
+new list, a command or a service log wakes the stack first, so neither reaches a container that
+still holds a removed value.
+
+A stack passes the proxy that adds the value on to its own containers. The server never rewrites a
+repo's Compose file to do it, because the file that runs would then differ from the file in the
+repo.
+
+## Limits of the isolation
+
+On Docker nothing but trust keeps a preview's code from the operator's computer, as
+[Machines](./machines.md#docker) explains. On impz every preview's address shares a parent domain,
+so an app that sets a cookie for that domain sends it to the other previews too.
 
 ## GitHub's credentials
 

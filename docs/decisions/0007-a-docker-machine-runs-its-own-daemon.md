@@ -14,11 +14,11 @@ computer.
 
 ## Why
 
-- Two previews of one repo use the same container names and ports, and a daemon each keeps them apart.
+- Two previews can ask for the same container name or port, and a daemon each keeps them apart.
 - The same Compose commands then work on Docker and on impz.
 
 ## Rejected alternatives
 
 | Option | Why not |
 | --- | --- |
-| run every stack on the operator's own daemon | needs no privileged container, but two previews clash over container names and ports |
+| run every stack on the operator's own daemon | needs no privileged container, but two previews that ask for the same container name or port clash |
