@@ -7,10 +7,10 @@
 </div>
 
 **stickybeak** gives you preview environments on your own hardware. Allow a GitHub repo and commit
-one Compose file to it. Then run any commit on its branches that has the file, each at its own link.
-An agent can read a preview's logs, query its database and run commands in it. An idle preview
-sleeps, and opening its link wakes it. Each preview gets its own machine, in Docker on one computer
-or on an [impz](https://github.com/zgeoff/impz) host.
+one Compose file to it. Then preview any commit on a branch or tag that has the file. Each preview
+has its own link. An agent can read a preview's logs and run commands in it, such as a query with
+the database's own client. An idle preview sleeps, and opening its link wakes it. Each preview gets
+its own machine, in Docker on one computer or on an [impz](https://github.com/zgeoff/impz) host.
 
 To deploy your first preview, follow [Run stickybeak with Docker](./docs/guides/run-with-docker.md)
 or [Run stickybeak with impz](./docs/guides/run-with-impz.md).
