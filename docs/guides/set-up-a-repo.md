@@ -53,10 +53,10 @@ preview deploys when someone first opens the link.
 
 ## Know what the stack gets
 
-- **Files:** the commit's files, without submodules, Git LFS contents, or anything that
+- **The stack gets the commit's files,** without submodules, Git LFS contents, or anything that
   `.gitattributes` marks `export-ignore`.
-- **Data:** each deploy starts with the stack's own volumes empty, so seed the data when the stack
-  starts. A sleep keeps the volumes. The server never empties a volume that you mark `external`.
+- **Each deploy starts with the stack's own volumes empty,** so seed the data when the stack starts.
+  A sleep keeps the volumes. The server never empties a volume that you mark `external`.
 
 ## Use a secret
 

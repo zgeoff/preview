@@ -2,7 +2,8 @@
 
 How it works:
 
-- [Overview](./architecture/overview.md) follows a link to a running commit, and maps the parts.
+- [Overview](./architecture/overview.md) covers the path from a link to a running commit, and the
+  parts.
 - [Previews](./architecture/previews.md) covers a preview's status, its use and its end.
 - [Deploys and wakes](./architecture/deploys-and-wakes.md) covers how a commit gets into a machine.
 - [Machines](./architecture/machines.md) covers what the server relies on from Docker and impz.
@@ -21,11 +22,13 @@ Decisions:
 
 Guides:
 
-- [Run stickybeak with Docker](./guides/run-with-docker.md) takes you to your first preview.
-- [Run stickybeak with impz](./guides/run-with-impz.md) deploys previews on an impz host.
-- [Create the GitHub App](./guides/github-app.md) sets up the server's access to GitHub.
-- [Set up a repo for previews](./guides/set-up-a-repo.md) adds the Compose file that a repo needs.
-- [Configure the server](./guides/configure-the-server.md) covers repos, lifetimes and tokens.
+- Follow [Run stickybeak with Docker](./guides/run-with-docker.md) to your first preview.
+- Follow [Run stickybeak with impz](./guides/run-with-impz.md) to deploy previews on an impz host.
+- Follow [Create the GitHub App](./guides/github-app.md) to give the server access to GitHub.
+- Follow [Set up a repo for previews](./guides/set-up-a-repo.md) to add the Compose file that a repo
+  needs.
+- Read [Configure the server](./guides/configure-the-server.md) to change repos, lifetimes and
+  tokens.
 
 Runbook:
 

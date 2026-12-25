@@ -1,8 +1,8 @@
 # Access
 
 The server runs other people's commits on the operator's hardware, sometimes with a secret beside
-them. It trusts whoever can push to an allowed repo, and nobody else's code. The operator puts the
-server on a private network: the API needs a token, and a preview's link doesn't.
+them. It trusts the code of whoever can push to an allowed repo, and nobody else's. The operator
+puts the server on a private network: the API needs a token, and a preview's link doesn't.
 
 [Machines](./machines.md) owns how a machine is isolated from its host. The guide to
 [configure the server](../guides/configure-the-server.md) shows an operator the keys.

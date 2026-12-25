@@ -23,7 +23,7 @@ repos:
 - **Removing a repo ends its previews.** On its next start, the server deletes their machines and
   their data.
 - When you rename a repo on GitHub, change its name here too. Another repo that takes the old name
-  gets the secrets that this file still gives to it.
+  gets the secrets that you still list under that name.
 
 ## Change how long previews last
 

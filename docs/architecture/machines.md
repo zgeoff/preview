@@ -47,10 +47,9 @@ A machine is a privileged container that runs a Docker daemon of its own. The op
 would need no privilege, but previews would clash over container names and ports.
 [0007](../decisions/0007-a-docker-machine-runs-its-own-daemon.md) records the choice.
 
-The machine is its data volume more than its container. The volume holds the images, the stack's
-volumes and the label with the host port, so the adapter can replace the container and keep the
-preview. Removal takes the data volume last, because the volume is what lists the machine while any
-part of it is left.
+A machine's data volume holds the images, the stack's volumes and the label with the host port, so
+the adapter can replace the container and keep the preview. Removal takes the data volume last,
+because the volume is what lists the machine while any part of it is left.
 
 Ports are published on loopback alone, and the server refuses a config whose own addresses aren't
 loopback, because a preview's URL opens only on the computer that runs it.

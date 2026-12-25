@@ -27,7 +27,7 @@ nothing and ends no preview. A pull request that is missing from the list isn't 
 list can shift between its pages, so the server asks about that one pull request and ends the
 preview only when GitHub says that it is closed.
 
-The server takes one thing from a webhook delivery, the name of the repo to read, and only after the
+From a webhook delivery, the server takes only the name of the repo to read, and only after the
 signature matches. An old or repeated delivery can therefore cause one more read and nothing else.
 
 ## Which pull requests get a preview

@@ -59,10 +59,11 @@ Only the machine host decides whether there is room for a machine, because a cou
 would drift from it. On Docker that is the adapter's own limit, and on impz it is the host's. The
 host answers that it has no room, and says whether memory or disk ran out:
 
-- **Memory:** the server puts the least recently used idle preview to sleep and asks again. When no
-  preview is idle, a deploy stays queued until its time in the queue runs out. A wake answers
-  `machine-no-room` at once, because someone is waiting for it.
-- **Disk:** the deploy fails at once. A sleeping machine keeps its disk, so sleep frees none.
+- **When memory runs out,** the server puts the least recently used idle preview to sleep and asks
+  again. When no preview is idle, a deploy stays queued until its time in the queue runs out. A wake
+  answers `machine-no-room` at once, because someone is waiting for it.
+- **When disk runs out,** the deploy fails at once. A sleeping machine keeps its disk, so sleep
+  frees none.
 
 ## Wakes
 
