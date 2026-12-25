@@ -88,7 +88,9 @@ export function createPreviews(dependencies: PreviewsDependencies): Previews {
     removeOldRecords: () => removeOldRecords(ctx),
     applyChangedSecrets: () => applyChangedSecrets(ctx),
     stop: async () => {
-      await ctx.operations.stopAll();
+      // some port calls take no signal, so a host that never answers gets no more than the limit
+      ctx.background.run('stop every deploy and wake', () => ctx.operations.stopAll());
+
       await ctx.background.stop(stopLimitMs);
     },
   };

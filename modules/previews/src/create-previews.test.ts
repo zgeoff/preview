@@ -1,6 +1,7 @@
 import { expect, test } from 'bun:test';
 import type { CreatePreview } from '@stickybeak/contract';
 import { waitFor } from '@zgeoff/testing';
+import { runClockUntil } from '@zgeoff/testing/clock';
 import invariant from 'tiny-invariant';
 import { createTestPreviews } from './test-utils/create-test-previews.ts';
 import { composeText, seedPreview } from './test-utils/seed-preview.ts';
@@ -206,4 +207,33 @@ test('it deploys a new preview when the machine host fails the read of its view'
   const read = await ctx.previews.read('pv_p00001');
 
   expect(read).toMatchObject({ preview: { status: 'ready' } });
+});
+
+test('it stops while the code host has not answered', async () => {
+  const ctx = createTestPreviews();
+
+  const seeded = await seedPreview(ctx);
+
+  ctx.codeHost.holdNextRead();
+
+  await ctx.previews.redeploy({ previewID: seeded.id });
+
+  await waitFor(() => {
+    expect(ctx.codeHost.filesRead).toHaveLength(3);
+  });
+
+  let isStopped = false;
+
+  const stopping = (async () => {
+    await ctx.previews.stop();
+
+    isStopped = true;
+  })();
+
+  await runClockUntil(ctx.clock, () => isStopped, { maxMs: 10_000 });
+  await stopping;
+
+  const record = await ctx.store.read(seeded.id);
+
+  expect(record).toMatchObject({ work: { step: 'read-compose' }, failure: null });
 });
