@@ -1,6 +1,6 @@
 # Agent Guidelines
 
-This repo is preview, a self-hosted service that deploys a pushed commit of a repo as a throwaway
+This repo is stickybeak, a self-hosted service that deploys a pushed commit of a repo as a throwaway
 preview. The service is not built yet. Hand back a pull request into `main` with green CI.
 
 ## Vision
@@ -37,7 +37,7 @@ When you write or edit a skill of this repo's own, such as a project skill:
 
 ## Repo structure
 
-preview is one Bun workspace.
+stickybeak is one Bun workspace.
 
 ```text
 services/        the deployed programs

@@ -11,7 +11,7 @@ test('it says that the service is not built yet when it starts', async () => {
   ]);
 
   expect({ stdout, stderr, exitCode }).toStrictEqual({
-    stdout: 'preview is not built yet\n',
+    stdout: 'stickybeak is not built yet\n',
     stderr: '',
     exitCode: 0,
   });
