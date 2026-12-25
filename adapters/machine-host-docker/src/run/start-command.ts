@@ -1,12 +1,12 @@
 import type { MachineCommand, RunningCommand } from '@stickybeak/previews';
 import { ignoreRejection } from '@zgeoff/std';
 import { parseContainers } from '../cli/parse-containers.ts';
-import { runDocker } from '../cli/run-docker.ts';
+import { runDocker, runDockerChecked } from '../cli/run-docker.ts';
 import { withTimeLimit } from '../cli/with-time-limit.ts';
 import { stopCommandLimitMs } from '../constants.ts';
 import type { HostState } from '../core/create-host-state.ts';
 import type { MachineHostContext, RunningProcess } from '../types.ts';
-import { buildExecArgs, buildStopArgs } from './build-exec-args.ts';
+import { buildExecArgs, buildRecordArgs, buildStopArgs } from './build-exec-args.ts';
 import { createOutput } from './create-output.ts';
 import { writeInput } from './write-input.ts';
 
@@ -85,7 +85,7 @@ export function startCommand(start: CommandStart): RunningCommand {
       return null;
     }
 
-    return code === 0 ? 0 : readFailedExitCode(start, code, stop);
+    return readRecordedExitCode(start, runID, stop);
   };
 
   return {
@@ -126,37 +126,47 @@ async function stopCommand(
   child.kill();
 }
 
-// Null when the machine or Docker went away under the command. A command that a signal ended inside
-// a machine that stayed up exits as one that returned that code, so the code is reported.
-async function readFailedExitCode(
+// The code that the command left in its machine, because `docker exec` also exits, even with 0, when
+// it loses its connection to a command that still runs. Null when the machine or Docker went away
+// under the command, or the command left no code and was stopped.
+async function readRecordedExitCode(
   start: CommandStart,
-  code: number,
+  runID: string,
   stop: () => Promise<void>,
 ): Promise<number | null> {
   // a sleep or a removal that is under way may be what ended it
   const isGoingAway = start.state.doomed.has(start.containerID);
 
   try {
-    const result = await withTimeLimit(start.ctx.clock, stopCommandLimitMs, async (signal) => {
-      const ran = await runDocker(start.ctx.spawn, {
+    const read = await withTimeLimit(start.ctx.clock, stopCommandLimitMs, async (signal) => {
+      const inspected = await runDockerChecked(start.ctx.spawn, {
         args: ['container', 'inspect', start.containerID],
         signal,
       });
 
-      return ran;
-    });
-
-    if (result.exitCode === 0) {
-      const [container] = parseContainers(result.stdout);
+      const [container] = parseContainers(inspected);
       const isSame = container?.isRunning === true && container.startedAt === start.startedAt;
 
-      return isSame && !isGoingAway ? code : null;
+      if (!isSame || isGoingAway) {
+        return { exitCode: null };
+      }
+
+      const record = await runDockerChecked(start.ctx.spawn, {
+        args: buildRecordArgs(start.containerID, runID),
+        signal,
+      });
+
+      return record === '' ? null : { exitCode: Number(record) };
+    });
+
+    if (read !== null) {
+      return read.exitCode;
     }
   } catch {
     // no answer, as below
   }
 
-  // Docker did not say, so the command may still run
+  // the command may still run
   await stop();
 
   return null;

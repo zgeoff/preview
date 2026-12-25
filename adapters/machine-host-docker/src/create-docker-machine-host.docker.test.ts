@@ -1,4 +1,4 @@
-import { expect, test } from 'bun:test';
+import { expect, onTestFinished, test } from 'bun:test';
 import { join } from 'node:path';
 import type { MachineSpec } from '@stickybeak/previews';
 import { machineHostContract } from '@stickybeak/previews/test-utils';
@@ -12,6 +12,7 @@ import type { DockerMachineHostOptions } from './create-docker-machine-host.ts';
 import { createDeploymentName } from './test-utils/create-deployment-name.ts';
 import { readCommand } from './test-utils/read-command.ts';
 import { readDocker } from './test-utils/read-docker.ts';
+import { startDockerProxy } from './test-utils/start-docker-proxy.ts';
 
 function setupTest(options: Partial<DockerMachineHostOptions> = {}) {
   const config: DockerMachineHostOptions = {
@@ -124,6 +125,69 @@ test('it stops an aborted command inside the machine, its children too', async (
   const left = await readCommand(leftRunning);
 
   expect({ exitCode, left: left.stdout }).toStrictEqual({ exitCode: null, left: '0\n' });
+});
+
+test('it stops a command whose connection dropped, and gives no exit code', async () => {
+  const proxy = await startDockerProxy();
+
+  onTestFinished(proxy.stop);
+
+  const ctx = setupTest({
+    spawn: (spec) => spawnProcess({ ...spec, env: { ...spec.env, DOCKER_HOST: proxy.host } }),
+  });
+
+  await ctx.machines.ensure(ctx.spec);
+
+  const running = await ctx.machines.run(ctx.spec.name, {
+    argv: ['sh', '-c', 'echo started; sleep 301'],
+  });
+
+  invariant(running.kind === 'started');
+
+  await running.output[Symbol.asyncIterator]().next();
+
+  proxy.cut();
+
+  const exitCode = await running.exitCode;
+
+  const leftRunning = await ctx.machines.run(ctx.spec.name, {
+    argv: ['sh', '-c', 'ps -o args | grep -c "^sleep 301"'],
+  });
+
+  const left = await readCommand(leftRunning);
+
+  expect({ exitCode, left: left.stdout }).toStrictEqual({ exitCode: null, left: '0\n' });
+});
+
+test.each([
+  ['exits with 7', 'echo fern; echo moss >&2; exit 7', 7],
+  ['a signal ends', 'echo fern; echo moss >&2; kill -9 $$', 137],
+])('it gives the output and the exit code of a command that %s', async (_how, script, exitCode) => {
+  const ctx = setupTest();
+
+  await ctx.machines.ensure(ctx.spec);
+
+  const running = await ctx.machines.run(ctx.spec.name, { argv: ['sh', '-c', script] });
+  const ran = await readCommand(running);
+
+  expect(ran).toStrictEqual({ stdout: 'fern\n', stderr: 'moss\n', exitCode });
+});
+
+test('it leaves no record of an exit code in the machine', async () => {
+  const ctx = setupTest();
+
+  await ctx.machines.ensure(ctx.spec);
+
+  for (const word of ['true', 'false']) {
+    const running = await ctx.machines.run(ctx.spec.name, { argv: [word] });
+
+    await readCommand(running);
+  }
+
+  const listRunning = await ctx.machines.run(ctx.spec.name, { argv: ['ls', '/dev/shm'] });
+  const listed = await readCommand(listRunning);
+
+  expect(listed.stdout).toBe('');
 });
 
 test('it keeps the container when another command removes the group of a stopped one', async () => {

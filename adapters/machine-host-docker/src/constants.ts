@@ -39,5 +39,6 @@ export const dataFolder = '/var/lib/docker';
 // point would refuse.
 export const sourceRoot = '/srv';
 
-// The variable that hands a command the ID of its run, which names its cgroup and its stop file.
+// The variable that hands a command the ID of its run, which names its cgroup, its stop file
+// and the file that holds its exit code.
 export const runMarker = 'STICKYBEAK_RUN';

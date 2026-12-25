@@ -1,4 +1,5 @@
-import { labels } from '../constants.ts';
+import { labels, runMarker } from '../constants.ts';
+import { buildRecordArgs } from '../run/build-exec-args.ts';
 import type { ProcessSpec, RunningProcess, SpawnProcess } from '../types.ts';
 
 interface FakeVolume {
@@ -31,6 +32,9 @@ export interface FakeDocker {
   // Only the next command that starts with these words fails with this text.
   readonly failOnce: (words: string, stderr: string, exitCode?: number) => void;
 
+  // The next command run in a machine ends by itself with this exit code.
+  readonly endOnce: (exitCode: number) => void;
+
   // Only the next command that starts with these words ends with no exit code, as a signal ends it.
   readonly dropOnce: (words: string) => void;
 
@@ -40,11 +44,15 @@ export interface FakeDocker {
   readonly heal: () => void;
 }
 
-// A stand-in for the `docker` command that keeps its volumes and containers in memory. A command
-// it has no rule for, such as one inside a container, succeeds and prints nothing.
+// A stand-in for the `docker` command that keeps its volumes, its containers and the exit codes of
+// the commands run in them in memory. A command that it fails or drops leaves no exit code. A command
+// it has no rule for succeeds and prints nothing.
 export function createFakeDocker(): FakeDocker {
   const volumes = new Map<string, FakeVolume>();
   const containers = new Map<string, FakeContainer>();
+
+  // by run ID, the exit code that a command left in its machine
+  const records = new Map<string, number>();
 
   const calls: (readonly string[])[] = [];
   const specs: ProcessSpec[] = [];
@@ -52,6 +60,7 @@ export function createFakeDocker(): FakeDocker {
   const failures: { words: string; stderr: string; exitCode: number }[] = [];
   const drops: string[] = [];
   const holds: { words: string; args: readonly string[] | null }[] = [];
+  let nextExitCode = 0;
   let kills = 0;
   let created = 0;
 
@@ -116,6 +125,16 @@ export function createFakeDocker(): FakeDocker {
       return id;
     }
 
+    const runID = args.at(-1) ?? '';
+
+    if (args.join(' ') === buildRecordArgs(sub ?? '', runID).join(' ')) {
+      const record = records.get(runID);
+
+      records.delete(runID);
+
+      return record === undefined ? '' : `${record}\n`;
+    }
+
     const container = containers.get(args.at(-1) ?? '');
 
     if (command === 'start' && container !== undefined) {
@@ -168,9 +187,23 @@ export function createFakeDocker(): FakeDocker {
     const at = failures.findIndex((failure) => line.startsWith(failure.words));
     const [failure] = at === -1 ? [] : failures.splice(at, 1);
 
-    return failure === undefined
-      ? buildProcess(spec, answer(args), '', 0)
-      : buildProcess(spec, '', failure.stderr, failure.exitCode);
+    if (failure !== undefined) {
+      return buildProcess(spec, '', failure.stderr, failure.exitCode);
+    }
+
+    const run = args.find((arg) => arg.startsWith(`${runMarker}=`));
+
+    if (run === undefined) {
+      return buildProcess(spec, answer(args), '', 0);
+    }
+
+    const exitCode = nextExitCode;
+
+    nextExitCode = 0;
+
+    records.set(run.slice(runMarker.length + 1), exitCode);
+
+    return buildProcess(spec, '', '', exitCode);
   };
 
   return {
@@ -185,6 +218,9 @@ export function createFakeDocker(): FakeDocker {
     },
     failOnce: (words, stderr, exitCode = 1) => {
       failures.push({ words, stderr, exitCode });
+    },
+    endOnce: (exitCode) => {
+      nextExitCode = exitCode;
     },
     dropOnce: (words) => {
       drops.push(words);

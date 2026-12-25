@@ -259,7 +259,7 @@ test("it passes a secret's value in the environment of docker, and never on its 
 
   await readCommand(running);
 
-  const ran = ctx.docker.specs.at(-1);
+  const ran = ctx.docker.specs.find((candidate) => candidate.env !== undefined);
 
   invariant(ran !== undefined);
 
@@ -339,14 +339,41 @@ test('it stops the command when Docker cannot say whether its machine still runs
   });
 });
 
-test.each([137, 143])(
-  'it reports exit code %i of a command whose machine stayed up',
+test.each([0, 1])(
+  'it stops the command when docker exec exits %i and the command left no exit code',
   async (code) => {
     const ctx = setupTest();
 
     await ctx.machines.ensure(ctx.spec);
 
     ctx.docker.failOnce('exec --env', '', code);
+
+    const running = await ctx.machines.run(ctx.spec.name, { argv: ['true'] });
+    const ran = await readCommand(running);
+
+    expect({ exitCode: ran.exitCode, last: ctx.docker.calls.at(-1) }).toMatchObject({
+      exitCode: null,
+      last: [
+        'exec',
+        'container-1',
+        'sh',
+        '-c',
+        expect.stringContaining('cgroup.kill'),
+        'sh',
+        expect.toBeString(),
+      ],
+    });
+  },
+);
+
+test.each([1, 137, 143])(
+  'it reports exit code %i of a command whose machine stayed up',
+  async (code) => {
+    const ctx = setupTest();
+
+    await ctx.machines.ensure(ctx.spec);
+
+    ctx.docker.endOnce(code);
 
     const running = await ctx.machines.run(ctx.spec.name, { argv: ['sh', '-c', `exit ${code}`] });
     const ran = await readCommand(running);

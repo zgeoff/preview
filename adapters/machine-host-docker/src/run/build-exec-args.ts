@@ -13,6 +13,9 @@ export interface Exec {
 // The file that tells a command it was stopped before it began.
 const stopFile = '/tmp/stickybeak-stop-';
 
+// The file that holds the code a command ended with. It is in memory, so a full disk loses no code.
+const recordFile = '/dev/shm/stickybeak-exit-';
+
 // Each command runs in a cgroup of its own, which every process it starts stays in, whatever that
 // process does with its environment, its session or its parent.
 const cgroup = '/sys/fs/cgroup/stickybeak-';
@@ -24,9 +27,15 @@ const wrapper = [
   // new group went before it joined makes it again.
   `rmdir "${cgroup}"* 2>/dev/null`,
   'join() { mkdir -p "$group" && echo $$ > "$group/cgroup.procs"; }',
-  'join || join || join || exit 125',
+  `leave() { echo "$1" > "${recordFile}$${runMarker}"; exit "$1"; }`,
+  'join || join || join || leave 125',
   `[ -e "${stopFile}$${runMarker}" ] && exit 143`,
-  'exec "$@"',
+
+  // a child, so the shell is left to record how it ended. The shell's own words about a signal stay
+  // out of the command's stderr
+  'exec 3>&2 2>/dev/null',
+  '( exec "$@" 2>&3 3>&- )',
+  'leave $?',
 ].join('\n');
 
 export function buildExecArgs(exec: Exec): string[] {
@@ -50,6 +59,7 @@ export function buildExecArgs(exec: Exec): string[] {
 // later command, so the script fails while a process is left.
 const stopScript = [
   `touch "${stopFile}$1" || exit 1`,
+  `trap 'rm -f "${recordFile}$1"' EXIT`,
   `group="${cgroup}$1"`,
   'for pass in $(seq 50); do',
   '  [ -d "$group" ] || exit 0',
@@ -62,4 +72,12 @@ const stopScript = [
 
 export function buildStopArgs(containerID: string, runID: string): string[] {
   return ['exec', containerID, 'sh', '-c', stopScript, 'sh', runID];
+}
+
+// Prints the code that the command ended with, once. It prints nothing for a command that may still
+// run.
+const recordScript = `cat "${recordFile}$1" && rm "${recordFile}$1"`;
+
+export function buildRecordArgs(containerID: string, runID: string): string[] {
+  return ['exec', containerID, 'sh', '-c', recordScript, 'sh', runID];
 }

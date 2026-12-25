@@ -1,4 +1,5 @@
 import { expect, test } from 'bun:test';
+import { buildExecArgs, buildRecordArgs } from '../run/build-exec-args.ts';
 import { createFakeDocker } from './create-fake-docker.ts';
 
 test('it lists only the volumes that pass each label filter', async () => {
@@ -84,5 +85,35 @@ test('it applies a held command only when it lands', () => {
   expect({ before, after: [...docker.volumes.keys()] }).toStrictEqual({
     before: ['seeds'],
     after: [],
+  });
+});
+
+test('it hands out the exit code of a command run in a machine once', async () => {
+  const docker = createFakeDocker();
+
+  docker.endOnce(3);
+
+  const child = docker.spawn({
+    argv: [
+      'docker',
+      ...buildExecArgs({
+        containerID: 'container-1',
+        runID: 'run-1',
+        argv: ['true'],
+        variables: [],
+        hasStdin: false,
+      }),
+    ],
+  });
+
+  const argv = ['docker', ...buildRecordArgs('container-1', 'run-1')];
+
+  const first = await new Response(docker.spawn({ argv }).stdout).text();
+  const second = await new Response(docker.spawn({ argv }).stdout).text();
+
+  expect({ exitCode: await child.exited, first, second }).toStrictEqual({
+    exitCode: 3,
+    first: '3\n',
+    second: '',
   });
 });
