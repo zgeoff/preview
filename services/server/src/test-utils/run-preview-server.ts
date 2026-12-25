@@ -35,12 +35,13 @@ const app = Bun.serve({
   fetch: () => new Response('the app of a sample preview\n'),
 });
 
-const parsed = parseServerConfig(
-  buildConfigText(databasePath).replace(
-    'publicURL: http://127.0.0.1:8417',
-    () => `publicURL: ${publicURL}`,
-  ),
+const configText = buildConfigText(databasePath).replace(
+  'publicURL: http://127.0.0.1:8417',
+  () => `publicURL: ${publicURL}`,
 );
+
+// each sample keeps its status for as long as a preview can last
+const parsed = parseServerConfig(`${configText}idleAfter: 7d\nexpiry: { default: 7d, cap: 7d }\n`);
 
 invariant(parsed.kind === 'ok');
 
@@ -128,7 +129,13 @@ async function answer(request: Request): Promise<Response> {
     return fetch(app.url);
   }
 
-  const answered = await fetch(new URL(`${url.pathname}${url.search}`, apiURL), {
+  const target = new URL(apiURL);
+
+  // set apart from the origin, because a path such as `//example.com` would replace the host
+  target.pathname = url.pathname;
+  target.search = url.search;
+
+  const answered = await fetch(target, {
     method: request.method,
     headers: request.headers,
     body: request.body,
