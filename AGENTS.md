@@ -6,19 +6,14 @@ Hand back a pull request into `main` with green CI.
 
 ## Vision
 
-Aim every design, build and review decision at these goals:
+stickybeak gives you preview environments on your own hardware. Aim every design, build and review
+decision at these goals:
 
-- Once the operator allows a project's repo, someone adds it by committing one Compose file. The
-  service holds no code for any one project.
-- A person or an agent asks for a preview of a pushed commit, and gets a link that opens the running
-  app.
-- An agent can read a preview's logs, query its database and run commands in it with one token, and
-  needs no account on the machine host.
-- The service only deploys previews. It holds no model budget, no test control and no sign-in for
-  the apps it runs.
-- An idle preview sleeps by itself. A preview ends by itself when its pull request closes or its time
-  runs out, and gives back its disk.
-- Anyone can run stickybeak on hardware they control, with or without impz.
+- **Previews are easy to set up.** You run one service, and a repo joins with one Compose file.
+- **Agents can have a proper poke around.** An agent gets more than a link: it can read the logs,
+  query the database and run commands, all with convenient tools.
+- **Nothing runs for nobody.** An idle preview sleeps, wakes when someone wants it, and cleans up
+  after itself when the work is done.
 
 ## Required reading
 

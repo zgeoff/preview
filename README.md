@@ -6,9 +6,10 @@
   </p>
 </div>
 
-**stickybeak** is a self-hosted service for throwaway previews of pushed commits. It runs each
-preview's Compose stack in a machine of its own, on the Docker of one computer or on an
-[impz](https://github.com/zgeoff/impz) host.
+**stickybeak** gives you preview environments on your own hardware. Add one Compose file to a repo,
+and any pushed commit can run at a link that you can open and an agent can poke around in. Idle
+previews sleep until someone wants them. Each one gets a machine of its own, on the Docker of one
+computer or on an [impz](https://github.com/zgeoff/impz) host.
 
 To deploy your first preview, follow [Run stickybeak with Docker](./docs/guides/run-with-docker.md)
 or [Run stickybeak with impz](./docs/guides/run-with-impz.md).
