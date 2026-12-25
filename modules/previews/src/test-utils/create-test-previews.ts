@@ -2,12 +2,13 @@ import { createFakeClock } from '@zgeoff/testing/clock';
 import type { FakeClock } from '@zgeoff/testing/clock';
 import { createPreviews } from '../create-previews.ts';
 import type { Previews } from '../create-previews.ts';
-import type { PreviewStore, PreviewsConfig } from '../types.ts';
+import type { PreviewsConfig } from '../types.ts';
 import { createFakeCodeHost } from './create-fake-code-host.ts';
 import type { FakeCodeHost } from './create-fake-code-host.ts';
 import { createFakeMachineHost } from './create-fake-machine-host.ts';
 import type { FakeMachineHost } from './create-fake-machine-host.ts';
 import { createFakePreviewStore } from './create-fake-preview-store.ts';
+import type { FakePreviewStore } from './create-fake-preview-store.ts';
 
 export const testStartMs = Date.parse('2026-01-05T09:00:00.000Z');
 
@@ -15,7 +16,7 @@ export interface TestPreviews {
   readonly previews: Previews;
   readonly machines: FakeMachineHost;
   readonly codeHost: FakeCodeHost;
-  readonly store: PreviewStore;
+  readonly store: FakePreviewStore;
   readonly clock: FakeClock;
   readonly log: string[];
 

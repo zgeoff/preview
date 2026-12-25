@@ -1,4 +1,5 @@
 import { expect, test } from 'bun:test';
+import { waitFor } from '@zgeoff/testing';
 import { runClockUntil } from '@zgeoff/testing/clock';
 import { createTestPreviews } from '../test-utils/create-test-previews.ts';
 import { seedPreview } from '../test-utils/seed-preview.ts';
@@ -258,4 +259,33 @@ test('it says so when the machine of a failed wake with a removed secret will no
   await restarted.open(seeded.id);
 
   expect(ctx.log).toContain('could not sleep greenhouse-p00001: the machine is busy');
+});
+
+test('it sleeps the machine of a failed deploy with a removed secret though the store rejects the failure', async () => {
+  const ctx = createTestPreviews();
+
+  const seeded = await seedPreview(ctx);
+
+  const restarted = ctx.createRestarted({ repos: [{ name: 'acme/greenhouse' }] });
+
+  // the failure is the first thing written after the `up`
+  ctx.machines.setBehaviour((run) => {
+    const isUp = run.argv.includes('up');
+
+    if (isUp) {
+      ctx.store.failUpdates();
+    }
+
+    return isUp ? { exitCode: 1 } : undefined;
+  });
+
+  await restarted.redeploy({ previewID: seeded.id });
+
+  await waitFor(() => {
+    expect(ctx.log).toContainEqual(expect.stringMatching(/^deploy pv_p00001 failed/u));
+  });
+
+  const machines = await ctx.machines.list();
+
+  expect(machines).toMatchObject([{ state: 'asleep' }]);
 });
