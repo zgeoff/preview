@@ -1,4 +1,4 @@
-import { appendFile, mkdir, readdir } from 'node:fs/promises';
+import { appendFile, mkdir, readdir, rm } from 'node:fs/promises';
 import { join } from 'node:path';
 import { $ } from 'bun';
 import invariant from 'tiny-invariant';
@@ -31,6 +31,7 @@ export async function packPackages(root: string, outDir: string): Promise<Packed
 
     await writePackageBundle(packageDir);
     await mkdir(destination, { recursive: true });
+    await removeTarballs(destination);
 
     await $`bun pm pack --quiet --destination ${destination}`.cwd(packageDir).quiet();
 
@@ -52,6 +53,16 @@ export async function packPackages(root: string, outDir: string): Promise<Packed
   }
 
   return packed;
+}
+
+// Drops what an earlier pack left in the folder, so it holds only this version's tarball: the one the
+// list names, and the only one a publish of the folder's *.tgz sends.
+async function removeTarballs(folder: string): Promise<void> {
+  const names = await readdir(folder);
+
+  const tarballs = names.filter((name) => name.endsWith('.tgz'));
+
+  await Promise.all(tarballs.map((name) => rm(join(folder, name))));
 }
 
 if (import.meta.main) {
