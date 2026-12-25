@@ -149,3 +149,20 @@ test('it refuses another method on a link', async () => {
 
   expect(response.status).toBe(405);
 });
+
+test('it refuses a retry from a frame', async () => {
+  const server = await startTestServer();
+  const previewID = await createReadyPreview(server);
+
+  const response = await fetch(`${server.url}/open/${previewID}`, {
+    method: 'POST',
+    headers: {
+      'sec-fetch-site': 'same-origin',
+      'sec-fetch-dest': 'iframe',
+      'sec-fetch-mode': 'navigate',
+    },
+    redirect: 'manual',
+  });
+
+  expect(response.status).toBe(403);
+});

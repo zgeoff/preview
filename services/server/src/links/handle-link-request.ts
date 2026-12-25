@@ -115,7 +115,10 @@ async function readLogTail(previews: Previews, id: string): Promise<string> {
 }
 
 async function handleRetry(previews: Previews, request: Request, id: string): Promise<Response> {
-  if (request.headers.get('sec-fetch-site') !== 'same-origin') {
+  if (
+    request.headers.get('sec-fetch-site') !== 'same-origin' ||
+    !isOwnPageRequest(request.headers)
+  ) {
     return new Response('Press the button on the preview page.', { status: 403 });
   }
 
