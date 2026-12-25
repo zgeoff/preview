@@ -1,22 +1,44 @@
 import { recordKeepMs } from '../constants.ts';
 import type { PreviewsContext } from '../core/create-context.ts';
 import { findRepoConfig } from '../find-repo-config.ts';
+import type { PreviewRecord } from '../types.ts';
 
-// Deletes the record of a preview that ended 30 days ago, once its pull request is closed. A repo
-// that the config dropped is read no more, so its records don't wait for that.
+// Deletes the record of a preview that ended 30 days ago, once its pull request is closed.
 export async function removeOldRecords(ctx: PreviewsContext): Promise<void> {
   const records = await ctx.store.list({ includeEnded: true });
 
   const cutoffMs = ctx.clock.now() - recordKeepMs;
 
   for (const record of records) {
-    const isWaiting =
-      record.source.kind === 'pull-request' &&
-      !record.isPullRequestClosed &&
-      findRepoConfig(ctx.config.repos, record.repo) !== null;
+    if (record.end === null || record.end.atMs > cutoffMs) {
+      continue;
+    }
 
-    if (record.end !== null && record.end.atMs <= cutoffMs && !isWaiting) {
+    if (!(await probeOpenPullRequest(ctx, record))) {
       await ctx.store.remove(record.id);
     }
+  }
+}
+
+// The sync marks a closed pull request, but reads no repo that the config dropped, so the code host
+// is asked about those. No answer counts as open.
+async function probeOpenPullRequest(ctx: PreviewsContext, record: PreviewRecord): Promise<boolean> {
+  if (record.source.kind !== 'pull-request' || record.isPullRequestClosed) {
+    return false;
+  }
+
+  if (findRepoConfig(ctx.config.repos, record.repo) !== null) {
+    return true;
+  }
+
+  try {
+    return await ctx.codeHost.isPullRequestOpen({
+      repo: record.repo,
+      number: record.source.number,
+    });
+  } catch (error) {
+    ctx.log(`could not read the pull request of ${record.id}: ${String(error)}`);
+
+    return true;
   }
 }

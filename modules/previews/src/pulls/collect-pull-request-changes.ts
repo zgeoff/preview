@@ -70,7 +70,8 @@ function collectOpenChanges(pullRequest: PullRequest, facts: RepoFacts): PullReq
   const live = own.find((record) => record.end === null);
 
   if (live === undefined) {
-    return hasFile
+    // another pull request at the same head can have had it read
+    return hasFile && !isEndedByCaller(own, pullRequest.headCommit)
       ? [{ kind: 'create', number: pullRequest.number, commit: pullRequest.headCommit }]
       : [];
   }

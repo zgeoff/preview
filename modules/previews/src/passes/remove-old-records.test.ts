@@ -1,6 +1,7 @@
 import { expect, test } from 'bun:test';
 import { createTestPreviews } from '../test-utils/create-test-previews.ts';
 import { composeText, seedPreview } from '../test-utils/seed-preview.ts';
+import { seedPullRequest } from '../test-utils/seed-pull-request.ts';
 
 test.each([
   ['deletes the record of a preview 30 days after its end', 30 * 86_400_000, null],
@@ -46,6 +47,32 @@ test('it keeps an old record while its pull request is open', async () => {
 
   await ctx.previews.syncPullRequests('acme/greenhouse');
   await ctx.previews.removeOldRecords();
+
+  const removed = await ctx.store.read('pv_p00001');
+
+  expect({ kept: kept?.id, removed }).toStrictEqual({ kept: 'pv_p00001', removed: null });
+});
+
+test('it keeps the record of a dropped repo until its pull request closes', async () => {
+  const ctx = createTestPreviews();
+
+  seedPullRequest(ctx);
+
+  await ctx.previews.syncPullRequests('acme/greenhouse');
+
+  const restarted = ctx.createRestarted({ repos: [] });
+
+  await restarted.recover();
+
+  ctx.clock.advance(31 * 86_400_000);
+
+  await restarted.removeOldRecords();
+
+  const kept = await ctx.store.read('pv_p00001');
+
+  ctx.codeHost.closePullRequest('acme/greenhouse', 4);
+
+  await restarted.removeOldRecords();
 
   const removed = await ctx.store.read('pv_p00001');
 

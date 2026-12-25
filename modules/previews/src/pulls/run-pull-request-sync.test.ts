@@ -1,5 +1,6 @@
 import { expect, test } from 'bun:test';
 import { createTestPreviews } from '../test-utils/create-test-previews.ts';
+import { composeText } from '../test-utils/seed-preview.ts';
 import { seedPullRequest } from '../test-utils/seed-pull-request.ts';
 
 test('it creates a waiting preview and comments its link and commit', async () => {
@@ -225,4 +226,29 @@ test('it runs one more read for the calls made during one', async () => {
   const listed = await ctx.previews.list();
 
   expect(listed).toHaveLength(1);
+});
+
+test('it keeps an ended preview ended when another pull request has the same head', async () => {
+  const ctx = createTestPreviews();
+
+  const commit = ctx.codeHost.addCommit({
+    repo: 'acme/greenhouse',
+    ref: 'main',
+    files: { 'preview/compose.yaml': composeText },
+  });
+
+  ctx.codeHost.openPullRequest('acme/greenhouse', { number: 1, headCommit: commit });
+
+  await ctx.previews.syncPullRequests('acme/greenhouse');
+  await ctx.previews.end('pv_p00001');
+
+  ctx.codeHost.openPullRequest('acme/greenhouse', { number: 2, headCommit: commit });
+
+  await ctx.previews.syncPullRequests('acme/greenhouse');
+
+  const live = await ctx.previews.list();
+
+  expect(live.map((preview) => preview.source)).toStrictEqual([
+    { kind: 'pull-request', number: 2 },
+  ]);
 });
