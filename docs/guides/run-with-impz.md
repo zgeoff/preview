@@ -6,12 +6,13 @@ machine.
 
 ## Before you start
 
-- An impz host on version 9 or later that
-  [serves HTTPS](https://github.com/zgeoff/impz/blob/main/docs/guides/https.md). This guide calls
-  its API `https://impz.example.com`.
+- An impz host on version 9 or later, on a tailnet, that
+  [serves HTTPS](https://github.com/zgeoff/impz/blob/main/docs/guides/https.md) there. This guide
+  calls its API `https://impz.example.com`.
 - The `impz` command, signed in to that host as its owner.
-- A computer that runs the server and can reach the host's API, with [Bun](https://bun.sh) at the
-  version in this repo's `.bun-version` file.
+- A computer on that tailnet that runs the server, with [Bun](https://bun.sh) at the version in this
+  repo's `.bun-version` file. Put each browser that opens a preview on the tailnet too: stickybeak
+  doesn't make a preview public, so its link doesn't answer from the internet.
 - A GitHub App installed on the repo. Follow [Create the GitHub App](./github-app.md), and note its
   client ID and the path of its private key.
 
@@ -156,7 +157,7 @@ Expect: `listening on http://127.0.0.1:8417`. The server stays in this terminal.
 
    Expect: `"status":"ready"`, and a `url` such as `https://<name>--previews.impz.example.com`.
 
-4. Open the `url` in a browser that reaches the impz host.
+4. Open the `url` in a browser on the host's tailnet.
 
 impz puts an idle preview's machine to sleep, and wakes it on the next request. A crawler's request
 wakes it too.
