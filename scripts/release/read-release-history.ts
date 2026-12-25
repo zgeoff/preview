@@ -10,7 +10,8 @@ export interface ReleaseHistory {
   readonly migrations: readonly Migration[];
 }
 
-const releaseTagPattern = /^v\d+\.\d+\.\d+$/u;
+// A release or a prerelease, such as v0.2.0-rc.1, which npm takes too.
+const releaseTagPattern = /^v\d+\.\d+\.\d+(?:-[0-9A-Za-z-]+(?:\.[0-9A-Za-z-]+)*)?$/u;
 
 // What git says about a commit's release. It needs the whole history and every tag.
 export async function readReleaseHistory(root: string, commit: string): Promise<ReleaseHistory> {
@@ -24,7 +25,10 @@ export async function readReleaseHistory(root: string, commit: string): Promise<
 
   const tag = tags[0] ?? null;
 
-  const merged = await readLines(root, ['tag', '--merged', commit, '--sort=-v:refname']);
+  // without the suffix, git sorts a prerelease above its own release
+  const sorted = ['-c', 'versionsort.suffix=-', 'tag', '--merged', commit, '--sort=-v:refname'];
+
+  const merged = await readLines(root, sorted);
 
   const since = merged.find((name) => releaseTagPattern.test(name) && name !== tag) ?? null;
 

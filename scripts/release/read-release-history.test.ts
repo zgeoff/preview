@@ -56,6 +56,28 @@ test('it lists the migrations that the release before lacks', async () => {
   });
 });
 
+test('it reads a prerelease tag as a release', async () => {
+  const ctx = await setupTest();
+
+  await ctx.tag('v0.2.0-rc.1', 1);
+
+  const history = await readReleaseHistory(ctx.repo.path, ctx.repo.commits[1] ?? '');
+
+  expect(history.tag).toBe('v0.2.0-rc.1');
+});
+
+test('it takes the release, not its prerelease, as the one before a later release', async () => {
+  const ctx = await setupTest();
+
+  await ctx.tag('v0.2.0-rc.1', 0);
+  await ctx.tag('v0.2.0', 0);
+  await ctx.tag('v0.2.1', 1);
+
+  const history = await readReleaseHistory(ctx.repo.path, ctx.repo.commits[1] ?? '');
+
+  expect(history.since).toBe('v0.2.0');
+});
+
 test('it finds no tag on a commit that no release tagged', async () => {
   const ctx = await setupTest();
 
