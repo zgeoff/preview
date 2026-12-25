@@ -16,6 +16,7 @@
       "entry": [
         "src/main.ts",
         "src/test-utils/run-fake-server.ts",
+        "src/test-utils/run-preview-server.ts",
         "src/test-utils/run-docker-server.ts",
         "src/**/*.test.ts",
         "e2e/**/*.test.ts"
