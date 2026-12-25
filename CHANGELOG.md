@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.1.1](https://github.com/zgeoff/stickybeak/compare/v0.1.0...v0.1.1) (2026-12-25)
+
+
+### Bug Fixes
+
+* keep a used preview awake for its idle time on impz ([#19](https://github.com/zgeoff/stickybeak/issues/19)) ([1635694](https://github.com/zgeoff/stickybeak/commit/1635694835be616fd6d255c7ddbaf36dbdf57b35))
+
 ## [0.1.0](https://github.com/zgeoff/stickybeak/compare/v0.0.1...v0.1.0) (2026-12-25)
 
 ### ⚠ BREAKING CHANGES
